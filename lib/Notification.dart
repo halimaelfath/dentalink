@@ -1,227 +1,106 @@
 import 'package:flutter/material.dart';
 
-// --- DEFINISI WARNA KUSTOM DARI PALET ---
-const Color primaryBlue = Color(0xFF2158A1); // Biru Tua (Gradient Start)
-const Color lightBlue = Color(0xFF4DAFFF); // Biru Muda (Gradient End)
-const Color redDot = Colors.red; // Asumsi warna merah cerah untuk titik notifikasi
+class NotificationScreen extends StatelessWidget {
+  const NotificationScreen({super.key});
 
-// --- DATA MODEL UNTUK NOTIFIKASI ---
-class NotificationItem {
-  final String title;
-  final String detail;
-  final String status;
-  // Karena ikon notifikasi di list tampak sama, kita bisa gunakan placeholder/path string
-  final String iconAsset; 
-  final Color dotColor; 
-
-  NotificationItem({
-    required this.title,
-    required this.detail,
-    required this.status,
-    required this.iconAsset,
-    required this.dotColor,
-  });
-}
-
-// --- DATA DUMMY ---
-final List<NotificationItem> dummyNotifications = [
-  NotificationItem(
-    title: "Berhasil",
-    detail: "Booking telah berhasil",
-    status: "30 Menit yang lalu",
-    iconAsset: 'assets/notification_icon_list.png', // Ganti dengan path ikon list Anda
-    dotColor: redDot,
-  ),
-  NotificationItem(
-    title: "Rangkuman Pemesanan",
-    detail: "Laporan Pemesanan",
-    status: "3 Jam yang lalu",
-    iconAsset: 'assets/notification_icon_list.png',
-    dotColor: Colors.transparent, 
-  ),
-];
-
-class NotificationPage extends StatelessWidget {
-  const NotificationPage({super.key});
-
-  // --- KUMPULAN DEFINISI STYLE TEKS BERDASARKAN PERMINTAAN FONT ---
-  // Catatan: 'Poppins' digunakan sebagai placeholder untuk 'Instrument Sans' di bawah ini,
-  // KECUALI untuk _headerTitleStyle.
-  
-  // 1. Notifikasi (Poppins, Bold, Size 30)
-  TextStyle get _headerTitleStyle => const TextStyle(
-        fontFamily: 'Poppins', 
-        color: Colors.white,
-        fontWeight: FontWeight.bold, // Poppins-Bold.ttf
-        fontSize: 30,
-      );
-
-  // 2. Anda memiliki 2 notifikasi hari ini (Instrument Sans, mixed/Regular, 14)
-  TextStyle get _headerSubtitleStyle => const TextStyle(
-        fontFamily: 'Poppins', // GANTI dengan 'Instrument Sans' jika sudah ada
-        color: Colors.white,
-        fontSize: 14,
-        fontWeight: FontWeight.w400, // Regular
-      );
-
-  // 3. Berhasil, Rangkuman Pemesanan (Instrument Sans, Regular, 14)
-  TextStyle get _notificationTitleStyle => const TextStyle(
-        fontFamily: 'Poppins', // GANTI dengan 'Instrument Sans' jika sudah ada
-        fontWeight: FontWeight.w400, // Regular
-        fontSize: 14,
-        color: Colors.black,
-      );
-      
-  // 4. Booking telah berhasil, Laporan Pemesanan (Instrument Sans, Medium, 14)
-  TextStyle get _notificationDetailStyle => const TextStyle(
-        fontFamily: 'Poppins', // GANTI dengan 'Instrument Sans' jika sudah ada
-        fontWeight: FontWeight.w500, // Medium (Asumsi W500)
-        fontSize: 14,
-        color: Colors.black,
-      );
-      
-  // 5. 30 menit yang lalu, 3 jam yg lalu (Instrument Sans, Regular, 14)
-  TextStyle get _notificationStatusStyle => const TextStyle(
-        fontFamily: 'Poppins', // GANTI dengan 'Instrument Sans' jika sudah ada
-        fontWeight: FontWeight.w400, // Regular
-        fontSize: 14,
-        color: Color(0xFF667085), // Warna abu-abu yang lebih akurat dari palet
-      );
-
-  // 6. Notifikasi Bottom Nav (Instrument Sans, Medium, 13)
-  TextStyle _navLabelStyle(bool isActive) => TextStyle(
-        fontFamily: 'Poppins', // GANTI dengan 'Instrument Sans' jika sudah ada
-        fontWeight: FontWeight.w500, // Medium
-        fontSize: 13,
-        color: isActive ? primaryBlue : Colors.grey.shade600,
-      );
-
+  // Warna utama
+  static const Color _primaryBlue = Color(0xFF2158A1);
+  static const Color _accentBlue = Color(0xFF4DAFFF);
+  static const Color _backgroundColor = Color(0xFFF5F5F5);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(200.0), 
-        child: _buildHeader(context),
-      ),
-      body: _buildNotificationList(),
-      bottomNavigationBar: _buildBottomNavBar(),
-    );
-  }
-
-  // --- WIDGET HEADER DENGAN GRADIENT ---
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(top: 60, left: 24, right: 24, bottom: 20),
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(40),
-          bottomRight: Radius.circular(40),
-        ),
-        gradient: LinearGradient(
-          colors: [primaryBlue, lightBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: Stack(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text("Notifikasi", style: _headerTitleStyle), // Poppins Bold 30
-              // Ikon Filter (Frame 1597879869 (1).png)
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.3),
-                  shape: BoxShape.circle,
+          // 🟦 Background gradasi biru dengan titik-titik dan lengkungan bawah
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              width: double.infinity,
+              height: 180,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(40),
                 ),
-                child: Center(
-                  child: Image.asset(
-                    'assets/Frame 1597879869 (1).png', // Path Ikon Filter
-                    width: 20, 
-                    height: 20,
-                  ),
+                image: const DecorationImage(
+                image: AssetImage('assets/images/frame.png'),
+                fit: BoxFit.cover,
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            "Anda memiliki 2 notifikasi hari ini",
-            style: _headerSubtitleStyle, // Instrument Sans Regular 14
+
+          // Konten utama
+          SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 55),
+                _buildNotificationList(),
+              ],
+            ),
           ),
-          const SizedBox(height: 40), 
         ],
       ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 
-  // --- WIDGET DAFTAR NOTIFIKASI ---
-  Widget _buildNotificationList() {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: dummyNotifications.length,
-      itemBuilder: (context, index) {
-        final item = dummyNotifications[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 24.0),
-          child: Row(
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Container(
+        margin: const EdgeInsets.only(top: 40), 
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+  
             children: [
-              // Titik Status (Merah)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0, right: 16.0),
-                child: CircleAvatar(
-                  radius: 4,
-                  backgroundColor: item.dotColor,
+              const Text(
+                'Notifikasi',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 8),
+              RichText(
+                text: const TextSpan(
+                  style: TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w400,
+                  ),
                   children: [
-                    // Icon Notifikasi (Putih di dalam kotak abu-abu)
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300)
-                      ),
-                      child: Image.asset(
-                        item.iconAsset, 
-                        width: 24,
-                        height: 24,
+                    TextSpan(text: 'Anda memiliki '),
+                    TextSpan(
+                      text: '2 ',
+                      style: TextStyle(
+                        color: Color(0xFF2158A1),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    // Teks Notifikasi
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Baris 1: Judul dan Waktu
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(item.title, style: _notificationTitleStyle), // Instrument Sans Regular 14
-                              Text(item.status, style: _notificationStatusStyle), // Instrument Sans Regular 14
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          // Baris 2: Detail
-                          Text(
-                            item.detail,
-                            style: _notificationDetailStyle, // Instrument Sans Medium 14
-                          ),
-                          const Divider(height: 24), // Pembatas antar notifikasi
-                        ],
+                    TextSpan(
+                      text: 'notifikasi ',
+                      style: TextStyle(
+                        color: Color(0xFF2158A1),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'hari ini',
+                      style: TextStyle(
+                        color: Colors.white, // balik ke putih biasa
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
@@ -229,78 +108,200 @@ class NotificationPage extends StatelessWidget {
               ),
             ],
           ),
-        );
-      },
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.filter_list,
+              color: Color(0xFF1258E3),
+              size: 24,
+            ),
+          ),
+        ],
+      ),
+      ), 
     );
   }
 
-  // --- WIDGET BOTTOM NAVIGATION BAR ---
-  Widget _buildBottomNavBar() {
-    const int currentIndex = 3; 
+  Widget _buildNotificationList() {
+    return Expanded(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+        ),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            _buildNotificationItem(
+              title: 'Berhasil',
+              subtitle: 'Booking telah berhasil',
+              time: '30 Menit yang lalu',
+              hasRedDot: true,
+            ),
+            Center(
+              child: Container(
+                width: 300,
+                child: const Divider(
+                  height: 1,
+                  thickness: 0.3,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+            _buildNotificationItem(
+              title: 'Rangkuman Pemesanan',
+              subtitle: 'Laporan Pemesanan',
+              time: '3 Jam yang lalu',
+              hasRedDot: true,
+            ),
+            Center(
+              child: Container(
+                width: 300,
+                child: const Divider(
+                  height: 1,
+                  thickness: 0.3,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildNotificationItem({
+    required String title,
+    required String subtitle,
+    required String time,
+    required bool hasRedDot,
+  }) {
     return Container(
-      height: 97, 
-      decoration: const BoxDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Row(
+        children: [
+          Image.asset(
+            'assets/images/Btn-back.png',
+            height: 60,
+            width: 60,
+             fit: BoxFit.contain,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  time,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigationBar() {
+    return Container(
+      height: 80,
+      decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem('assets/Group 194.png', 0, currentIndex, "Home"),
-          _buildNavItem('assets/Group 193.png', 1, currentIndex, "List"),
-          _buildNavItem('assets/Group 192.png', 2, currentIndex, "Calendar"),
-          _buildNavItem('assets/Group 191.png', 3, currentIndex, "Notifikasi"),
-          _buildNavItem('assets/Group 190.png', 4, currentIndex, "Profile"),
-        ],
-      ),
-    );
-  }
-
-  // --- WIDGET ITEM NAVIGASI BAWAH (Mendukung Image Asset) ---
-  Widget _buildNavItem(
-      String assetPath, int index, int currentIndex, String label) {
-    final bool isActive = index == currentIndex;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          height: 50,
-          width: 75,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: isActive
-                ? const LinearGradient(
-                    colors: [primaryBlue, lightBlue],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null, 
-          ),
-          child: Center(
-            child: Image.asset(
-                    assetPath,
-                    width: 28,
-                    height: 28,
-                    // Karena ikon non-aktif (Home, List, Calendar, Profile) sudah hitam/outline di asset,
-                    // dan ikon aktif (Notifikasi) sudah putih di asset Group 191.png.
-                  ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: _navLabelStyle(isActive), // Instrument Sans Medium 13
+          color: Colors.black.withOpacity(0.2), // warna shadow
+          blurRadius: 6, // lembutnya shadow
+          spreadRadius: 1, // lebar sebaran
+          offset: const Offset(0, -2), // arah ke atas
         ),
       ],
+    ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildNavItem('assets/group_194.png', 0),
+          _buildNavItem('assets/group_193.png', 1),
+          _buildNavItem('assets/group_192.png', 2),
+          _buildNavItem('assets/group_191.png', 3), // Aktif
+          _buildNavItem('assets/group_190.png', 4),
+        ],
+      ),
     );
   }
+
+  Widget _buildNavItem(String imagePath, int index) {
+    final isActive = index == 3;
+    return GestureDetector(
+      onTap: () {
+        debugPrint('Navigate to index: $index');
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 8),
+        child: Image.asset(
+          imagePath,
+          height: 60,
+          width: 60,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            return Icon(
+              Icons.error_outline,
+              color: isActive ? _primaryBlue : Colors.grey,
+              size: 60,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// 🎨 Pola titik seperti pada gambar biru kiri
+class DotPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.25)
+      ..style = PaintingStyle.fill;
+
+    const double dotRadius = 2.0;
+    const double spacing = 28.0;
+
+    for (double x = 0; x < size.width; x += spacing) {
+      for (double y = 0; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), dotRadius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
