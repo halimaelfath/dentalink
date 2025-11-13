@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 // Impor halaman home
-import '../features/home/presentation/pages/home_screen.dart';
-import '../features/prescriptions/presentation/pages/resep_screen.dart';
-import '../features/booking/presentation/pages/booking_schedule.dart';
-import '../features/notifications/presentation/pages/notification_screen.dart';
-import '../features/profile/presentation/pages/profile_screen.dart';
+import '../home/presentation/pages/home_screen.dart';
+import '../prescriptions/presentation/pages/resep_screen.dart';
+import '../booking/presentation/pages/booking_schedule.dart';
+import '../notifications/presentation/pages/notification_screen.dart';
+import '../profile/presentation/pages/profile_screen.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});

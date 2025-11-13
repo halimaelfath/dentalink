@@ -1,9 +1,36 @@
 import 'package:flutter/material.dart';
-import 'login_page.dart';
-import 'package:dentalink/core/constants/colors.dart'; // <-- IMPORT DITAMBAHKAN
+import 'package:dentalink/core/services/auth_service.dart';
+import 'package:dentalink/core/constants/colors.dart';
 
-class Splash_Screen extends StatelessWidget {
+class Splash_Screen extends StatefulWidget {
   const Splash_Screen({super.key});
+
+  @override
+  State<Splash_Screen> createState() => _Splash_ScreenState();
+}
+
+class _Splash_ScreenState extends State<Splash_Screen> {
+  @override
+  void initState() {
+    super.initState();
+    _checkAuth();
+  }
+
+  void _checkAuth() async {
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+
+    final user = AuthService().getCurrentUser();
+    if (user != null) {
+      if (user.role == 'doctor') {
+        Navigator.pushReplacementNamed(context, '/doctor-home');
+      } else {
+        Navigator.pushReplacementNamed(context, '/main');
+      }
+    }
+    // Jika tidak ada user, tetap di splash screen (user bisa klik tombol Login)
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +40,6 @@ class Splash_Screen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -37,8 +63,7 @@ class Splash_Screen extends StatelessWidget {
                           child: Icon(
                             Icons.image_not_supported,
                             size: 100,
-                            // --- MODIFIKASI WARNA ---
-                            color: AppColors.darkBlue.withOpacity(0.5),
+                            color: AppColors.darkBlue.withValues(alpha: 0.5),
                           ),
                         ),
                       );
@@ -52,7 +77,6 @@ class Splash_Screen extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
-                  // --- MODIFIKASI WARNA ---
                   color: AppColors.darkBlue,
                 ),
               ),
@@ -70,25 +94,16 @@ class Splash_Screen extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      PageRouteBuilder(
-                        pageBuilder: (context, animation1, animation2) =>
-                            const LoginPage(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
-                    );
+                    Navigator.pushNamed(context, '/login');
                   },
                   style: ElevatedButton.styleFrom(
-                    // --- MODIFIKASI WARNA ---
                     backgroundColor: AppColors.darkBlue,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(double.infinity, 55),
                     shape: const StadiumBorder(),
                     elevation: 3,
                   ),
-                  child: Text(
+                  child: const Text(
                     "Login",
                     style: TextStyle(
                       fontSize: 18,

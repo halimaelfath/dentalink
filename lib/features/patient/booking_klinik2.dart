@@ -19,19 +19,11 @@ class _BookingScreenState extends State<BookingScreen>
   final TextEditingController _dateController = TextEditingController();
 
   late TabController _tabController;
-  int _currentTabIndex = 0;
-  
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 1, vsync: this); // Ubah jumlah tab menjadi 1
-    _tabController.addListener(() {
-      setState(() {
-        _currentTabIndex = _tabController.index;
-      });
-    });
-    
   }
 
   @override
@@ -77,7 +69,8 @@ class _BookingScreenState extends State<BookingScreen>
     // --- PERUBAHAN 3: Ambil data spesifik dari widget.clinicData ---
     final String clinicName = widget.clinicData['nama'] ?? 'Nama Klinik Tidak Ada';
     final String clinicAddress = widget.clinicData['alamat'] ?? 'Alamat Tidak Ada';
-    final String clinicImage = widget.clinicData['image'] ?? 'assets/30.png'; // Default image if none provided
+    final String clinicImage =
+        widget.clinicData['image'] ?? 'assets/images/Rectangle_64.png';
     final String clinicStatus = widget.clinicData['status'] ?? 'Tutup';
     // Jarak perlu dihitung ulang atau diambil jika sudah dihitung sebelumnya
     final String clinicDistance = widget.clinicData.containsKey('distance')

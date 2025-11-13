@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:dentalink/core/services/auth_service.dart';
 import 'konsultasi.dart'; // halaman konsultasi
 import 'forgot_password_page.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
@@ -242,9 +243,15 @@ class ProfilDokterScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
-                      onPressed: () {},
+                      onPressed: () {
+                        AuthService().logout();
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          '/splash',
+                          (Route<dynamic> route) => false,
+                        );
+                      },
                       icon: const Icon(Icons.logout),
-                      label: Text("Logout"),
+                      label: const Text("Logout"),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
                         foregroundColor: Colors.white,

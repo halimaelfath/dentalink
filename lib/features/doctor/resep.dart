@@ -89,8 +89,6 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF3B82F6);
-
     return Scaffold(
       backgroundColor: const Color(0xFFFDFDFD),
       appBar: AppBar(
@@ -203,7 +201,6 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
   }
 
   void _toggleBold() {
-    final selection = _textController.selection;
     final isApplied = _textController.getSelectionStyle().containsKey(quill.Attribute.bold.key);
 
     // Toggle format pada teks yang diseleksi atau pada style pengetikan berikutnya

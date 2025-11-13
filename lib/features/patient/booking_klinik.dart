@@ -16,14 +16,12 @@ class KlinikListScreen extends StatefulWidget {
 class _KlinikListScreenState extends State<KlinikListScreen> {
   Position? _currentPosition;
   bool _isLoading = true;
-  String _loadingMessage = "Mencari lokasi Anda...";
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
   StreamSubscription<Position>? _positionStream;
 
   // Filter states
   String _filterType = 'all'; // 'all', 'open', 'nearest'
-  final List<Map<String, dynamic>> _allKlinikList = [];
 
   // --- MODIFIKASI 1: Tambahkan key 'image' ---
   final List<Map<String, dynamic>> _klinikList = [
@@ -33,8 +31,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.180000,
       'lng': 106.826666,
       'status': 'Buka',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Senyum Sehat Dental Clinic',
@@ -42,8 +39,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.234567,
       'lng': 106.832109,
       'status': 'Buka',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Gigi Indah Dental Care',
@@ -51,8 +47,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.179876,
       'lng': 106.812345,
       'status': 'Tutup',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Senyum Ceria Dental Center',
@@ -60,8 +55,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.241586,
       'lng': 106.802416,
       'status': 'Segera Tutup',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Dentalink Premium',
@@ -69,8 +63,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.192345,
       'lng': 106.834567,
       'status': 'Buka',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Senyum Anak Bangsa',
@@ -78,8 +71,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.223456,
       'lng': 106.815678,
       'status': 'Buka',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Gigi Sehat Klinik',
@@ -87,8 +79,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.219876,
       'lng': 106.843210,
       'status': 'Tutup',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
     {
       'nama': 'Perawatan Gigi Terbaik',
@@ -96,8 +87,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.185432,
       'lng': 106.828765,
       'status': 'Buka',
-      'image':
-          'assets/images/30.png', // Gambar yang ada di folder assets/images/
+      'image': 'assets/images/Rectangle_64.png',
     },
   ];
 
@@ -301,64 +291,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     }
   }
 
-  /// Fungsi untuk memperbarui lokasi pengguna (tanpa mengganggu stream real time)
-  Future<void> _refreshLocation() async {
-    if (_isLoading) return; // Jangan refresh jika sedang loading
-
-    setState(() {
-      _isLoading = true;
-      _loadingMessage = "Memperbarui lokasi...";
-    });
-
-    try {
-      // Coba dapatkan lokasi dengan akurasi tinggi
-      Position? newPosition = await _getAccurateCurrentPosition();
-
-      if (newPosition != null) {
-        // Update posisi saat ini
-        setState(() {
-          _currentPosition = newPosition;
-        });
-
-        // Urutkan klinik berdasarkan lokasi terbaru (menggunakan data statis)
-        List<Map<String, dynamic>> calculatedList = [];
-        for (var clinic in _klinikList) {
-          double distanceInMeters = Geolocator.distanceBetween(
-            _currentPosition!.latitude,
-            _currentPosition!.longitude,
-            clinic['lat'],
-            clinic['lng'],
-          );
-          var newClinic = Map<String, dynamic>.from(clinic);
-          newClinic['distance'] = distanceInMeters;
-          calculatedList.add(newClinic);
-        }
-
-        calculatedList.sort((a, b) => a['distance'].compareTo(b['distance']));
-        setState(() {
-          _sortedKlinikList = calculatedList;
-          _isLoading = false;
-        });
-        _applyFilter(); // Terapkan filter setelah pengurutan
-
-        // Pindahkan kamera ke lokasi baru
-        _moveCameraToUser();
-      } else {
-        // Jika tidak bisa mendapatkan lokasi baru yang akurat, tetap gunakan yang lama
-        setState(() {
-          _isLoading = false;
-        });
-        _applyFilter(); // Terapkan filter setelah pengurutan
-      }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      _applyFilter(); // Terapkan filter setelah error
-      print("Error refreshing location: $e");
-    }
-  }
-
   /// Fungsi untuk memulai stream lokasi real time
   void _startLocationStream() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -505,55 +437,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       onFilterPressed: () =>
           _showFilterDialog(), // Tambahkan callback untuk filter
       searchController: _searchController,
-    );
-  }
-
-  Widget _buildBackButton() {
-    return InkWell(
-      onTap: () => Navigator.pop(context),
-      borderRadius: BorderRadius.circular(20),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.arrow_back_ios, color: Colors.blue, size: 16),
-          const SizedBox(width: 4),
-          Text("Kembali",
-              style: GoogleFonts.instrumentSans(
-                  color: const Color.fromARGB(255, 53, 98, 211),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: "Search",
-                hintStyle: GoogleFonts.instrumentSans(color: Colors.grey),
-                border: InputBorder.none,
-                icon: const Icon(Icons.search, color: Colors.grey),
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: () => _showFilterDialog(),
-            icon:
-                const Icon(Icons.filter_alt_outlined, color: Color(0xFF2158A1)),
-          ),
-        ],
-      ),
     );
   }
 

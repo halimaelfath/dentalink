@@ -20,7 +20,7 @@ class SplashScreen extends StatelessWidget {
                     children: [
                       // 🔹 Gambar tanpa radius (tetap persegi panjang)
                       Image.asset(
-                        'assets/images/splash_image.png',
+                        'assets/images/Rectangle_64.png',
                         height: 400,
                         width: double.infinity,
                         fit: BoxFit.cover,
