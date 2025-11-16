@@ -61,7 +61,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
         ),
         child: Icon(
           Icons.star,
-          color: Colors.white.withOpacity(0.95),
+          color: Colors.white.withValues(alpha: 0.95),
           size: size,
         ),
       ),
@@ -166,8 +166,8 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                 context,
                 PageRouteBuilder(
                   transitionDuration: const Duration(milliseconds: 500),
-                  pageBuilder: (_, __, ___) => ReviewPage(),
-                  transitionsBuilder: (_, animation, __, child) =>
+                  pageBuilder: (_, _, _) => ReviewPage(),
+                  transitionsBuilder: (_, animation, _, child) =>
                       FadeTransition(opacity: animation, child: child),
                 ),
               );

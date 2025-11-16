@@ -82,9 +82,23 @@ class ReviewSummaryScreen extends StatelessWidget {
               // === Info Dokter ===
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundImage: AssetImage(imagePath),
-                    radius: 26,
+                  ClipOval(
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      color: const Color(0xFFD9D9D9),
+                      child: Image.asset(
+                        imagePath,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 26,
+                          );
+                        },
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -167,9 +181,10 @@ class ReviewSummaryScreen extends StatelessWidget {
               const Text(
                 'Dengan Catatan :',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: Colors.black),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: Colors.black,
+                ),
               ),
               const SizedBox(height: 8),
               Container(
@@ -186,10 +201,7 @@ class ReviewSummaryScreen extends StatelessWidget {
               const Center(
                 child: Text(
                   'Tim DentalLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami langsung melalui aplikasi atau email ke help@dentalink.id',
-                  style: TextStyle(
-                    color: Color(0xFF9E9E9E),
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 10),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -206,8 +218,10 @@ class ReviewSummaryScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('•  ',
-              style: TextStyle(color: Color(0xFF3C84DF), fontSize: 14)),
+          const Text(
+            '•  ',
+            style: TextStyle(color: Color(0xFF3C84DF), fontSize: 14),
+          ),
           Expanded(
             child: Text(
               text,

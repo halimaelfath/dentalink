@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 // Impor halaman home
 import '../home/presentation/pages/home_screen.dart';
-import '../prescriptions/presentation/pages/resep_screen.dart';
+import '../consultation/presentation/pages/consultation_screen.dart';
 import '../booking/presentation/pages/booking_schedule.dart';
-import '../notifications/presentation/pages/notification_screen.dart';
+import '../articles/presentation/pages/artikel_screen.dart';
 import '../profile/presentation/pages/profile_screen.dart';
 
 class MainPage extends StatefulWidget {
@@ -33,9 +33,9 @@ class _MainPageState extends State<MainPage> {
     // Ini adalah perbaikan kunci untuk masalah 'Duplicate GlobalKey'.
     final List<Widget> widgetOptions = <Widget>[
       const PatientHomeScreen(),
-      const ResepDokterPage(),
+      const ConsultationScreen(),
       const JadwalBookingScreen(),
-      const NotificationScreen(),
+      const ArtikelDentaLinkScreen(),
       const ProfileScreen(),
     ];
 
@@ -62,27 +62,108 @@ class _MainPageState extends State<MainPage> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildNavItem(Icons.home_outlined, Icons.home, 'Home', 0),
-              _buildNavItem(
-                Icons.receipt_long_outlined,
-                Icons.receipt_long,
-                'Resep',
-                1,
-              ),
+              _buildNavItemWithToothIcon('Konsultasi', 1),
               _buildNavItem(
                 Icons.calendar_month_outlined,
                 Icons.calendar_month,
-                'Jadwal',
+                'Booking',
                 2,
               ),
-              _buildNavItem(
-                Icons.notifications_none_outlined,
-                Icons.notifications,
-                'Notifikasi',
-                3,
-              ),
+              _buildNavItem(Icons.school_outlined, Icons.school, 'Edukasi', 3),
               _buildNavItem(Icons.person_outline, Icons.person, 'Profil', 4),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Method untuk membangun item navigasi dengan icon gigi dari assets.
+  Widget _buildNavItemWithToothIcon(String label, int index) {
+    final bool isSelected = _selectedIndex == index;
+
+    // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
+    if (isSelected) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.circular(16.0),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10.0,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    'assets/navbar/tooth.png',
+                    width: 20.0,
+                    height: 20.0,
+                    color: Colors.white,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Icon(Icons.error, color: Colors.white, size: 20.0);
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Jika item tidak terpilih, tampilkan widget biasa dengan icon gigi outline.
+    return Expanded(
+      child: InkWell(
+        onTap: () => _onItemTapped(index),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/navbar/tooth_outline.png',
+              width: 24.0,
+              height: 24.0,
+              color: Colors.black,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.error, color: Colors.black, size: 24.0);
+              },
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.black, fontSize: 14.0),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -100,33 +181,44 @@ class _MainPageState extends State<MainPage> {
     // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
     if (isSelected) {
       return Expanded(
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 12.0),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Theme.of(context).colorScheme.primary,
-                Colors.blue[400]!,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(12.0),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(activeIcon, color: Colors.white, size: 28.0),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14.0,
-                  fontWeight: FontWeight.bold,
-                ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-            ],
+              borderRadius: BorderRadius.circular(16.0),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10.0,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(activeIcon, color: Colors.white, size: 24.0),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -138,12 +230,18 @@ class _MainPageState extends State<MainPage> {
         onTap: () => _onItemTapped(index),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: Colors.black, size: 28.0),
             const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(color: Colors.black, fontSize: 14.0),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.black, fontSize: 14.0),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ),

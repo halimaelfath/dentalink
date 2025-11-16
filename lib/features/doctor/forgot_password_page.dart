@@ -76,7 +76,7 @@ class ForgotPasswordPage extends StatelessWidget {
               Text(
                 'Masukkan alamat email Anda yang terdaftar untuk menerima tautan pengaturan ulang kata sandi.',
                 style: TextStyle(
-                  color: AppColors.darkBlue.withOpacity(0.7), // WARNA BARU
+                  color: AppColors.darkBlue.withValues(alpha: 0.7), // WARNA BARU
                   fontSize: 14,
                 ),
               ),

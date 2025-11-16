@@ -107,7 +107,7 @@ class PasienDetailPage extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               border: Border.all(
-                color: AppColors.lightBlue.withOpacity(0.5),
+                color: AppColors.lightBlue.withValues(alpha: 0.5),
                 width: 1,
               ),
               borderRadius: BorderRadius.circular(10),

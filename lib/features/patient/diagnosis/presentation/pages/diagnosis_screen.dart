@@ -49,6 +49,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error mengambil gambar: $e')),
       );
@@ -71,6 +72,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error mengambil foto: $e')),
       );
@@ -111,29 +113,27 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
       });
 
       // Navigate ke halaman hasil
-      if (context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DiagnosisResultScreen(
-              diagnosisResult: result,
-            ),
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DiagnosisResultScreen(
+            diagnosisResult: result,
           ),
-        );
-      }
+        ),
+      );
     } catch (e) {
       setState(() {
         _isLoading = false;
       });
 
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -149,7 +149,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.blue[100]?.withOpacity(0.2),
+              color: Colors.blue[100]?.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: IconButton(
@@ -272,7 +272,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.blue.withOpacity(0.1),
+              color: Colors.blue.withValues(alpha: 0.1),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),

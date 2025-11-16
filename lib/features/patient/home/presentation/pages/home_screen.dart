@@ -98,7 +98,7 @@ class _HeaderContent extends StatelessWidget {
           // Logo & Nama App
           Row(
             children: [
-              Image.asset('assets/images/logo.jpg', width: 38, height: 46),
+              Image.asset('assets/images/logo.png', width: 38, height: 46),
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +126,8 @@ class _HeaderContent extends StatelessWidget {
             ],
           ),
           const SizedBox(
-              height: 60), // Jarak dikurangi agar profil lebih ke atas
+            height: 60,
+          ), // Jarak dikurangi agar profil lebih ke atas
           // Profil Pengguna
           Padding(
             padding: const EdgeInsets.only(left: 9.0),
@@ -333,16 +334,14 @@ class _MenuButtons extends StatelessWidget {
             Expanded(
               child: _StyledMenuButton(
                 icon: Icons.psychology_outlined,
-                text: "Diagnosa AI",
+                text: "Denta AI",
                 onTap: () {
                   Navigator.pushNamed(context, '/diagnosis');
                 },
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: _ArtikelButton(),
-            ),
+            Expanded(child: _ArtikelButton()),
           ],
         ),
       ],
@@ -390,11 +389,8 @@ class _StyledMenuButton extends StatelessWidget {
             Container(
               width: buttonHeight,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Colors.blue[400]!,
-                  ],
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
@@ -442,8 +438,6 @@ class _ArtikelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color darkBlue = Theme.of(context).colorScheme.primary;
-    final Color lightBlue = Colors.blue[400]!;
     const double buttonHeight = 58.0;
 
     return GestureDetector(
@@ -475,8 +469,8 @@ class _ArtikelButton extends StatelessWidget {
               Container(
                 width: buttonHeight,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [darkBlue, lightBlue],
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
@@ -534,58 +528,79 @@ class _PromotionSection extends StatelessWidget {
       'assets/artikel3.png',
     ];
 
-    return Container(
-      // Mengganti Padding dengan Container agar tidak ada padding ganda
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                "Promosi",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              "Promosi",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
               ),
-              const SizedBox(width: 12),
-              Expanded(
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                height: 1.8, // Ketebalan garis
+                color: Colors.black54, // Warna garis (hitam transparan)
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 200, // Ketinggian gambar promosi diturunkan
+          child: PageView.builder(
+            // PageController untuk mengatur tampilan halaman (agar item sebelah terlihat)
+            controller: PageController(viewportFraction: 0.9),
+            itemCount: promotionImages.length,
+            itemBuilder: (context, index) {
+              // Beri jarak di sisi kanan setiap item, kecuali item terakhir
+              return Padding(
+                padding: EdgeInsets.only(
+                  right: index == promotionImages.length - 1 ? 0 : 16,
+                ),
                 child: Container(
-                  height: 1.8, // Ketebalan garis
-                  color: Colors.black54, // Warna garis (hitam transparan)
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 200, // Ketinggian gambar promosi diturunkan
-            child: PageView.builder(
-              // PageController untuk mengatur tampilan halaman (agar item sebelah terlihat)
-              controller: PageController(viewportFraction: 0.9),
-              itemCount: promotionImages.length,
-              itemBuilder: (context, index) {
-                // Beri jarak di sisi kanan setiap item, kecuali item terakhir
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: index == promotionImages.length - 1 ? 0 : 16,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16.0),
+                    color: const Color(0xFFD9D9D9),
                   ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16.0),
-                      image: DecorationImage(
-                        image: AssetImage(promotionImages[index]),
-                        fit: BoxFit.cover,
-                      ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16.0),
+                    child: Image.asset(
+                      promotionImages[index],
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16.0),
+                            color: const Color(0xFFD9D9D9),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.white,
+                              size: 48,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-        ], // Penutup yang benar untuk Column
-      ),
+        ),
+      ], // Penutup yang benar untuk Column
     );
   }
 }

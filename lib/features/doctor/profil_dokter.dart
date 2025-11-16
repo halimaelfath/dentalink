@@ -67,10 +67,7 @@ class ProfilDokterScreen extends StatelessWidget {
           }
         },
         items: [
-          CustomBottomNavigationBarItem(
-            icon: Icons.home_filled,
-            label: 'Beranda',
-          ),
+          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
           CustomBottomNavigationBarItem(
             icon: Icons.query_stats,
             label: 'Statistik',
@@ -79,9 +76,12 @@ class ProfilDokterScreen extends StatelessWidget {
             icon: Icons.local_hospital,
             label: 'Konsultasi',
             customIcon: Image.asset(
-              'assets/images/Tooth.png',
-              width: 16,
-              height: 16,
+              'assets/navbar/tooth.png',
+              width: 20.0,
+              height: 20.0,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.error, size: 20.0);
+              },
             ),
           ),
           CustomBottomNavigationBarItem(

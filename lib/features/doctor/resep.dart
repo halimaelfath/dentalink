@@ -191,6 +191,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
         _saveHistory(); // Simpan state setelah menambah lampiran
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal mengambil gambar: $e'),
@@ -330,7 +331,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       }
     } catch (e) {
       // Tangani error jika controller belum siap (jarang terjadi)
-      // print("Error getting selection style: $e");
+      // debugPrint("Error getting selection style: $e");
     }
     return null; // Default
   }
@@ -410,7 +411,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                       Container(
                         margin: const EdgeInsets.all(4.0),
                         decoration: BoxDecoration(
-                           color: Colors.black.withOpacity(0.6), // Sedikit lebih gelap
+                           color: Colors.black.withValues(alpha: 0.6), // Sedikit lebih gelap
                            shape: BoxShape.circle,
                         ),
                         // Perkecil ukuran target tap
@@ -498,7 +499,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                     padding: EdgeInsets.only(top: 2.0), // Sesuaikan padding agar lurus
                     child: Text(
                       "SIP",
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.black87,
                         fontSize: 14,
                       ),

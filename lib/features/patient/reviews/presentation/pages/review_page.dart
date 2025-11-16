@@ -80,7 +80,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
                 border:
-                    Border.all(color: Colors.black.withOpacity(0.2), width: 1),
+                    Border.all(color: Colors.black.withValues(alpha: 0.2), width: 1),
                 // ❌ tanpa boxShadow
               ),
               child: Column(
@@ -89,9 +89,23 @@ class _ReviewPageState extends State<ReviewPage> {
                   // Foto + Nama Dokter
                   Row(
                     children: [
-                      const CircleAvatar(
-                        radius: 22,
-                        backgroundImage: AssetImage("assets/images/ava.jpg"),
+                      ClipOval(
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          color: const Color(0xFFD9D9D9),
+                          child: Image.asset(
+                            "assets/images/ava.jpg",
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 22,
+                              );
+                            },
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -154,7 +168,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 6,
                           offset: const Offset(0, 4),
                         ),

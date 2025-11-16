@@ -33,10 +33,10 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
       );
       Uint8List pngBytes = byteData!.buffer.asUint8List();
       final msg = await savePrescriptionPng(pngBytes);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg)),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("Gagal mengunduh resep: $e")));
@@ -165,7 +165,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                       Column(
                         children: [
                           Image.asset(
-                            'assets/images/logo.jpg',
+                            'assets/images/logo.png',
                             width: 60,
                             height: 60,
                           ),

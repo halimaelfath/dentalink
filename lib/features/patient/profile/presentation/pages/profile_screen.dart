@@ -138,7 +138,7 @@ class ProfileScreen extends StatelessWidget {
                 border: Border.all(color: Color(0xFF4DAFFF)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.grey.withOpacity(0.1),
+                    color: Colors.grey.withValues(alpha: 0.1),
                     spreadRadius: 2,
                     blurRadius: 8,
                   ),
@@ -233,7 +233,7 @@ class ProfileScreen extends StatelessWidget {
             border: Border.all(color: Colors.grey[300]!),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.2),
+                color: Colors.grey.withValues(alpha: 0.2),
                 spreadRadius: 2,
                 blurRadius: 8,
                 offset: const Offset(0, 4),
@@ -243,7 +243,7 @@ class ProfileScreen extends StatelessWidget {
           child: Row(
             children: [
               Image.asset(
-                'assets/images/logo.jpg',
+                'assets/images/logo.png',
                 width: 100, // Atur ukuran sesuai yang kamu inginkan
                 height: 30,
               ),
@@ -280,7 +280,7 @@ class ProfileScreen extends StatelessWidget {
             border: Border.all(color: Color(0xFF4DAFFF)),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
+                color: Colors.grey.withValues(alpha: 0.1),
                 spreadRadius: 2,
                 blurRadius: 8,
               ),
@@ -336,8 +336,10 @@ class ProfileScreen extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.history_toggle_off_outlined,
-                    color: Colors.black),
+                leading: Icon(
+                  Icons.history_toggle_off_outlined,
+                  color: Colors.black,
+                ),
                 title: const Text(
                   'Rekaman Ulasan',
                   style: TextStyle(
@@ -403,7 +405,7 @@ class ProfileScreen extends StatelessWidget {
           border: Border.all(color: Color(0xFF4DAFFF)),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.1),
+              color: Colors.grey.withValues(alpha: 0.1),
               spreadRadius: 2,
               blurRadius: 8,
             ),

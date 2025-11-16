@@ -75,7 +75,7 @@ class CreateNewPasswordPage extends StatelessWidget {
               Text(
                 'Masukkan password baru Anda untuk melanjutkan.',
                 style: TextStyle(
-                  color: AppColors.darkBlue.withOpacity(0.7), // WARNA BARU
+                  color: AppColors.darkBlue.withValues(alpha: 0.7), // WARNA BARU
                   fontSize: 14,
                 ),
               ),
@@ -148,7 +148,9 @@ class CreateNewPasswordPage extends StatelessWidget {
                     ),
                   );
                   Future.delayed(const Duration(seconds: 2), () {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    if (context.mounted) {
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    }
                   });
                 },
                 style: ElevatedButton.styleFrom(

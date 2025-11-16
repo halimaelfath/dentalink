@@ -400,14 +400,24 @@ class DoctorCard extends StatelessWidget {
                 height: avatarSize,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(avatarRadius),
-                  image: DecorationImage(
-                    image: AssetImage(doctor.imageUrl),
+                  color: const Color.fromARGB(255, 255, 255, 255),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(avatarRadius),
+                  child: Image.asset(
+                    doctor.imageUrl,
                     fit: BoxFit.cover,
-                    onError: (exception, stackTrace) {
-                      print('Error loading image: $exception');
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: const Color(0xFFD9D9D9),
+                        child: const Icon(
+                          Icons.person,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      );
                     },
                   ),
-                  color: const Color.fromARGB(255, 255, 255, 255),
                 ),
               ),
               const SizedBox(width: 16.0),

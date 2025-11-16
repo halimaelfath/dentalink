@@ -17,10 +17,7 @@ class ChatMessage {
 class DiagnosisResultScreen extends StatefulWidget {
   final Map<String, dynamic> diagnosisResult;
 
-  const DiagnosisResultScreen({
-    super.key,
-    required this.diagnosisResult,
-  });
+  const DiagnosisResultScreen({super.key, required this.diagnosisResult});
 
   @override
   State<DiagnosisResultScreen> createState() => _DiagnosisResultScreenState();
@@ -46,11 +43,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
 
     // Add user message
     setState(() {
-      _chatMessages.add(ChatMessage(
-        text: messageText,
-        isUser: true,
-        timestamp: DateTime.now(),
-      ));
+      _chatMessages.add(
+        ChatMessage(text: messageText, isUser: true, timestamp: DateTime.now()),
+      );
       _messageController.clear();
       _isSending = true;
     });
@@ -67,11 +62,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
 
       // Add AI message
       setState(() {
-        _chatMessages.add(ChatMessage(
-          text: response,
-          isUser: false,
-          timestamp: DateTime.now(),
-        ));
+        _chatMessages.add(
+          ChatMessage(text: response, isUser: false, timestamp: DateTime.now()),
+        );
         _isSending = false;
       });
 
@@ -79,11 +72,13 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
       _scrollToBottom();
     } catch (e) {
       setState(() {
-        _chatMessages.add(ChatMessage(
-          text: 'Maaf, terjadi kesalahan. Silakan coba lagi.',
-          isUser: false,
-          timestamp: DateTime.now(),
-        ));
+        _chatMessages.add(
+          ChatMessage(
+            text: 'Maaf, terjadi kesalahan. Silakan coba lagi.',
+            isUser: false,
+            timestamp: DateTime.now(),
+          ),
+        );
         _isSending = false;
       });
       _scrollToBottom();
@@ -162,7 +157,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.blue[100]?.withOpacity(0.2),
+              color: Colors.blue[100]?.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: IconButton(
@@ -199,10 +194,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFF0D47A1),
-                          Colors.blue[400]!,
-                        ],
+                        colors: [const Color(0xFF0D47A1), Colors.blue[400]!],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -218,7 +210,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Hasil Diagnosa AI',
+                            'Hasil Denta AI',
                             style: GoogleFonts.poppins(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
@@ -294,7 +286,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
         border: Border.all(color: Colors.blue[200]!, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.1),
+            color: Colors.blue.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -340,7 +332,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color, width: 2),
       ),
@@ -429,7 +421,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                 ],
               ),
             );
-          }).toList(),
+          }),
         ],
       ),
     );
@@ -441,15 +433,12 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
       height: 50,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            const Color(0xFF0D47A1),
-            Colors.blue[400]!,
-          ],
+          colors: [const Color(0xFF0D47A1), Colors.blue[400]!],
         ),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.3),
+            color: Colors.blue.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -549,12 +538,10 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
       height: 400,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Colors.blue[200]!, width: 1.5),
-        ),
+        border: Border(top: BorderSide(color: Colors.blue[200]!, width: 1.5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.1),
+            color: Colors.blue.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -688,10 +675,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFF0D47A1),
-                          Colors.blue[400]!,
-                        ],
+                        colors: [const Color(0xFF0D47A1), Colors.blue[400]!],
                       ),
                       shape: BoxShape.circle,
                     ),
@@ -702,8 +686,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
                             )
                           : const Icon(Icons.send, color: Colors.white),
@@ -724,8 +709,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        mainAxisAlignment:
-            message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: message.isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!message.isUser) ...[
@@ -748,8 +734,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color:
-                    message.isUser ? const Color(0xFF0D47A1) : Colors.grey[100],
+                color: message.isUser
+                    ? const Color(0xFF0D47A1)
+                    : Colors.grey[100],
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),

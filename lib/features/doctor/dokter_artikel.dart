@@ -39,7 +39,7 @@ final List<Article> allArticles = [
     date: '30 Agustus 2024',
     tags: const ['Kesehatan Gigi', 'Tips and Trick'],
     hasImage: true,
-    imagePath: 'component/gigi.jpg', // ✅ tetap gigi.jpg
+    imagePath: 'assets/images/Rectangle_64.png', // ✅ menggunakan asset yang ada
     content:
         'Jangan Lupa Sikat Gigi Brook.\n\nJangan keseringan minum Es teh dan kopi ya!\n\nNanti gigimu kuning.\n\nCegah sebelum terlambat.\n\nKarena biaya dokter mahal',
   ),
@@ -161,17 +161,24 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
   String query = '';
 
   void _searchArticle(String input) {
-    setState(() {
-      query = input.toLowerCase();
-      filteredArticles = allArticles.where((a) {
-        final title = a.title.toLowerCase();
-        final writer = a.writer.toLowerCase();
-        final tags = a.tags.join(' ').toLowerCase();
-        return title.contains(query) ||
-            writer.contains(query) ||
-            tags.contains(query);
-      }).toList();
-    });
+    if (!mounted) return; // Guard untuk memastikan widget masih mounted
+
+    final String lowerInput = input.toLowerCase();
+    final List<Article> filtered = allArticles.where((a) {
+      final title = a.title.toLowerCase();
+      final writer = a.writer.toLowerCase();
+      final tags = a.tags.join(' ').toLowerCase();
+      return title.contains(lowerInput) ||
+          writer.contains(lowerInput) ||
+          tags.contains(lowerInput);
+    }).toList();
+
+    if (mounted) {
+      setState(() {
+        query = lowerInput;
+        filteredArticles = filtered;
+      });
+    }
   }
 
   @override
@@ -183,6 +190,8 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
         currentIndex: 1,
         onTap: (index) {
           if (index == 1) return;
+          if (!mounted) return; // Guard untuk memastikan widget masih mounted
+
           switch (index) {
             case 0:
               Navigator.pushReplacement(
@@ -231,10 +240,7 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
           }
         },
         items: [
-          CustomBottomNavigationBarItem(
-            icon: Icons.home_filled,
-            label: 'Beranda',
-          ),
+          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
           CustomBottomNavigationBarItem(
             icon: Icons.query_stats,
             label: 'Statistik',
@@ -243,9 +249,12 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
             icon: Icons.local_hospital,
             label: 'Konsultasi',
             customIcon: Image.asset(
-              'assets/images/Tooth.png',
-              width: 16,
-              height: 16,
+              'assets/navbar/tooth.png',
+              width: 20.0,
+              height: 20.0,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.error, size: 20.0);
+              },
             ),
           ),
           CustomBottomNavigationBarItem(
@@ -269,6 +278,9 @@ class _ArticleListScreenState extends State<ArticleListScreen> {
           ),
           SliverList(
             delegate: SliverChildBuilderDelegate((context, i) {
+              if (i >= filteredArticles.length) {
+                return const SizedBox.shrink();
+              }
               final a = filteredArticles[i];
               return _ArticleCard(
                 article: a,
@@ -358,7 +370,7 @@ class _ArticleCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -377,6 +389,19 @@ class _ArticleCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: 160,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      height: 160,
+                      decoration: const BoxDecoration(color: Color(0xFFE8EEF8)),
+                      child: const Center(
+                        child: Icon(
+                          Icons.image,
+                          size: 52,
+                          color: Colors.white54,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               )
             else
@@ -482,19 +507,17 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        image: DecorationImage(
-          image: AssetImage(
-            'component/header.png',
-          ), // ✅ diganti dari .jpg ke .png
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(25)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(25)),
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.22),
+          color: Colors.black.withValues(alpha: 0.22),
           borderRadius: const BorderRadius.vertical(
             bottom: Radius.circular(25),
           ),
@@ -514,7 +537,7 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.4),
+                        color: Colors.white.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Icon(
@@ -554,7 +577,7 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
               Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.95),
+                  color: Colors.white.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: TextField(

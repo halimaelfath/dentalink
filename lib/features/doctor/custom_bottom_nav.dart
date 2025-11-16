@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const Color darkBlue = Color(0xFF2158A1);
@@ -21,21 +20,22 @@ class CustomBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(26),
-            spreadRadius: 1,
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 90.0,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 8,
+              offset: const Offset(0, -3),
+            ),
+          ],
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: List.generate(items.length, (index) {
             final item = items[index];
             return NavItem(
@@ -57,7 +57,11 @@ class CustomBottomNavigationBarItem {
   final String label;
   final Image? customIcon;
 
-  CustomBottomNavigationBarItem({required this.icon, required this.label, this.customIcon});
+  CustomBottomNavigationBarItem({
+    required this.icon,
+    required this.label,
+    this.customIcon,
+  });
 }
 
 class NavItem extends StatelessWidget {
@@ -78,52 +82,93 @@ class NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: isSelected
-          ? Container(
-              padding:
-                  const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                colors: [
-                    AppColors.darkBlue, // Warna gelap (atas)
-                    AppColors.lightBlue,              // Warna terang (bawah)
-                  ],
-                  begin: Alignment.topCenter,    // Awal gradien dari atas
-                  end: Alignment.bottomCenter,   // Akhir gradien di bawah
-                ),
-                borderRadius: BorderRadius.circular(10),
+    // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
+    if (isSelected) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.circular(16.0),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10.0,
               ),
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  customIcon != null ? customIcon! : Icon(icon, color: Colors.white),
+                  customIcon != null
+                      ? customIcon!
+                      : Icon(icon, color: Colors.white, size: 24.0),
                   const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: GoogleFonts.istokWeb(
-                      color: Colors.white,
-                      fontSize: 12,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ],
               ),
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                customIcon != null ? customIcon! : Icon(icon, color: Colors.black),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: GoogleFonts.istokWeb(
-                    color: Colors.black,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
             ),
+          ),
+        ),
+      );
+    }
+
+    // Jika item tidak terpilih, tampilkan widget biasa.
+    // Jika menggunakan customIcon (icon gigi), gunakan outline version untuk inactive
+    Widget displayIcon;
+    if (customIcon != null) {
+      // Untuk icon gigi, gunakan outline version saat inactive
+      displayIcon = Image.asset(
+        'assets/navbar/tooth_outline.png',
+        width: 24.0,
+        height: 24.0,
+        color: Colors.black,
+        errorBuilder: (context, error, stackTrace) {
+          return Icon(Icons.error, color: Colors.black, size: 24.0);
+        },
+      );
+    } else {
+      displayIcon = Icon(icon, color: Colors.black, size: 28.0);
+    }
+
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            displayIcon,
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.black, fontSize: 14.0),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

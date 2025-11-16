@@ -115,7 +115,7 @@ class _ResepDokterPageState extends State<ResepDokterPage> {
                   horizontal: 20,
                   vertical: 20,
                 ),
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const Divider(height: 36, color: Colors.black12),
                 itemCount: resepList.length,
                 itemBuilder: (context, index) {
@@ -263,7 +263,8 @@ class DotPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.1) // titik lebih lembut
+      ..color = Colors.white
+          .withValues(alpha: 0.1) // titik lebih lembut
       ..style = PaintingStyle.fill;
 
     const double spacingX = 18; // jarak antar titik horizontal

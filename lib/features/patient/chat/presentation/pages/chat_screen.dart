@@ -219,7 +219,7 @@ class _ChatScreenState extends State<ChatScreen> {
             GestureDetector(
               onTap: () {
                 // TODO: Tambahkan fungsi kirim pesan
-                print('Mengirim pesan: ${_textController.text}');
+                debugPrint('Mengirim pesan: ${_textController.text}');
                 _textController.clear();
               },
               child: Container(

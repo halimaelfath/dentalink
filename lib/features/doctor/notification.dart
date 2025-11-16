@@ -18,17 +18,18 @@ class _NotificationScreenState extends State<NotificationScreen> {
   int _currentIndex = 3;
 
   void _onItemTapped(int index) {
-    // 1. Jika menekan "Beranda" (index 0)
+    // 1. Jika menekan "Home" (index 0)
     if (index == 0) {
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (context, animation1, animation2) => const DoctorHomeScreen(),
+          pageBuilder: (context, animation1, animation2) =>
+              const DoctorHomeScreen(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
       );
-      return; 
+      return;
     }
 
     // 2. Jika menekan tab yang sama (index 3)
@@ -87,10 +88,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         currentIndex: _currentIndex,
         onTap: _onItemTapped,
         items: [
-          CustomBottomNavigationBarItem(
-            icon: Icons.home_filled,
-            label: 'Beranda',
-          ),
+          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
           CustomBottomNavigationBarItem(
             icon: Icons.query_stats,
             label: 'Statistik',
@@ -99,9 +97,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
             icon: Icons.local_hospital,
             label: 'Konsultasi',
             customIcon: Image.asset(
-              'assets/images/Tooth.png',
-              width: 16,
-              height: 16,
+              'assets/navbar/tooth.png',
+              width: 20.0,
+              height: 20.0,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.error, size: 20.0);
+              },
             ),
           ),
           CustomBottomNavigationBarItem(
@@ -137,7 +138,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       'title': 'Janji Temu Besok pukul 10:00',
       'time': '1 hari lagi',
       'isUnread': true,
-      'timestamp': DateTime(2025, 10, 24, 10, 0), 
+      'timestamp': DateTime(2025, 10, 24, 10, 0),
       'detail_title': 'Pengingat Janji Temu',
       'detail_tanggal': '24 Oktober 2025, 10:00 AM',
       // ... (detail lainnya)
@@ -147,10 +148,10 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       'type': 'message',
       'icon': Icons.chat_bubble_outline,
       'status': 'Pesan',
-      'title': 'Jonathan Joel', 
+      'title': 'Jonathan Joel',
       'time': 'Baru Saja',
       'isUnread': true,
-      'timestamp': DateTime.now(), 
+      'timestamp': DateTime.now(),
       'detail_title': 'Pasien',
       'detail_tanggal': '10 Oktober 2025, 10:30 AM',
       // ... (detail lainnya)
@@ -158,7 +159,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
   ];
 
   Set<String> _readNotificationIds = {};
-  SortType _currentSortType = SortType.newest; 
+  SortType _currentSortType = SortType.newest;
 
   @override
   void initState() {
@@ -179,10 +180,14 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       _currentSortType = sortType;
       switch (sortType) {
         case SortType.newest:
-          _dummyNotifications.sort((a, b) => b['timestamp'].compareTo(a['timestamp']));
+          _dummyNotifications.sort(
+            (a, b) => b['timestamp'].compareTo(a['timestamp']),
+          );
           break;
         case SortType.oldest:
-          _dummyNotifications.sort((a, b) => a['timestamp'].compareTo(b['timestamp']));
+          _dummyNotifications.sort(
+            (a, b) => a['timestamp'].compareTo(b['timestamp']),
+          );
           break;
         case SortType.az:
           _dummyNotifications.sort((a, b) => a['title'].compareTo(b['title']));
@@ -193,22 +198,27 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       }
     });
   }
-  
+
   // --- WIDGET HELPER BARU ---
   // Method untuk membangun item menu kustom
   PopupMenuItem<SortType> _buildSortMenuItem(
-      SortType value, String text, IconData icon) {
+    SortType value,
+    String text,
+    IconData icon,
+  ) {
     bool isSelected = _currentSortType == value;
     return PopupMenuItem<SortType>(
       value: value,
       // Hapus padding default agar Container bisa di-stretch
-      padding: EdgeInsets.zero, 
+      padding: EdgeInsets.zero,
       child: Container(
         // Beri padding di dalam container
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           // Atur warna background jika item terpilih
-          color: isSelected ? AppColors.lightBlue.withOpacity(0.2) : Colors.transparent,
+          color: isSelected
+              ? AppColors.lightBlue.withValues(alpha: 0.2)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -232,7 +242,6 @@ class _NotificationListBodyState extends State<NotificationListBody> {
     );
   }
   // --- AKHIR WIDGET HELPER ---
-
 
   @override
   Widget build(BuildContext context) {
@@ -302,14 +311,31 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                   elevation: 4,
                   // Padding untuk dropdown menu
                   padding: const EdgeInsets.all(8.0),
-                  itemBuilder: (BuildContext context) => <PopupMenuEntry<SortType>>[
-                    // Panggil helper untuk setiap item
-                    _buildSortMenuItem(SortType.newest, 'Terbaru', Icons.arrow_downward_rounded),
-                    _buildSortMenuItem(SortType.oldest, 'Terlama', Icons.arrow_upward_rounded),
-                    const PopupMenuDivider(height: 10), // Garis pemisah
-                    _buildSortMenuItem(SortType.az, 'A-Z', Icons.sort_by_alpha_rounded),
-                    _buildSortMenuItem(SortType.za, 'Z-A', Icons.sort_by_alpha_rounded),
-                  ],
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<SortType>>[
+                        // Panggil helper untuk setiap item
+                        _buildSortMenuItem(
+                          SortType.newest,
+                          'Terbaru',
+                          Icons.arrow_downward_rounded,
+                        ),
+                        _buildSortMenuItem(
+                          SortType.oldest,
+                          'Terlama',
+                          Icons.arrow_upward_rounded,
+                        ),
+                        const PopupMenuDivider(height: 10), // Garis pemisah
+                        _buildSortMenuItem(
+                          SortType.az,
+                          'A-Z',
+                          Icons.sort_by_alpha_rounded,
+                        ),
+                        _buildSortMenuItem(
+                          SortType.za,
+                          'Z-A',
+                          Icons.sort_by_alpha_rounded,
+                        ),
+                      ],
                 ),
               ),
               // --- AKHIR MODIFIKASI ---
@@ -322,7 +348,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
               text: TextSpan(
                 style: TextStyle(
                   fontFamily: 'InstrumentSans',
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   height: 1.4,
@@ -333,7 +359,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                     text: '$unreadCount',
                     style: TextStyle(
                       fontFamily: 'InstrumentSans',
-                      color: AppColors.darkBlue, 
+                      color: AppColors.darkBlue,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),
@@ -342,7 +368,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                     text: ' notifikasi',
                     style: TextStyle(
                       fontFamily: 'InstrumentSans',
-                      color: AppColors.darkBlue, 
+                      color: AppColors.darkBlue,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),
@@ -423,7 +449,7 @@ class NotificationItemTile extends StatelessWidget {
               170,
               170,
               0,
-            ).withOpacity(0.1),
+            ).withValues(alpha: 0.1),
             child: Icon(icon, color: const Color.fromRGBO(74, 74, 74, 1)),
           ),
           if (isUnread)

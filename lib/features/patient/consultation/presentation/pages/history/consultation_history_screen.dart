@@ -199,7 +199,7 @@ class ConsultationHistoryScreen extends StatelessWidget {
         return Card(
           color: Colors.white,
           elevation: 2,
-          shadowColor: Colors.grey.withOpacity(0.2),
+          shadowColor: Colors.grey.withValues(alpha: 0.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
           ),

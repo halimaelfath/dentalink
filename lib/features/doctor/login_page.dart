@@ -74,7 +74,7 @@ class LoginPage extends StatelessWidget {
                     Text(
                       'Masuk untuk mengelola pesanan pemeriksaan gigi Anda',
                       style: GoogleFonts.instrumentSans(
-                        color: AppColors.darkBlue.withOpacity(
+                        color: AppColors.darkBlue.withValues(alpha: 
                           0.7,
                         ), // WARNA BARU
                         fontSize: 14,

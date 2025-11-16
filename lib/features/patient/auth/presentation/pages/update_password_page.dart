@@ -37,7 +37,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: lightBlue.withOpacity(0.2),
+              color: lightBlue.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: IconButton(
@@ -230,7 +230,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
     FocusScope.of(context).unfocus();
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (BuildContext dialogContext) {
         return Dialog(
           shape: RoundedRectangleBorder(

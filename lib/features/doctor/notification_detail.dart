@@ -23,7 +23,7 @@ class NotificationDetailScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).pop(),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
+                color: Colors.blue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.blue[800]),
@@ -55,10 +55,10 @@ class NotificationDetailScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                  border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: Colors.blue.withValues(alpha: 0.1),
                       blurRadius: 10,
                       offset: Offset(0, 4),
                     ),
@@ -102,7 +102,7 @@ class NotificationDetailScreen extends StatelessWidget {
                         style: TextStyle(
                             fontFamily: 'InstrumentSans',
                             fontSize: 11,
-                            color: Colors.grey[700]!.withOpacity(0.7),
+                            color: Colors.grey[700]!.withValues(alpha: 0.7),
                             height: 1.5,
                             fontWeight: FontWeight.w500,
                          ),
@@ -115,7 +115,7 @@ class NotificationDetailScreen extends StatelessWidget {
                             text: 'help@dentalink.id',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF4DAFFF).withOpacity(0.7),
+                              color: Color(0xFF4DAFFF).withValues(alpha: 0.7),
                             ),
                           ),
                         ],
@@ -241,7 +241,7 @@ class NotificationDetailScreen extends StatelessWidget {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-               print('Tombol Lihat diklik!');
+               debugPrint('Tombol Lihat diklik!');
             },
             child: Text('Lihat'),
             style: ElevatedButton.styleFrom(

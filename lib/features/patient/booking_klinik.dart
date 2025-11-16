@@ -226,11 +226,12 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       try {
         // Dapatkan posisi dengan akurasi tertinggi
         Position newPosition = await Geolocator.getCurrentPosition(
-          desiredAccuracy:
-              LocationAccuracy.best, // Gunakan akurasi terbaik yang tersedia
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best, // Gunakan akurasi terbaik yang tersedia
+          ),
         );
 
-        print(
+        debugPrint(
             'Lokasi diperoleh: ${newPosition.latitude}, ${newPosition.longitude}, akurasi: ${newPosition.accuracy}m');
 
         // Cek apakah posisi memiliki akurasi yang diterima (kurang dari 50 meter)
@@ -239,28 +240,28 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           if (newPosition.accuracy < 25.0) {
             // Jika akurasinya sangat baik (< 25m), langsung gunakan
             currentPosition = newPosition;
-            print(
+            debugPrint(
                 'Lokasi akurat ditemukan: ${currentPosition.latitude}, ${currentPosition.longitude}, akurasi: ${currentPosition.accuracy}m');
             break; // Keluar dari loop jika akurasi sangat baik
           } else if (currentPosition == null) {
             // Jika ini adalah hasil pertama dengan akurasi < 50m, simpan
             currentPosition = newPosition;
-            print(
+            debugPrint(
                 'Menyimpan posisi dengan akurasi memadai: ${currentPosition.accuracy}m');
           } else if (newPosition.accuracy < currentPosition.accuracy) {
             // Jika akurasinya lebih baik dari yang sebelumnya, ganti
             currentPosition = newPosition;
-            print(
+            debugPrint(
                 'Memperbarui posisi dengan akurasi lebih baik: ${currentPosition.accuracy}m');
           }
         } else if (currentPosition == null && newPosition.accuracy < 100.0) {
           // Sebagai fallback, terima akurasi hingga 100m jika tidak ada pilihan lain
           currentPosition = newPosition;
-          print(
+          debugPrint(
               'Menyimpan posisi dengan akurasi yang lebih rendah: ${currentPosition.accuracy}m');
         }
       } catch (e) {
-        print("Error getting position: $e");
+        debugPrint("Error getting position: $e");
       }
 
       attempts++;
@@ -272,10 +273,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     }
 
     if (currentPosition != null) {
-      print(
+      debugPrint(
           'Posisi akhir: ${currentPosition.latitude}, ${currentPosition.longitude}, akurasi: ${currentPosition.accuracy}m');
     } else {
-      print('Gagal mendapatkan posisi akurat');
+      debugPrint('Gagal mendapatkan posisi akurat');
     }
 
     return currentPosition;
@@ -296,7 +297,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       // Tampilkan pesan bahwa service lokasi tidak aktif
-      print('Layanan lokasi tidak aktif');
+      debugPrint('Layanan lokasi tidak aktif');
       return;
     }
 
@@ -304,13 +305,13 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        print('Izin lokasi ditolak');
+        debugPrint('Izin lokasi ditolak');
         return;
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      print('Izin lokasi ditolak selamanya');
+      debugPrint('Izin lokasi ditolak selamanya');
       return;
     }
 
@@ -324,7 +325,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         distanceFilter: 5, // Update setiap 5 meter perubahan
       ),
     ).listen((Position position) {
-      print(
+      debugPrint(
           'Lokasi baru diterima: ${position.latitude}, ${position.longitude}, akurasi: ${position.accuracy}m');
 
       // Selalu update posisi pengguna saat ini
@@ -355,7 +356,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       // Pindahkan kamera ke lokasi baru (opsional - bisa di-disable jika terlalu mengganggu)
       _moveCameraToUser();
     }, onError: (error) {
-      print('Error dalam stream lokasi: $error');
+      debugPrint('Error dalam stream lokasi: $error');
     });
   }
 
@@ -457,7 +458,9 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                     title: Text("Semua Klinik",
                         style: GoogleFonts.instrumentSans()),
                     value: "all",
+                    // ignore: deprecated_member_use
                     groupValue: _filterType,
+                    // ignore: deprecated_member_use
                     onChanged: (String? value) {
                       setState(() {
                         _filterType = value!;
@@ -468,7 +471,9 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                     title: Text("Klinik Buka",
                         style: GoogleFonts.instrumentSans()),
                     value: "open",
+                    // ignore: deprecated_member_use
                     groupValue: _filterType,
+                    // ignore: deprecated_member_use
                     onChanged: (String? value) {
                       setState(() {
                         _filterType = value!;
@@ -479,7 +484,9 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                     title: Text("Klinik Terdekat",
                         style: GoogleFonts.instrumentSans()),
                     value: "nearest",
+                    // ignore: deprecated_member_use
                     groupValue: _filterType,
+                    // ignore: deprecated_member_use
                     onChanged: (String? value) {
                       setState(() {
                         _filterType = value!;
@@ -575,7 +582,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.2),
+                    color: Colors.blue.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -584,7 +591,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.4),
+                    color: Colors.blue.withValues(alpha: 0.4),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -611,7 +618,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           ),
         );
       } catch (e) {
-        print('Error saat membuat marker pengguna: $e');
+        debugPrint('Error saat membuat marker pengguna: $e');
       }
     }
 
@@ -627,7 +634,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
               width: 35,
               height: 35,
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.8),
+                color: Colors.red.withValues(alpha: 0.8),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Colors.white,
@@ -640,7 +647,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           ),
         );
       } catch (e) {
-        print('Error saat membuat marker klinik: $e');
+        debugPrint('Error saat membuat marker klinik: $e');
       }
     }
 
@@ -692,7 +699,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           boxShadow: [
             BoxShadow(
                 color: Colors.grey
-                    .withOpacity(0.25), // Meningkatkan opacity shadow
+                    .withValues(alpha: 0.25), // Meningkatkan opacity shadow
                 blurRadius: 8, // Meningkatkan blur
                 offset: const Offset(0, 4)) // Meningkatkan offset
           ],
@@ -785,7 +792,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1), // Latar belakang transparan
+        color: color.withValues(alpha: 0.1), // Latar belakang transparan
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -807,7 +814,7 @@ class PolkaDotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.15)
+      ..color = Colors.white.withValues(alpha: 0.15)
       ..strokeWidth = 2;
 
     const dotRadius = 3.0;

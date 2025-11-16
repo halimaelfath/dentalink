@@ -21,11 +21,14 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   void _onItemTapped(int index) {
     if (_currentIndex == index) return;
 
+    if (!mounted) return; // Guard untuk memastikan widget masih mounted
+
     switch (index) {
       case 0:
         setState(() => _currentIndex = 0);
         break;
       case 1:
+        setState(() => _currentIndex = index);
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
@@ -74,9 +77,16 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Mendapatkan padding bottom untuk menghindari area navbar
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final navbarHeight = 90.0; // Tinggi navbar
+    
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: navbarHeight + bottomPadding + 20, // Navbar height + safe area padding + extra space
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -110,10 +120,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         currentIndex: _currentIndex,
         onTap: _onItemTapped,
         items: [
-          CustomBottomNavigationBarItem(
-            icon: Icons.home_filled,
-            label: 'Beranda',
-          ),
+          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
           CustomBottomNavigationBarItem(
             icon: Icons.query_stats,
             label: 'Statistik',
@@ -122,9 +129,12 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
             icon: Icons.local_hospital,
             label: 'Konsultasi',
             customIcon: Image.asset(
-              'assets/images/Tooth.png',
-              width: 16,
-              height: 16,
+              'assets/navbar/tooth.png',
+              width: 20.0,
+              height: 20.0,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.error, size: 20.0);
+              },
             ),
           ),
           CustomBottomNavigationBarItem(
@@ -153,63 +163,66 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         ),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/logo.jpg'),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Graha Dental App',
-                      style: TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                    Text(
-                      'DentaLink',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+      child: SafeArea(
+        bottom: false, // SafeArea hanya untuk top dan sides
+        child: Padding(
+          padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      image: const DecorationImage(
+                        image: AssetImage('assets/images/logo.png'),
+                        fit: BoxFit.cover,
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 45),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Selamat Datang,',
-                  style: TextStyle(color: Colors.white70, fontSize: 18),
-                ),
-                Text(
-                  'dr. Bagas Sumanto',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 12),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Graha Dental App',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                      Text(
+                        'DentaLink',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 45),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Selamat Datang,',
+                    style: TextStyle(color: Colors.white70, fontSize: 18),
+                  ),
+                  Text(
+                    'dr. Bagas Sumanto',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -387,18 +400,16 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
           },
           borderRadius: BorderRadius.circular(12),
           splashColor: Colors.white24,
-          highlightColor: AppColors.darkBlue.withOpacity(0.5),
-          child: Container(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Rekam Medis Pasien Terjadwal',
-                  style: TextStyle(color: Colors.white),
-                ),
-                Icon(Icons.arrow_forward_ios, color: Colors.white, size: 12),
-              ],
-            ),
+          highlightColor: AppColors.darkBlue.withValues(alpha: 0.5),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Rekam Medis Pasien Terjadwal',
+                style: TextStyle(color: Colors.white),
+              ),
+              Icon(Icons.arrow_forward_ios, color: Colors.white, size: 12),
+            ],
           ),
         ),
       ),
@@ -430,8 +441,8 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
             );
           },
           borderRadius: BorderRadius.circular(10),
-          splashColor: AppColors.darkBlue.withOpacity(0.2),
-          highlightColor: Colors.grey.withOpacity(0.3),
+          splashColor: AppColors.darkBlue.withValues(alpha: 0.2),
+          highlightColor: Colors.grey.withValues(alpha: 0.3),
           child: Row(
             children: [
               Container(

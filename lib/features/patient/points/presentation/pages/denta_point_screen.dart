@@ -7,8 +7,8 @@ class DentaPointPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async => true,
+    return PopScope(
+      canPop: true,
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -105,7 +105,7 @@ class DentaPointPage extends StatelessWidget {
                     Text(
                       '1.200 points expiring on 31/12/2023',
                       style: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 13,
                       ),
                     ),
@@ -113,7 +113,7 @@ class DentaPointPage extends StatelessWidget {
                     Text(
                       '5 vouchers available',
                       style: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 13,
                       ),
                     ),
@@ -241,7 +241,7 @@ class DentaPointPage extends StatelessWidget {
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 6,
               offset: const Offset(0, 4),
             ),

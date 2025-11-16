@@ -183,9 +183,23 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(12.0),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 30,
-                              backgroundImage: AssetImage('assets/images/ava.jpg'),
+                            ClipOval(
+                              child: Container(
+                                width: 60,
+                                height: 60,
+                                color: const Color(0xFFD9D9D9),
+                                child: Image.asset(
+                                  'assets/images/ava.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return const Icon(
+                                      Icons.person,
+                                      color: Colors.white,
+                                      size: 30,
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 16),
                             Column(

@@ -7,8 +7,7 @@ Future<String> savePrescriptionPng(Uint8List pngBytes) async {
   final directory = await getApplicationDocumentsDirectory();
   final file = io.File('${directory.path}/resep_digital.png');
   await file.writeAsBytes(pngBytes);
-  await Share.shareXFiles([
-    XFile(file.path),
-  ], text: 'Resep Digital DentaLink');
+  // ignore: deprecated_member_use
+  await Share.shareXFiles([XFile(file.path)], text: 'Resep Digital DentaLink');
   return "Resep berhasil diunduh sebagai PNG";
 }
