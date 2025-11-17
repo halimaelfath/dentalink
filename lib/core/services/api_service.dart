@@ -86,6 +86,8 @@ class ApiService {
     required String phone,
     required String password,
     required String passwordConfirmation,
+    required String gender,
+    required String birthDate,
   }) async {
     try {
       final response = await http.post(
@@ -97,6 +99,8 @@ class ApiService {
           'phone': phone,
           'password': password,
           'password_confirmation': passwordConfirmation,
+          'gender': gender,
+          'birth_date': birthDate,
         }),
       );
 

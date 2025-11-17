@@ -110,6 +110,8 @@ class AuthService {
     required String phone,
     required String password,
     required String passwordConfirmation,
+    required String gender,
+    required String birthDate,
   }) async {
     try {
       final response = await _apiService.register(
@@ -118,6 +120,8 @@ class AuthService {
         phone: phone,
         password: password,
         passwordConfirmation: passwordConfirmation,
+        gender: gender,
+        birthDate: birthDate,
       );
 
       // Simpan token dan user data

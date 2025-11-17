@@ -247,7 +247,7 @@ class ProfilDokterScreen extends StatelessWidget {
                         await AuthService().logout();
                         if (!context.mounted) return;
                         Navigator.of(context).pushNamedAndRemoveUntil(
-                          '/splash',
+                          '/login',
                           (Route<dynamic> route) => false,
                         );
                       },

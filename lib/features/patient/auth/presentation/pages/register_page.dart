@@ -270,7 +270,33 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
+    if (selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gender harus dipilih'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tanggal lahir harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
+
+    // Konversi gender ke format API: 'Laki-laki' -> 'L', 'Perempuan' -> 'P'
+    final genderCode = selectedGender == 'Laki-laki' ? 'L' : 'P';
+
+    // Format birth_date ke YYYY-MM-DD
+    final birthDateString = DateFormat('yyyy-MM-dd').format(selectedDate!);
 
     final result = await _authService.register(
       fullName: _fullNameController.text.trim(),
@@ -278,6 +304,8 @@ class _RegisterPageState extends State<RegisterPage> {
       phone: _phoneController.text.trim(),
       password: _passwordController.text,
       passwordConfirmation: _confirmPasswordController.text,
+      gender: genderCode,
+      birthDate: birthDateString,
     );
 
     setState(() => _isLoading = false);

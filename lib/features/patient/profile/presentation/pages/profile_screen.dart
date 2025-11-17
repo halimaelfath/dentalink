@@ -96,10 +96,10 @@ class ProfileScreen extends StatelessWidget {
                 Navigator.of(dialogContext).pop();
                 // Logout dari AuthService
                 await AuthService().logout();
-                // Navigasi ke splash screen dan hapus semua route sebelumnya
+                // Navigasi ke login page dan hapus semua route sebelumnya
                 if (!context.mounted) return;
                 Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/splash',
+                  '/login',
                   (Route<dynamic> route) => false,
                 );
               },
