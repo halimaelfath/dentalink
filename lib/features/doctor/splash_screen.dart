@@ -17,13 +17,17 @@ class _Splash_ScreenState extends State<Splash_Screen> {
   }
 
   void _checkAuth() async {
+    // Load auth data dari storage terlebih dahulu
+    await AuthService().loadAuthData();
+    
     await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;
 
     final user = AuthService().getCurrentUser();
     if (user != null) {
-      if (user.role == 'doctor') {
+      // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
+      if (user.role == 'doctor' || user.roleName == 'dokter') {
         Navigator.pushReplacementNamed(context, '/doctor-home');
       } else {
         Navigator.pushReplacementNamed(context, '/main');

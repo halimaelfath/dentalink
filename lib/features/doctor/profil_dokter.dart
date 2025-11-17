@@ -243,8 +243,9 @@ class ProfilDokterScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
-                      onPressed: () {
-                        AuthService().logout();
+                      onPressed: () async {
+                        await AuthService().logout();
+                        if (!context.mounted) return;
                         Navigator.of(context).pushNamedAndRemoveUntil(
                           '/splash',
                           (Route<dynamic> route) => false,

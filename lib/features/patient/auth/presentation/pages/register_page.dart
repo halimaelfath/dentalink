@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:dentalink/core/services/auth_service.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -8,9 +10,28 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
+  final _fullNameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
   bool showPassword = false;
   bool showConfirmPassword = false;
   String? selectedGender;
+  DateTime? selectedDate;
+  bool _isLoading = false;
+  final _authService = AuthService();
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,12 +87,23 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _buildTextField('Nama Lengkap'),
+                    _buildTextField('Nama Lengkap', _fullNameController),
                     const SizedBox(height: 14),
-                    _buildTextField('Email / Phone Number'),
+                    _buildTextField(
+                      'Email',
+                      _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 14),
+                    _buildTextField(
+                      'Nomor Telepon',
+                      _phoneController,
+                      keyboardType: TextInputType.phone,
+                    ),
                     const SizedBox(height: 14),
                     _buildPasswordField(
                       'Password',
+                      _passwordController,
                       showPassword,
                       () => setState(() => showPassword = !showPassword),
                     ),
@@ -87,26 +119,31 @@ class _RegisterPageState extends State<RegisterPage> {
                     const SizedBox(height: 14),
                     _buildPasswordField(
                       'Konfirmasi Password',
+                      _confirmPasswordController,
                       showConfirmPassword,
                       () => setState(
-                          () => showConfirmPassword = !showConfirmPassword),
+                        () => showConfirmPassword = !showConfirmPassword,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(child: _buildDateField()),
                         const SizedBox(width: 10),
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF4DAFFF),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.date_range,
-                            color: Colors.white,
-                            size: 34, // 🔹 diperbesar biar match figma
+                        GestureDetector(
+                          onTap: _selectDate,
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4DAFFF),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.date_range,
+                              color: Colors.white,
+                              size: 34,
+                            ),
                           ),
                         ),
                       ],
@@ -126,7 +163,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(
-                      bottom: 20), // 🔹 jarak bawah sesuai Figma
+                    bottom: 20,
+                  ), // 🔹 jarak bawah sesuai Figma
                   child: SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -138,19 +176,27 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         elevation: 2,
                       ),
-                      onPressed: () {
-                        // Navigate to main page after successful registration
-                        Navigator.pushNamed(context, '/main');
-                      },
-                      child: const Text(
-                        'Register',
-                        style: TextStyle(
-                          fontFamily: 'Istok Web',
-                          fontWeight: FontWeight.w400,
-                          fontSize: 16,
-                          color: Colors.white,
-                        ),
-                      ),
+                      onPressed: _isLoading ? null : _handleRegister,
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Register',
+                              style: TextStyle(
+                                fontFamily: 'Istok Web',
+                                fontWeight: FontWeight.w400,
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -162,8 +208,137 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildTextField(String hint) {
+  Future<void> _handleRegister() async {
+    // Validasi
+    if (_fullNameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nama lengkap harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nomor telepon harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password minimal 8 karakter'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Konfirmasi password tidak sesuai'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _authService.register(
+      fullName: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phone: _phoneController.text.trim(),
+      password: _passwordController.text,
+      passwordConfirmation: _confirmPasswordController.text,
+    );
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      // Register selalu untuk pasien, jadi selalu navigate ke /main
+      Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+
+      // Tampilkan pesan sukses
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Registrasi berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Registrasi gagal'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate ?? DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF2158A1),
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != selectedDate) {
+      setState(() {
+        selectedDate = picked;
+      });
+    }
+  }
+
+  Widget _buildTextField(
+    String hint,
+    TextEditingController controller, {
+    TextInputType keyboardType = TextInputType.text,
+  }) {
     return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
       style: const TextStyle(
         fontFamily: 'Istok Web',
         fontSize: 14,
@@ -176,8 +351,10 @@ class _RegisterPageState extends State<RegisterPage> {
           fontSize: 14,
           color: Color(0xFF84BCEA),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF4DAFFF), width: 1.5),
@@ -190,8 +367,14 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildPasswordField(String hint, bool visible, VoidCallback toggle) {
+  Widget _buildPasswordField(
+    String hint,
+    TextEditingController controller,
+    bool visible,
+    VoidCallback toggle,
+  ) {
     return TextField(
+      controller: controller,
       obscureText: !visible,
       style: const TextStyle(
         fontFamily: 'Istok Web',
@@ -205,8 +388,10 @@ class _RegisterPageState extends State<RegisterPage> {
           fontSize: 14,
           color: Color(0xFF84BCEA),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 14,
+        ),
         suffixIcon: IconButton(
           icon: Icon(
             visible ? Icons.visibility_off : Icons.visibility,
@@ -228,12 +413,19 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildDateField() {
+    final dateText = selectedDate != null
+        ? DateFormat('dd/MM/yyyy').format(selectedDate!)
+        : 'Tanggal Lahir';
+
     return TextField(
       readOnly: true,
-      style: const TextStyle(
+      controller: TextEditingController(text: dateText),
+      style: TextStyle(
         fontFamily: 'Istok Web',
         fontSize: 14,
-        color: Color(0xFF2158A1),
+        color: selectedDate != null
+            ? const Color(0xFF2158A1)
+            : const Color(0xFF84BCEA),
       ),
       decoration: InputDecoration(
         hintText: 'Tanggal Lahir',
@@ -242,8 +434,10 @@ class _RegisterPageState extends State<RegisterPage> {
           fontSize: 14,
           color: Color(0xFF84BCEA),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF4DAFFF), width: 1.5),
@@ -253,6 +447,7 @@ class _RegisterPageState extends State<RegisterPage> {
           borderSide: const BorderSide(color: Color(0xFF4DAFFF), width: 2),
         ),
       ),
+      onTap: _selectDate,
     );
   }
 
@@ -267,8 +462,10 @@ class _RegisterPageState extends State<RegisterPage> {
           fontSize: 14,
           color: Color(0xFF84BCEA),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF4DAFFF), width: 1.5),
@@ -278,8 +475,11 @@ class _RegisterPageState extends State<RegisterPage> {
           borderSide: const BorderSide(color: Color(0xFF4DAFFF), width: 2),
         ),
       ),
-      icon: const Icon(Icons.keyboard_arrow_down,
-          color: Color(0xFF4DAFFF), size: 26),
+      icon: const Icon(
+        Icons.keyboard_arrow_down,
+        color: Color(0xFF4DAFFF),
+        size: 26,
+      ),
       style: const TextStyle(
         fontFamily: 'Istok Web',
         fontSize: 14,

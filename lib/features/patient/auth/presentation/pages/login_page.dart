@@ -32,8 +32,8 @@ class _LoginPageState extends State<LoginPage> {
 
     setState(() => _isLoading = true);
 
-    final success = await _authService.login(
-      _emailController.text,
+    final result = await _authService.login(
+      _emailController.text.trim(),
       _passwordController.text,
     );
 
@@ -41,9 +41,12 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!mounted) return;
 
-    if (success) {
+    if (result['success'] == true) {
       final user = _authService.getCurrentUser()!;
-      if (user.role == 'doctor') {
+      
+      // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
+      // Role sudah dinormalisasi di User.fromJson: "pasien" -> "patient", "dokter" -> "doctor"
+      if (user.role == 'doctor' || user.roleName == 'dokter') {
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/doctor-home',
@@ -56,9 +59,20 @@ class _LoginPageState extends State<LoginPage> {
           (route) => false,
         );
       }
+      
+      // Tampilkan pesan sukses
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Login berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Email atau password salah')),
+        SnackBar(
+          content: Text(result['message'] ?? 'Email atau password salah'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
