@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
-
-// --- DATA MODEL UNTUK PESAN ---
-// (Model sederhana untuk menampung data chat)
-class ChatMessage {
-  final String text;
-  final String time;
-  final bool isSender;
-
-  ChatMessage({required this.text, required this.time, required this.isSender});
-}
+import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 
 // --- LAYAR CHAT ---
 // Kita gunakan StatefulWidget untuk mengelola TextEditingController
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  final int? doctorId;
+  final String? doctorName;
+
+  const ChatScreen({super.key, this.doctorId, this.doctorName});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -21,46 +16,55 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
+  List<Message> _messages = [];
+  Stream<Message>? _messageStream;
+  int? _currentUserId;
 
-  // --- DATA DUMMY (Sesuai Gambar) ---
-  // Dibuat urut secara kronologis (dari paling lama ke paling baru)
-  final List<ChatMessage> _messages = [
-    ChatMessage(text: 'Selamat Pagi Dok', time: '11:43', isSender: true),
-    ChatMessage(text: 'Selamat Pagi juga Kak', time: '11:45', isSender: false),
-    ChatMessage(
-      text:
-          'Saya ada keluhan gusi bengkak di bagian belakang dok, kira-kira kenapa ya?',
-      time: '11:46',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Padahal saya sudah sikat gigi teratur.',
-      time: '11:46',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Baik Kak, bisa coba difotokan dulu bagian yang bengkak?',
-      time: '11:47',
-      isSender: false,
-    ),
-    ChatMessage(
-      text: 'Oh iya, bengkaknya sudah berapa lama?',
-      time: '11:47',
-      isSender: false,
-    ),
-    ChatMessage(text: 'Sudah 2 harian ini dok.', time: '11:47', isSender: true),
-    // Tambahkan pesan lain di sini agar bisa di-scroll
-    ChatMessage(
-      text: 'Ok, fotonya saya kirim ya',
-      time: '11:48',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Diterima Kak, saya periksa dulu fotonya.',
-      time: '11:49',
-      isSender: false,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _initializeChat();
+  }
+
+  Future<void> _initializeChat() async {
+    // Mendapatkan ID pengguna saat ini
+    _currentUserId = 1; // Ini harus diganti sesuai dengan autentikasi Anda
+
+    // Mendapatkan riwayat pesan
+    try {
+      final messages = await ChatService.getMessages(widget.doctorId!);
+      setState(() {
+        _messages = messages;
+      });
+    } catch (e) {
+      print('Gagal memuat pesan: $e');
+    }
+
+    // Mendengarkan pesan real-time
+    _messageStream = ChatService.messageStream;
+    _messageStream?.listen(_handleNewMessage);
+
+    // Bergabung ke room chat
+    ChatService.joinChatRoom('chat_${widget.doctorId}_$_currentUserId');
+  }
+
+  void _handleNewMessage(Message newMessage) {
+    if (mounted) {
+      setState(() {
+        _messages.add(newMessage);
+      });
+
+      // Tampilkan notifikasi
+      // NotificationService.showChatNotification(newMessage);
+    }
+  }
+
+  @override
+  void dispose() {
+    // Meninggalkan room chat
+    ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,18 +79,22 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           // --- AREA CHAT YANG BISA SCROLL (Poin 3) ---
           Expanded(
-            child: ListView.builder(
-              // reverse: true membuat list mulai dari bawah (standar chat)
-              reverse: true,
-              padding: const EdgeInsets.all(10.0),
-              // Kita balik list-nya agar pesan terbaru ada di index 0
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                // Balik urutan list agar sesuai dengan 'reverse: true'
-                final message = _messages.reversed.toList()[index];
-                return _ChatBubble(message: message);
-              },
-            ),
+            child: _messages.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    // Tidak perlu reverse karena data sudah urut
+                    padding: const EdgeInsets.all(10.0),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      // Cek apakah pesan ini dari pengguna saat ini atau bukan
+                      final isMe = message.senderId == _currentUserId;
+                      return _ChatBubble(
+                        message: message,
+                        isMe: isMe,
+                      );
+                    },
+                  ),
           ),
 
           // --- AREA INPUT TEKS (Poin 4) ---
@@ -103,7 +111,11 @@ class _ChatScreenState extends State<ChatScreen> {
       backgroundColor: const Color(0xFFF5F5F5), // Samakan dgn background
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.black54),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () {
+          // Meninggalkan room chat saat meninggalkan layar
+          ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
+          Navigator.of(context).pop();
+        },
       ),
       titleSpacing: 0,
       title: InkWell(
@@ -122,7 +134,7 @@ class _ChatScreenState extends State<ChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'dr. Bagas',
+                  widget.doctorName ?? 'Dokter',
                   style: TextStyle(
                     color: Color(0xFF2158A1), // Warna biru sesuai permintaan
                     fontWeight: FontWeight.bold,
@@ -131,7 +143,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         'Poppins', // Gunakan font Poppins sesuai permintaan
                   ),
                 ),
-                // Chip "Online"
+                // Chip "Online" - nanti bisa diupdate berdasarkan status dokter
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -211,17 +223,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     borderSide: BorderSide.none, // Tanpa border
                   ),
                 ),
+                onSubmitted: (_) => _handleSendMessage(),
               ),
             ),
             const SizedBox(width: 10),
 
             // --- Tombol Kirim ---
             GestureDetector(
-              onTap: () {
-                // TODO: Tambahkan fungsi kirim pesan
-                debugPrint('Mengirim pesan: ${_textController.text}');
-                _textController.clear();
-              },
+              onTap: _handleSendMessage,
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: const BoxDecoration(
@@ -236,20 +245,74 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+
+  // Fungsi untuk menangani pengiriman pesan
+  Future<void> _handleSendMessage() async {
+    if (_textController.text.trim().isEmpty) return;
+
+    final text = _textController.text.trim();
+    _textController.clear();
+
+    try {
+      // Tampilkan pesan sementara di UI
+      final temporaryMessage = Message(
+        senderId: _currentUserId,
+        receiverId: widget.doctorId,
+        message: text,
+        type: 'text',
+        timestamp: DateTime.now().toIso8601String(),
+        isRead: false,
+      );
+
+      setState(() {
+        _messages.add(temporaryMessage);
+      });
+
+      // Kirim pesan melalui layanan chat
+      final sentMessage = await ChatService.sendMessage(
+        widget.doctorId!,
+        text,
+        'text'
+      );
+
+      // Update pesan dengan data dari server
+      setState(() {
+        _messages[_messages.length - 1] = sentMessage;
+      });
+
+      // Beri tahu dokter bahwa pasien sedang mengetik
+      ChatService.stopTyping(widget.doctorId);
+    } catch (e) {
+      print('Gagal mengirim pesan: $e');
+      // Jika gagal, hapus pesan sementara
+      setState(() {
+        _messages.removeLast();
+      });
+    }
+  }
+
+  // Fungsi untuk menangani perubahan teks (mengetik)
+  void _handleTextChange(String text) {
+    if (text.isNotEmpty) {
+      ChatService.startTyping(widget.doctorId);
+    } else {
+      ChatService.stopTyping(widget.doctorId);
+    }
+  }
 }
 
 // --- WIDGET UNTUK BUBBLE CHAT (Poin 2) ---
 class _ChatBubble extends StatelessWidget {
-  final ChatMessage message;
+  final Message message;
+  final bool isMe;
 
-  const _ChatBubble({required this.message});
+  const _ChatBubble({required this.message, required this.isMe});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      // Rata kanan jika pengirim, rata kiri jika penerima
-      alignment:
-          message.isSender ? Alignment.centerRight : Alignment.centerLeft,
+      // Rata kanan jika pengirim (isMe), rata kiri jika penerima
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       margin: const EdgeInsets.symmetric(vertical: 6.0),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
@@ -259,15 +322,15 @@ class _ChatBubble extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           // Warna bubble
-          color: message.isSender ? const Color(0xFFD0E6FF) : Colors.white,
+          color: isMe ? const Color(0xFFD0E6FF) : Colors.white,
           // --- Trik "Ekor" Bubble ---
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
-            bottomLeft: message.isSender
+            bottomLeft: isMe
                 ? const Radius.circular(16)
                 : const Radius.circular(0), // Ekor di kiri bawah
-            bottomRight: message.isSender
+            bottomRight: isMe
                 ? const Radius.circular(0) // Ekor di kanan bawah
                 : const Radius.circular(16),
           ),
@@ -284,7 +347,7 @@ class _ChatBubble extends StatelessWidget {
           children: [
             // --- Teks Pesan ---
             Text(
-              message.text,
+              message.message ?? '',
               style: const TextStyle(color: Colors.black87, fontSize: 16),
             ),
             const SizedBox(height: 4),
@@ -293,10 +356,10 @@ class _ChatBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min, // Agar row tidak selebar bubble
               children: [
                 Text(
-                  message.time,
+                  message.timestamp ?? '',
                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
-                if (message.isSender) ...[
+                if (isMe) ...[
                   const SizedBox(width: 4),
                   const Icon(
                     Icons.done_all, // Icon centang dua

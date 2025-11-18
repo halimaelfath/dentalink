@@ -1,20 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/models/user.dart';
 import '../../../chat/presentation/pages/chat_screen.dart';
-
-// --- DATA MODEL UNTUK DOKTER ---
-class Doctor {
-  final String name;
-  final String specialty;
-  final bool isOnline;
-  final String imageUrl;
-
-  const Doctor({
-    required this.name,
-    required this.specialty,
-    required this.isOnline,
-    required this.imageUrl,
-  });
-}
 
 // --- LAYAR FITUR: KONSULTASI ---
 class ConsultationScreen extends StatefulWidget {
@@ -25,41 +12,15 @@ class ConsultationScreen extends StatefulWidget {
 }
 
 class _ConsultationScreenState extends State<ConsultationScreen> {
-  // Data dummy dengan path asset yang sudah benar
-  final List<Doctor> _allDoctors = [
-    Doctor(
-      name: 'dr. Bagas Permana',
-      specialty: 'Spesialis Konservasi Gigi',
-      isOnline: true,
-      imageUrl: 'assets/images/ava.jpg',
-    ),
-    Doctor(
-      name: 'dr. Citra Lestari',
-      specialty: 'Spesialis Ortodonti (Behel)',
-      isOnline: false,
-      imageUrl: 'assets/images/ava.jpg',
-    ),
-    Doctor(
-      name: 'dr. Adit Nugroho',
-      specialty: 'Spesialis Bedah Mulut',
-      isOnline: false,
-      imageUrl: 'assets/images/ava.jpg',
-    ),
-    Doctor(
-      name: 'dr. Dewi Anggraini',
-      specialty: 'Spesialis Gigi Anak (Pedodonti)',
-      isOnline: true,
-      imageUrl: 'assets/images/ava.jpg',
-    ),
-  ];
-
-  late List<Doctor> _displayedDoctors;
+  List<User> _allDoctors = [];
+  List<User> _displayedDoctors = [];
   final TextEditingController _searchController = TextEditingController();
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _displayedDoctors = _allDoctors;
+    _loadDoctors();
     _searchController.addListener(_filterDoctors);
   }
 
@@ -68,6 +29,24 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     _searchController.removeListener(_filterDoctors);
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadDoctors() async {
+    try {
+      // Load doctors from API - hasilnya sudah difilter hanya dokter
+      final doctors = await ChatService.getDoctors();
+
+      setState(() {
+        _allDoctors = doctors;
+        _displayedDoctors = doctors;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Gagal memuat daftar dokter: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _filterDoctors() {
@@ -79,11 +58,11 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
     setState(() {
       _displayedDoctors = _allDoctors.where((doctor) {
-        final nameSanitized = doctor.name.toLowerCase().replaceAll(
+        final nameSanitized = doctor.name!.toLowerCase().replaceAll(
               nonAlphabetic,
               '',
             );
-        final specialtySanitized = doctor.specialty.toLowerCase().replaceAll(
+        final specialtySanitized = doctor.email!.toLowerCase().replaceAll(
               nonAlphabetic,
               '',
             );
@@ -115,27 +94,29 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
             // --- INI ADALAH LIST DOKTER (BAGIAN PUTIH) ---
             Expanded(
-              child: ListView.builder(
-                // --- FIX: Gunakan variabel padding ---
-                padding: const EdgeInsets.only(
-                  left: listHorizontalPadding, // Menggunakan variabel
-                  right: listHorizontalPadding, // Menggunakan variabel
-                  bottom: 16.0,
-                ),
-                // --- ---------------------------- ---
-                itemCount: _displayedDoctors.length,
-                itemBuilder: (context, index) {
-                  final doctor = _displayedDoctors[index];
-                  // --- Gunakan DoctorCard yang sudah diperbarui ---
-                  return DoctorCard(
-                    doctor: doctor,
-                    onTap: () {
-                      _showConfirmationDialog(context, doctor);
-                    },
-                  );
-                  // --- --------------------------------------- ---
-                },
-              ),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.builder(
+                      // --- FIX: Gunakan variabel padding ---
+                      padding: const EdgeInsets.only(
+                        left: listHorizontalPadding, // Menggunakan variabel
+                        right: listHorizontalPadding, // Menggunakan variabel
+                        bottom: 16.0,
+                      ),
+                      // --- ---------------------------- ---
+                      itemCount: _displayedDoctors.length,
+                      itemBuilder: (context, index) {
+                        final doctor = _displayedDoctors[index];
+                        // --- Gunakan DoctorCard yang sudah diperbarui ---
+                        return DoctorCard(
+                          doctor: doctor,
+                          onTap: () {
+                            _showConfirmationDialog(context, doctor);
+                          },
+                        );
+                        // --- --------------------------------------- ---
+                      },
+                    ),
             ),
           ],
         ),
@@ -274,8 +255,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     );
   }
 
-  // --- FUNGSI POP-UP (Tidak Berubah) ---
-  void _showConfirmationDialog(BuildContext context, Doctor doctor) {
+  // --- FUNGSI POP-UP (Diperbarui untuk menggunakan data dokter dari API) ---
+  void _showConfirmationDialog(BuildContext context, User doctor) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -339,7 +320,10 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                           Navigator.of(dialogContext).pop();
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (context) => const ChatScreen(),
+                              builder: (context) => ChatScreen(
+                                doctorId: doctor.id,
+                                doctorName: doctor.name,
+                              ),
                             ),
                           );
                         },
@@ -366,7 +350,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
 // --- KARTU DOKTER (Layout Vertikal + Font Baru + Warna Status Baru) ---
 class DoctorCard extends StatelessWidget {
-  final Doctor doctor;
+  final User doctor;
   final VoidCallback onTap;
 
   // Gunakan super parameter
@@ -405,7 +389,7 @@ class DoctorCard extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(avatarRadius),
                   child: Image.asset(
-                    doctor.imageUrl,
+                    doctor.avatar ?? 'assets/images/ava.jpg', // Gunakan avatar dari API atau default
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return Container(
@@ -429,7 +413,7 @@ class DoctorCard extends StatelessWidget {
                   children: [
                     // --- ELEMEN 1: Nama Dokter ---
                     Text(
-                      doctor.name,
+                      doctor.name ?? 'Dokter',
                       style: const TextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.bold,
@@ -439,9 +423,9 @@ class DoctorCard extends StatelessWidget {
 
                     const SizedBox(height: 4.0),
 
-                    // --- ELEMEN 2: Spesialis ---
+                    // --- ELEMEN 2: Spesialis - menggunakan email sebagai contoh, seharusnya ada field spesialis di API ---
                     Text(
-                      doctor.specialty,
+                      doctor.email ?? 'Spesialis Gigi',
                       style: const TextStyle(
                         fontFamily: 'Istok Web',
                         fontSize: 16,
@@ -456,14 +440,14 @@ class DoctorCard extends StatelessWidget {
                       width: 71.0, // Set specific width
                       child: Chip(
                         label: Text(
-                          doctor.isOnline ? 'Online' : 'Offline',
+                          doctor.isOnline == true ? 'Online' : 'Offline',
                           style: const TextStyle(
                             fontFamily: 'InstrumentSans',
                             fontSize: 13,
                             color: Colors.white,
                           ),
                         ),
-                        backgroundColor: doctor.isOnline
+                        backgroundColor: doctor.isOnline == true
                             ? const Color(0xFF4DAFFF) // Warna Online baru
                             : const Color(0xFFBA311F), // Warna Offline baru
                         padding: const EdgeInsets.symmetric(

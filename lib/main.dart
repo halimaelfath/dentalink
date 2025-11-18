@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:dentalink/features/doctor/splash_screen.dart';
 import 'package:dentalink/features/doctor/home_screen.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi layanan chat
+  await ChatService.initialize();
+
   runApp(MyApp());
 }
 

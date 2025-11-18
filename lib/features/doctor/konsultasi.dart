@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
+import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/models/user.dart';
 import 'home_screen.dart';
 import 'notification.dart';
 import 'profil_dokter.dart';
@@ -15,37 +17,43 @@ class Konsultasi extends StatefulWidget {
 }
 
 class _KonsultasiState extends State<Konsultasi> {
-  final List<Map<String, String>> _messages = [
-    {
-      "name": "Jonathan Joel",
-      "msg": "Dok, gawat!! gigi saya copot",
-      "time": "Baru Saja",
-      "unread": "1",
-    },
-    {
-      "name": "Wowok Sumowok",
-      "msg": "Selamat Pagi Dok, saya sakit...",
-      "time": "21/10/2025",
-      "unread": "21",
-    },
-    {"name": "Ohim", "msg": "Dok, saya ditikung", "time": "21/10/2025"},
-    {
-      "name": "ESP32",
-      "msg": "Board at COM3 not Available",
-      "time": "21/10/2025",
-    },
-  ];
-
+  List<User> _allPatients = [];
+  List<User> _filteredPatients = [];
   String _searchQuery = "";
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPatients();
+  }
+
+  Future<void> _loadPatients() async {
+    try {
+      // Load patients from API - this will get all users that have sent messages to this doctor
+      final patients = await ChatService.getContacts();
+      setState(() {
+        _allPatients = patients;
+        _filteredPatients = patients;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Gagal memuat daftar pasien: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filteredMessages = _messages
-        .where(
-          (msg) =>
-              msg["name"]!.toLowerCase().contains(_searchQuery.toLowerCase()),
-        )
-        .toList();
+    final filteredPatients = _searchQuery.isEmpty
+        ? _filteredPatients
+        : _filteredPatients
+            .where((patient) => patient.name!
+                .toLowerCase()
+                .contains(_searchQuery.toLowerCase()))
+            .toList();
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -205,101 +213,112 @@ class _KonsultasiState extends State<Konsultasi> {
 
             // 💬 List chat
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
-                ),
-                itemCount: filteredMessages.length,
-                itemBuilder: (context, index) {
-                  final item = filteredMessages[index];
-                  return InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        PageRouteBuilder(
-                          pageBuilder: (context, animation1, animation2) =>
-                              const ChatScreen(),
-                          transitionDuration: Duration.zero,
-                          reverseTransitionDuration: Duration.zero,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.builder(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
+                        horizontal: 20,
+                        vertical: 10,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 25,
-                            backgroundImage: NetworkImage(
-                              "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+                      itemCount: filteredPatients.length,
+                      itemBuilder: (context, index) {
+                        final patient = filteredPatients[index];
+                        return InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              PageRouteBuilder(
+                                pageBuilder: (context, animation1, animation2) =>
+                                    ChatScreen(
+                                      doctorId: patient.id,
+                                      doctorName: patient.name,
+                                    ),
+                                transitionDuration: Duration.zero,
+                                reverseTransitionDuration: Duration.zero,
+                              ),
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
                               children: [
-                                Text(
-                                  item["name"]!,
-                                  style: GoogleFonts.poppins(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                CircleAvatar(
+                                  radius: 25,
+                                  backgroundImage: patient.avatar != null
+                                      ? NetworkImage(patient.avatar!)
+                                      : null,
+                                  backgroundColor: patient.avatar == null
+                                      ? Colors.grey[300]
+                                      : null,
+                                  child: patient.avatar == null
+                                      ? Icon(Icons.person, color: Colors.grey[600])
+                                      : null,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        patient.name ?? 'Pasien',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Pesan terakhir dari pasien...',
+                                        style: GoogleFonts.instrumentSans(
+                                          fontSize: 14,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  item["msg"]!,
-                                  style: GoogleFonts.instrumentSans(
-                                    fontSize: 14,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      'Baru Saja',
+                                      style: GoogleFonts.instrumentSans(
+                                        fontSize: 12,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                    // Uncomment and implement unread count when available
+                                    // Container(
+                                    //   margin: const EdgeInsets.only(top: 5),
+                                    //   padding: const EdgeInsets.all(6),
+                                    //   decoration: const BoxDecoration(
+                                    //     color: Colors.lightBlue,
+                                    //     shape: BoxShape.circle,
+                                    //   ),
+                                    //   child: Text(
+                                    //     '1',
+                                    //     style: GoogleFonts.poppins(
+                                    //       color: Colors.white,
+                                    //       fontSize: 10,
+                                    //       fontWeight: FontWeight.bold,
+                                    //     ),
+                                    //   ),
+                                    // ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                item["time"]!,
-                                style: GoogleFonts.instrumentSans(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              if (item.containsKey("unread"))
-                                Container(
-                                  margin: const EdgeInsets.only(top: 5),
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.lightBlue,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    item["unread"]!,
-                                    style: GoogleFonts.poppins(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ],
         ),

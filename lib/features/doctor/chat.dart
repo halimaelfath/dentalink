@@ -1,26 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 import 'resep.dart'; // Impor file resep Anda
-
-// --- DATA MODEL ---
-class ChatMessage {
-  final String text;
-  final String sender; // 'me' atau 'other'
-  final String time;
-  final bool isSeen; // Status apakah pesan telah dilihat
-
-  ChatMessage({
-    required this.text,
-    required this.sender,
-    required this.time,
-    this.isSeen = false,
-  });
-}
 
 // --- WIDGET UTAMA HALAMAN CHAT ---
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  final int? doctorId;
+  final String? doctorName;
+
+  const ChatScreen({super.key, this.doctorId, this.doctorName});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -29,89 +19,114 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-
-  // Daftar pesan (List) - Pastikan mutable (tidak final)
-  List<ChatMessage> _messages = [
-    ChatMessage(text: "Selamat Pagi Dok", sender: "other", time: "11.45"),
-    ChatMessage(text: "Gigi saya nyeri dok", sender: "other", time: "11.45"),
-    ChatMessage(
-      text: "Selamat Pagi juga Bro, Apakah ada yang berlubang giginya??",
-      sender: "me",
-      time: "11.46",
-      isSeen: true,
-    ),
-  ];
+  List<Message> _messages = [];
+  Stream<Message>? _messageStream;
+  int? _currentUserId;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    // Menandai semua pesan 'me' sebagai dilihat ketika layar dibuka
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _markAllMessagesAsSeen();
-    });
+    _initializeChat();
+  }
+
+  Future<void> _initializeChat() async {
+    // Mendapatkan ID pengguna saat ini
+    _currentUserId = 2; // Ini harus diganti sesuai dengan autentikasi dokter Anda
+
+    // Mendapatkan riwayat pesan
+    try {
+      final messages = await ChatService.getMessages(widget.doctorId!);
+      setState(() {
+        _messages = messages;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Gagal memuat pesan: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+
+    // Mendengarkan pesan real-time
+    _messageStream = ChatService.messageStream;
+    _messageStream?.listen(_handleNewMessage);
+
+    // Bergabung ke room chat
+    ChatService.joinChatRoom('chat_${widget.doctorId}_$_currentUserId');
+  }
+
+  void _handleNewMessage(Message newMessage) {
+    if (mounted) {
+      setState(() {
+        _messages.add(newMessage);
+      });
+
+      // Tampilkan notifikasi
+      // NotificationService.showChatNotification(newMessage);
+    }
   }
 
   @override
   void dispose() {
+    // Meninggalkan room chat
+    ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  // --- FUNGSI LOGIKA ---
+  // Fungsi untuk menangani pengiriman pesan
+  Future<void> _handleSendMessage() async {
+    if (_textController.text.trim().isEmpty) return;
 
-  void _handleSendPressed() {
-    // Pastikan controller terhubung dan teks tidak kosong
-    if (_textController.text.isEmpty) return;
+    final text = _textController.text.trim();
+    _textController.clear();
 
-    final newMessage = ChatMessage(
-      text: _textController.text,
-      sender: 'me',
-      time:
-          "${DateTime.now().hour}.${DateTime.now().minute.toString().padLeft(2, '0')}",
-      isSeen: false,
-    );
+    try {
+      // Tampilkan pesan sementara di UI
+      final temporaryMessage = Message(
+        senderId: _currentUserId,
+        receiverId: widget.doctorId,
+        message: text,
+        type: 'text',
+        timestamp: DateTime.now().toIso8601String(),
+        isRead: false,
+      );
 
-    // Update state untuk menambahkan pesan baru
-    setState(() {
-      _messages.add(newMessage);
-    });
+      setState(() {
+        _messages.add(temporaryMessage);
+      });
 
-    _textController.clear(); // Kosongkan input field
+      // Kirim pesan melalui layanan chat
+      final sentMessage = await ChatService.sendMessage(
+        widget.doctorId!,
+        text,
+        'text'
+      );
 
-    // Auto-scroll ke paling bawah setelah UI diperbarui
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+      // Update pesan dengan data dari server
+      setState(() {
+        _messages[_messages.length - 1] = sentMessage;
+      });
+
+      // Beri tahu pasien bahwa dokter sedang mengetik
+      ChatService.stopTyping(widget.doctorId);
+    } catch (e) {
+      print('Gagal mengirim pesan: $e');
+      // Jika gagal, hapus pesan sementara
+      setState(() {
+        _messages.removeLast();
+      });
+    }
   }
 
-  void _markAllMessagesAsSeen() {
-    bool shouldUpdate = false;
-    // Gunakan List.generate untuk membuat list baru (best practice for immutability)
-    final updatedMessages = List<ChatMessage>.generate(_messages.length, (i) {
-      if (_messages[i].sender == 'me' && !_messages[i].isSeen) {
-        shouldUpdate = true;
-        return ChatMessage(
-          // Buat objek baru dengan isSeen = true
-          text: _messages[i].text,
-          sender: _messages[i].sender,
-          time: _messages[i].time,
-          isSeen: true,
-        );
-      }
-      return _messages[i]; // Kembalikan objek lama jika tidak berubah
-    });
-
-    if (shouldUpdate && mounted) {
-      setState(() {
-        _messages = updatedMessages; // Ganti list lama dengan list baru
-      });
+  // Fungsi untuk menangani perubahan teks (mengetik)
+  void _handleTextChange(String text) {
+    if (text.isNotEmpty) {
+      ChatService.startTyping(widget.doctorId);
+    } else {
+      ChatService.stopTyping(widget.doctorId);
     }
   }
 
@@ -127,23 +142,27 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             // 1. Area List Chat
             Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(10.0),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final message = _messages[index];
-                  return ChatBubble(
-                    key: ValueKey(
-                      _messages[index],
-                    ), // Tambahkan key untuk performa
-                    text: message.text,
-                    time: message.time,
-                    isMe: message.sender == 'me',
-                    isSeen: message.isSeen,
-                  );
-                },
-              ),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(10.0),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final message = _messages[index];
+                        // Cek apakah pesan ini dari dokter saat ini atau bukan
+                        final isMe = message.senderId == _currentUserId;
+                        return ChatBubble(
+                          key: ValueKey(
+                            _messages[index],
+                          ), // Tambahkan key untuk performa
+                          text: message.message ?? '',
+                          time: message.timestamp ?? '',
+                          isMe: isMe,
+                          isSeen: message.isRead ?? false,
+                        );
+                      },
+                    ),
             ),
             // 2. Area Input Teks
             _buildTextComposer(),
@@ -166,7 +185,8 @@ class _ChatScreenState extends State<ChatScreen> {
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Color(0xFF555555), size: 24),
         onPressed: () {
-          _markAllMessagesAsSeen();
+          // Meninggalkan room chat saat meninggalkan layar
+          ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
           Navigator.pop(context);
         },
       ),
@@ -183,7 +203,7 @@ class _ChatScreenState extends State<ChatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Jonathan Joel",
+                widget.doctorName ?? 'Pasien',
                 style: GoogleFonts.poppins(
                   textStyle: const TextStyle(
                     // Perbaikan GoogleFonts
@@ -244,6 +264,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: TextField(
                       controller:
                           _textController, // 2. PASTIKAN CONTROLLER TERHUBUNG
+                      onChanged: _handleTextChange,
                       decoration: const InputDecoration(
                         hintText: "Tulis pesan",
                         border: InputBorder.none,
@@ -253,7 +274,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                       // Opsional: Kirim pesan saat menekan Enter/Done di keyboard
-                      onSubmitted: (_) => _handleSendPressed(),
+                      onSubmitted: (_) => _handleSendMessage(),
                     ),
                   ),
                   // Tombol Paperclip (ikon standar)
@@ -278,7 +299,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white, size: 18),
-              onPressed: _handleSendPressed, // <-- Ini memanggil fungsi kirim
+              onPressed: _handleSendMessage, // <-- Ini memanggil fungsi kirim
             ),
           ),
         ],
