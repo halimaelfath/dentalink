@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
 
 class GeminiService {
@@ -11,7 +11,7 @@ class GeminiService {
 
   // Method untuk diagnosa dari gambar
   static Future<Map<String, dynamic>> diagnoseFromImage(
-    File? imageFile,
+    dynamic imageFileOrBytes,
     List<String> symptoms,
   ) async {
     try {
@@ -32,8 +32,15 @@ class GeminiService {
       );
 
       // Jika ada gambar, gunakan multi-part content
-      if (imageFile != null) {
-        final imageBytes = await imageFile.readAsBytes();
+      if (imageFileOrBytes != null) {
+        Uint8List imageBytes;
+        if (imageFileOrBytes is Uint8List) {
+          // Untuk web, langsung gunakan bytes
+          imageBytes = imageFileOrBytes;
+        } else {
+          // Untuk mobile, baca bytes dari File
+          imageBytes = await imageFileOrBytes.readAsBytes();
+        }
 
         // Pastikan format gambar benar
         final imageData = DataPart('image/jpeg', imageBytes);
