@@ -300,7 +300,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        if (_selectedImage == null)
+        if (_selectedImage == null && _selectedImageBytes == null)
           Row(
             children: [
               Expanded(
