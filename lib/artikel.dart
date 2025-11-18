@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'edukasi_general.dart';
 
 class ArtikelPage extends StatelessWidget {
   @override
