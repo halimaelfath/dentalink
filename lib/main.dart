@@ -1,26 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:dentalink/features/doctor/splash_screen.dart';
-import 'package:dentalink/features/doctor/home_screen.dart';
-import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'edukasi_general.dart';
+import 'artikel.dart';
+import 'video.dart';
+import 'simpan.dart';
+import 'video_tampil.dart';
+
 
 void main() {
-  runApp(MyApp());
+runApp(DentalinkApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'DentaLink',
-      debugShowCheckedModeBanner: false,
-      routes: {
-        ...PatientRoutes.routes,
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/splash': (context) => const Splash_Screen(),
-      },
-      home: const Splash_Screen(),
-    );
-  }
+class DentalinkApp extends StatelessWidget {
+@override
+Widget build(BuildContext context) {
+return MaterialApp(
+title: 'Dentalink - Demo',
+debugShowCheckedModeBanner: false,
+theme: ThemeData(
+primarySwatch: Colors.blue,
+scaffoldBackgroundColor: Color(0xFFF5F7FA),
+),
+initialRoute: '/',
+routes: {
+'/': (_) => EdukasiGeneralPage(),
+'/artikel': (_) => ArtikelPage(),
+'/video': (_) => VideoPage(),
+'/simpan': (_) => SimpanPage(),
+'/video_tampil': (_) => VideoTampilPage(),
+},
+);
+}
 }
