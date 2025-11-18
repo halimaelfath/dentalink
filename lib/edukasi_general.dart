@@ -1,6 +1,11 @@
 // main.dart (single file demo) - Dentalink Edukasi General (updated)
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'artikel.dart';
+import 'video.dart';
+import 'simpan.dart';
+import 'edukasi_general.dart'; 
+
 
 void main() => runApp(DentalinkApp());
 
@@ -192,22 +197,64 @@ class _FilterChipsState extends State<_FilterChips> {
       child: Center(
         child: Wrap(
           alignment: WrapAlignment.center,
-          spacing: 20, // point 7: space 20px
+          spacing: 20,
           children: List.generate(chips.length, (i) {
             final isSelected = i == selectedIndex;
+
             return GestureDetector(
-              onTap: () => setState(() => selectedIndex = i),
+              onTap: () {
+                setState(() => selectedIndex = i);
+
+                // LOGIKA NAVIGASI TAB
+                switch (chips[i]) {
+                  case 'Semua':
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => EdukasiGeneralPage(),
+                      ),
+                    );
+                    break;
+
+                  case 'Artikel':
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ArtikelPage(),
+                      ),
+                    );
+                    break;
+
+                  case 'Video':
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => VideoPage(),
+                      ),
+                    );
+                    break;
+
+                  case 'Disimpan':
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SimpanPage(),
+                      ),
+                    );
+                    break;
+                }
+              },
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 decoration: isSelected
                     ? BoxDecoration(
-                        color: Color(0xFF2158A1), // Selected Fill : 2158A1
+                        color: Color(0xFF2158A1),
                         borderRadius: BorderRadius.circular(25),
                       )
                     : BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(25),
-                        border: Border.all(color: Color(0xFF1E3A8A)), // Unselected Stroke : 1E3A8A
+                        border: Border.all(color: Color(0xFF1E3A8A)),
                       ),
                 child: Text(
                   chips[i],
@@ -224,6 +271,7 @@ class _FilterChipsState extends State<_FilterChips> {
     );
   }
 }
+
 
 // Section header widget (Artikel / Video Edukasi)
 class _SectionHeader extends StatelessWidget {
