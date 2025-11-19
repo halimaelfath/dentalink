@@ -1,340 +1,314 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:dentalink/core/constants/colors.dart';
 
 class ProfilDokterPage extends StatelessWidget {
-  const ProfilDokterPage({super.key});
+  final String? doctorName;
+  final String? doctorRole;
+  final String? doctorAvatar;
+  final bool isOnline;
+
+  const ProfilDokterPage({
+    super.key,
+    this.doctorName,
+    this.doctorRole,
+    this.doctorAvatar,
+    this.isOnline = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F6F6),
+        backgroundColor: Colors.white,
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF84BCEA),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.arrow_back_ios_new,
-              color: Color(0xFF2158A1),
-              size: 16,
-            ),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Color(0xFF2158A1),
+            size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Kembali',
-          style: TextStyle(
-            color: Color(0xFF2158A1),
-            fontSize: 16,
-            fontWeight: FontWeight.w400,
-            fontFamily: 'Istok Web',
+        title: Text(
+          'Profil Dokter',
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF2158A1),
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(height: 20),
 
-            // Doctor Card
-            Center(
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 50),
-                constraints: const BoxConstraints(maxWidth: 320),
-                decoration: BoxDecoration(
+            // --- 1. FOTO PROFIL ---
+            Container(
+              width: 191,
+              height: 191,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.grey.shade300, width: 2),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  doctorAvatar ?? 'assets/images/ava.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const Icon(Icons.person, size: 80, color: Colors.grey),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // --- 2. INFO DOKTER ---
+            Text(
+              doctorName ?? 'dr. Bagas Eka Pras',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              doctorRole ?? 'Spesialis Dokter Umum',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.istokWeb(
+                fontSize: 14,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // --- 3. STATUS (Gradient Dark -> Light) ---
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isOnline
+                      ? [AppColors.darkBlue, AppColors.lightBlue] // Dark -> Light
+                      : [AppColors.darkRed, AppColors.lightRed],   // Dark -> Light
+                ),
+              ),
+              child: Text(
+                isOnline ? 'Online' : 'Offline',
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Doctor Image
-                    ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(16),
-                        topRight: Radius.circular(16),
-                      ),
-                      child: Image.asset(
-                        'assets/images/ava.jpg',
-                        width: double.infinity,
-                        height: 200,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            width: double.infinity,
-                            height: 200,
-                            color: Colors.grey.shade300,
-                            child: const Icon(
-                              Icons.person,
-                              size: 80,
-                              color: Colors.grey,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Doctor Info
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        children: [
-                          Text(
-                            'dr. Bagas',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                              fontFamily: 'Poppins',
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Spesialis Umum',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black87,
-                              fontFamily: 'Istok Web',
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 12),
-                        ],
-                      ),
-                    ),
-
-                    // Online Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4DAFFF),
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      child: const Text(
-                        'Online',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                          fontFamily: 'Instrument Sans',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 30),
 
-            // Progress Bar
-            Center(
-              child: Container(
-                width: 180,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
+            // --- 4. HEADER JADWAL ---
+            Row(
+              children: [
+                Text(
+                  'Jadwal Praktek',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF2158A1),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Schedule Tables
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Jadwal Online
-                  Expanded(
-                    child: _buildScheduleTable(
-                      'Jadwal Online',
-                      const Color(0xFF4DAFFF),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  // Jadwal Offline
-                  Expanded(
-                    child: _buildScheduleTable(
-                      'Jadwal Offline',
-                      const Color(0xFF4DAFFF),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            // --- LIST JADWAL ---
+            _buildDayScheduleCard("Senin"),
+            _buildDayScheduleCard("Selasa"),
+            _buildDayScheduleCard("Rabu"),
+            _buildDayScheduleCard("Kamis"),
+            _buildDayScheduleCard("Jum'at"),
+            _buildDayScheduleCard("Sabtu"),
+
+            // Minggu
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFF4545),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      "Minggu",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      "Minggu Tidak Ada Praktek",
+                      style: GoogleFonts.instrumentSans(
+                        color: Colors.grey,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 50),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildScheduleTable(String title, Color headerColor) {
-    final days = [
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu'
-    ];
-
-    return Column(
-      children: [
-        // Header
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF4DAFFF),
-            fontFamily: 'Poppins',
+  Widget _buildDayScheduleCard(String day) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
           ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 10),
-
-        // Table
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF84BCEA), width: 1.5),
-          ),
-          child: Column(
-            children: [
-              // Table Header
-              Container(
-                decoration: BoxDecoration(
-                  color: headerColor,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(10),
-                    topRight: Radius.circular(10),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        alignment: Alignment.center,
-                        child: const Text(
-                          'Hari',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            fontFamily: 'Instrument Sans',
-                          ),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 1.5,
-                      height: 40,
-                      color: Colors.white,
-                    ),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        alignment: Alignment.center,
-                        child: const Text(
-                          'Jam',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            fontFamily: 'Instrument Sans',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Header Hari
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: const BoxDecoration(
+              color: Color(0xFF2158A1),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(11),
+                topRight: Radius.circular(11),
               ),
+            ),
+            child: Text(
+              day,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+          ),
+          
+          // Isi Jadwal
+          _buildTimeRow("14:00 - 16:00", "Revan's Clinic"),
+          const Divider(height: 1, color: Colors.grey),
+          _buildTimeRow("14:00 - 16:00", "Dentalink\nClinic"),
+        ],
+      ),
+    );
+  }
 
-              // Table Rows
-              ...List.generate(days.length, (index) {
-                return Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: index == days.length - 1
-                            ? Colors.transparent
-                            : const Color(0xFFE0E0E0),
-                        width: 1,
-                      ),
+  // --- LAYOUT BARIS (UPDATED: FIXED WIDTH + SPACER) ---
+  Widget _buildTimeRow(String time, String clinic) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // 1. KOLOM WAKTU (Lebar Tetap)
+          // Kita batasi lebarnya agar selalu konsisten start & end-nya
+          SizedBox(
+            width: 135, 
+            child: Row(
+              children: [
+                const Icon(Icons.access_time, size: 20, color: Colors.black87),
+                const SizedBox(width: 8),
+                Text(
+                  time,
+                  style: GoogleFonts.instrumentSans(
+                    fontSize: 14,
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 2. SPACER (Jarak Pemisah Otomatis)
+          // Ini akan mendorong kolom Klinik ke kanan
+          const Spacer(),
+
+          // 3. KOLOM KLINIK (Lebar Tetap)
+          // Kita beri lebar tetap juga (misal 160) agar ikon "+" selalu 
+          // berada di posisi yang sama secara vertikal, tidak peduli panjang teksnya.
+          SizedBox(
+            width: 160,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.local_hospital_outlined, size: 20, color: Colors.black87),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    clinic,
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 14,
+                      color: Colors.black87,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 8,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            days[index],
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.black87,
-                              fontFamily: 'Instrument Sans',
-                            ),
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 45,
-                        color: const Color(0xFFE0E0E0),
-                      ),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 3,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            '00:00 - 00:00',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.black87,
-                              fontFamily: 'Instrument Sans',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

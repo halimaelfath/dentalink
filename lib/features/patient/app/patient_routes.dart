@@ -52,7 +52,15 @@ class PatientRoutes {
         '/vouchers': (context) => const VoucherPage(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),
-        '/chat': (context) => const ChatScreen(),
+        '/chat': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          return ChatScreen(
+            doctorName: args?['doctorName'] ?? 'Dokter',
+            doctorRole: args?['doctorRole'] ?? 'Spesialis',
+            doctorAvatar: args?['doctorAvatar'] ?? 'assets/images/ava.jpg',
+            isOnline: args?['isOnline'] ?? false,
+          );
+        },
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
         '/review': (context) => const ReviewDokterPage(),
         '/review-form': (context) => const ReviewPage(),
