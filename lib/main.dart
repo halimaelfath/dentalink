@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:dentalink/features/doctor/splash_screen.dart';
-import 'package:dentalink/features/doctor/home_screen.dart';
-import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/update_password_page.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -15,12 +13,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'DentaLink',
       debugShowCheckedModeBanner: false,
-      routes: {
-        ...PatientRoutes.routes,
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/splash': (context) => const Splash_Screen(),
-      },
-      home: const Splash_Screen(),
+
+      // langsung arahkan ke UpdatePasswordPage
+      home: UpdatePasswordPage(),
     );
   }
 }

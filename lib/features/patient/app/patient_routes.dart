@@ -65,7 +65,7 @@ class PatientRoutes {
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),
         '/forgot-password': (context) => const LupaPasswordPage(),
-        '/reset-password': (context) => const ResetPasswordPage(),
+        '/reset-password': (context) => ResetPasswordPage(),
         '/update-password': (context) => const UpdatePasswordPage(),
       };
 }
