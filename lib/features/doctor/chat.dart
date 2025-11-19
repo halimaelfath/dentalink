@@ -5,10 +5,10 @@ import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'resep.dart'; // Impor file resep Anda
 
-// --- WIDGET UTAMA HALAMAN CHAT ---
+// --- WIDGET UTAMA HALAMAN CHAT (DOKTER) ---
 class ChatScreen extends StatefulWidget {
-  final int? doctorId;
-  final String? doctorName;
+  final int? doctorId; // NOTE: For doctor view, this is the PATIENT's ID that doctor is chatting with
+  final String? doctorName; // NOTE: For doctor view, this is the PATIENT's name
 
   const ChatScreen({super.key, this.doctorId, this.doctorName});
 
@@ -20,8 +20,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   List<Message> _messages = [];
-  Stream<Message>? _messageStream;
-  int? _currentUserId;
+  int? _currentUserId; // Doctor's ID
   bool _isLoading = true;
 
   @override
@@ -31,12 +30,28 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _initializeChat() async {
-    // Mendapatkan ID pengguna saat ini
+    // Mendapatkan ID pengguna saat ini (dokter)
     _currentUserId = 2; // Ini harus diganti sesuai dengan autentikasi dokter Anda
+
+    // Pastikan WebSocket terkoneksi
+    try {
+      await ChatService.connectWebSocket();
+      print('WebSocket connected successfully for doctor');
+    } catch (e) {
+      print('Failed to connect WebSocket for doctor: $e');
+    }
+
+    // Buka sesi chat dengan pasien (widget.doctorId sebenarnya adalah ID pasien)
+    try {
+      await ChatService.openChatSession(widget.doctorId!, widget.doctorName ?? 'Unknown');
+      print('Chat session opened with patient ID: ${widget.doctorId}');
+    } catch (e) {
+      print('Failed to open chat session: $e');
+    }
 
     // Mendapatkan riwayat pesan
     try {
-      final messages = await ChatService.getMessages(widget.doctorId!);
+      final messages = await ChatService.getCombinedMessages(widget.doctorId!); // widget.doctorId adalah ID pasien
       setState(() {
         _messages = messages;
         _isLoading = false;
@@ -48,86 +63,140 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     }
 
-    // Mendengarkan pesan real-time
-    _messageStream = ChatService.messageStream;
-    _messageStream?.listen(_handleNewMessage);
-
-    // Bergabung ke room chat
-    ChatService.joinChatRoom('chat_${widget.doctorId}_$_currentUserId');
+    // Mendengarkan pesan real-time dengan pendekatan listener
+    ChatService.addMessageListener(_handleNewMessage);
   }
 
-  void _handleNewMessage(Message newMessage) {
-    if (mounted) {
-      setState(() {
-        _messages.add(newMessage);
-      });
+  void _handleNewMessage(Map<String, dynamic> messageData) async {
+    try {
+      final senderId = messageData['sender_id'];
+      final receiverId = messageData['receiver_id'];
+      final content = messageData['message'];
+      final timestampStr = messageData['timestamp'];
 
-      // Tampilkan notifikasi
-      // NotificationService.showChatNotification(newMessage);
+      // Hanya proses pesan jika dari pasien yang sedang obrolan (senderId adalah ID pasien, bukan dokter)
+      if (widget.doctorId != null && senderId == widget.doctorId) {
+        // Parse timestamp dengan benar
+        final timestamp = timestampStr != null ? DateTime.parse(timestampStr) : DateTime.now();
+
+        // Buat pesan baru dari data yang diterima
+        Message receivedMessage = Message(
+          id: messageData['id'],
+          senderId: senderId,
+          receiverId: _currentUserId, // Pesan diterima oleh dokter (currentUser)
+          message: content,
+          type: messageData['type'] ?? 'text',
+          timestamp: timestampStr,
+          isRead: messageData['is_read'],
+          senderName: messageData['sender_name'] ?? messageData['sender_username'] ?? 'Unknown',
+          isReceived: true, // Penting: tandai bahwa ini pesan diterima
+          status: 'received', // Tandai status sebagai diterima
+        );
+
+        if (mounted) {
+          setState(() {
+            _messages.add(receivedMessage);
+          });
+        }
+
+        // Simpan pesan ke lokal
+        await ChatService.saveLocalMessage(widget.doctorId!, receivedMessage);
+      }
+    } catch (e) {
+      print('Error handling received message: $e');
     }
   }
 
   @override
   void dispose() {
-    // Meninggalkan room chat
-    ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
+    // Hapus listener saat screen di dispose
+    ChatService.removeMessageListener(_handleNewMessage);
     _textController.dispose();
     _scrollController.dispose();
+
+    // Jangan putuskan koneksi WebSocket saat pindah screen
+    // Koneksi WebSocket akan putus saat logout atau aplikasi benar-benar ditutup
+    // ChatService.disconnect();
+
+    // Tutup sesi chat saat screen dispose
+    ChatService.closeChatSession();
+
     super.dispose();
   }
 
-  // Fungsi untuk menangani pengiriman pesan
+  // Fungsi untuk menangani pengiriman pesan - sekarang hanya fokus ke WebSocket
   Future<void> _handleSendMessage() async {
     if (_textController.text.trim().isEmpty) return;
 
     final text = _textController.text.trim();
     _textController.clear();
 
+    // Buat pesan sementara di awal agar bisa diakses di try dan catch
+    final temporaryMessage = Message(
+      senderId: _currentUserId, // Dokter mengirim pesan
+      receiverId: widget.doctorId, // Ke pasien (widget.doctorId sebenarnya adalah ID pasien saat ini)
+      message: text,
+      type: 'text',
+      timestamp: DateTime.now().toIso8601String(),
+      isRead: false,
+      status: 'sending', // Tandai bahwa pesan sedang dikirim
+    );
+
+    setState(() {
+      _messages.add(temporaryMessage);
+    });
+
     try {
-      // Tampilkan pesan sementara di UI
-      final temporaryMessage = Message(
-        senderId: _currentUserId,
-        receiverId: widget.doctorId,
-        message: text,
-        type: 'text',
-        timestamp: DateTime.now().toIso8601String(),
-        isRead: false,
-      );
+      // Kirim pesan melalui Socket.IO untuk real-time delivery dan penyimpanan otomatis
+      if (ChatService.isConnected) {
+        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
 
-      setState(() {
-        _messages.add(temporaryMessage);
-      });
+        // Update status pesan setelah dikirim melalui WebSocket
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == temporaryMessage.senderId &&
+          msg.timestamp == temporaryMessage.timestamp &&
+          msg.message == temporaryMessage.message
+        );
+        if (index != -1) {
+          setState(() {
+            _messages[index] = temporaryMessage.copyWith(status: 'sent');
+          });
+        }
+      } else {
+        // Jika WebSocket tidak terhubung, simpan sebagai pesan offline
+        await ChatService.saveOfflineMessage(widget.doctorId!, temporaryMessage);
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == temporaryMessage.senderId &&
+          msg.timestamp == temporaryMessage.timestamp &&
+          msg.message == temporaryMessage.message
+        );
+        if (index != -1) {
+          setState(() {
+            _messages[index] = temporaryMessage.copyWith(status: 'offline');
+          });
+        }
+      }
 
-      // Kirim pesan melalui layanan chat
-      final sentMessage = await ChatService.sendMessage(
-        widget.doctorId!,
-        text,
-        'text'
-      );
-
-      // Update pesan dengan data dari server
-      setState(() {
-        _messages[_messages.length - 1] = sentMessage;
-      });
-
-      // Beri tahu pasien bahwa dokter sedang mengetik
-      ChatService.stopTyping(widget.doctorId);
+      // TIDAK MENYIMPAN KE API LAGI KARENA SUDAH DITANGANI OLEH SOCKET.IO SERVER
     } catch (e) {
-      print('Gagal mengirim pesan: $e');
-      // Jika gagal, hapus pesan sementara
-      setState(() {
-        _messages.removeLast();
-      });
+      print('Gagal mengirim pesan via WebSocket: $e');
+      // Jika gagal, update status pesan
+      final index = _messages.indexWhere((msg) =>
+        msg.senderId == temporaryMessage.senderId &&
+        msg.timestamp == temporaryMessage.timestamp &&
+        msg.message == temporaryMessage.message
+      );
+      if (index != -1) {
+        setState(() {
+          _messages[index] = temporaryMessage.copyWith(status: 'failed');
+        });
+      }
     }
   }
 
   // Fungsi untuk menangani perubahan teks (mengetik)
   void _handleTextChange(String text) {
-    if (text.isNotEmpty) {
-      ChatService.startTyping(widget.doctorId);
-    } else {
-      ChatService.stopTyping(widget.doctorId);
-    }
+    // Typing indicators not implemented in server yet
   }
 
   // --- FUNGSI BUILD ---
@@ -151,7 +220,14 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemBuilder: (context, index) {
                         final message = _messages[index];
                         // Cek apakah pesan ini dari dokter saat ini atau bukan
-                        final isMe = message.senderId == _currentUserId;
+                        // Karena pesan dari WebSocket selalu dari lawan bicara,
+                        // maka jika pesan memiliki isReceived: true, itu pasti bukan dari kita
+                        final isFromCurrentDoctor = message.senderId == _currentUserId;
+                        final isReceivedViaWebSocket = message.isReceived == true;
+
+                        // Jika pesan diterima dari WebSocket, itu berarti dari lawan bicara (pasien)
+                        final isMe = isReceivedViaWebSocket ? false : isFromCurrentDoctor;
+
                         return ChatBubble(
                           key: ValueKey(
                             _messages[index],
@@ -185,8 +261,6 @@ class _ChatScreenState extends State<ChatScreen> {
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Color(0xFF555555), size: 24),
         onPressed: () {
-          // Meninggalkan room chat saat meninggalkan layar
-          ChatService.leaveChatRoom('chat_${widget.doctorId}_$_currentUserId');
           Navigator.pop(context);
         },
       ),

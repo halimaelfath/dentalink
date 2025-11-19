@@ -32,6 +32,10 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   }
 
   Future<void> _loadDoctors() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
       // Load doctors from API - hasilnya sudah difilter hanya dokter
       final doctors = await ChatService.getDoctors();
@@ -41,6 +45,12 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         _displayedDoctors = doctors;
         _isLoading = false;
       });
+
+      if (doctors.isEmpty) {
+        print('Tidak ada dokter ditemukan');
+      } else {
+        print('Berhasil memuat ${doctors.length} dokter');
+      }
     } catch (e) {
       print('Gagal memuat daftar dokter: $e');
       setState(() {
@@ -62,7 +72,9 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
               nonAlphabetic,
               '',
             );
-        final specialtySanitized = doctor.email!.toLowerCase().replaceAll(
+        // Use doctor's specialty or role for search if available, otherwise use email as fallback
+        String searchField = doctor.role ?? doctor.email ?? '';
+        final specialtySanitized = searchField.toLowerCase().replaceAll(
               nonAlphabetic,
               '',
             );
@@ -423,9 +435,9 @@ class DoctorCard extends StatelessWidget {
 
                     const SizedBox(height: 4.0),
 
-                    // --- ELEMEN 2: Spesialis - menggunakan email sebagai contoh, seharusnya ada field spesialis di API ---
+                    // --- ELEMEN 2: Role or specialty
                     Text(
-                      doctor.email ?? 'Spesialis Gigi',
+                      doctor.role?.toUpperCase() ?? 'Dokter',
                       style: const TextStyle(
                         fontFamily: 'Istok Web',
                         fontSize: 16,

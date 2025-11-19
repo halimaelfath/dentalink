@@ -18,11 +18,11 @@ class User {
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       id: json['id'],
-      name: json['name'],
+      name: json['name'] ?? json['full_name'], // Handle both possible field names
       email: json['email'],
       role: json['role'],
-      avatar: json['avatar'],
-      isOnline: json['is_online'] ?? false,
+      avatar: json['profile_image'] ?? json['avatar'], // Use profile_image if available, else avatar
+      isOnline: json['is_online'] ?? json['isOnline'] ?? false,
     );
   }
 

@@ -1,75 +1,60 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:dentalink/core/models/message.dart' as ChatMessage;
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
 
   static Future<void> initialize() async {
-    const AndroidInitializationSettings androidInitializationSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('logo'); // Ganti dengan nama icon Anda
+    
+    final DarwinInitializationSettings initializationSettingsIOS =
+        const DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
 
-    const DarwinInitializationSettings iosInitializationSettings =
-        DarwinInitializationSettings(
-          requestAlertPermission: true,
-          requestBadgePermission: true,
-          requestSoundPermission: true,
-        );
-
-    const InitializationSettings initializationSettings =
+    final InitializationSettings initializationSettings =
         InitializationSettings(
-          android: androidInitializationSettings,
-          iOS: iosInitializationSettings,
-        );
+      android: initializationSettingsAndroid,
+      iOS: initializationSettingsIOS,
+    );
 
     await _notifications.initialize(
       initializationSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse details) {
+      onDidReceiveNotificationResponse: (NotificationResponse payload) async {
         // Handle notification tap
+        print('Notification tapped: ${payload.payload}');
       },
     );
   }
 
-  static Future<void> showChatNotification(ChatMessage.Message message) async {
-    const AndroidNotificationDetails androidNotificationDetails =
+  static Future<void> showChatNotification({
+    required String senderName,
+    required String messageContent,
+    required String chatPartnerId,
+  }) async {
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
-      'chat_channel',
-      'Chat Notifications',
-      channelDescription: 'Notifications for new chat messages',
+      'chat_channel', // Channel ID
+      'Chat Messages', // Channel name
+      channelDescription: 'Notifications for chat messages',
       importance: Importance.max,
       priority: Priority.high,
-      ticker: 'New message',
+      ticker: 'New chat message',
     );
 
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidNotificationDetails);
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+    );
 
     await _notifications.show(
-      message.id ?? 0,
-      'New Message from ${message.senderName}',
-      message.message,
-      notificationDetails,
-    );
-  }
-
-  static Future<void> showTypingNotification(String userName) async {
-    const AndroidNotificationDetails androidNotificationDetails =
-        AndroidNotificationDetails(
-      'typing_channel',
-      'Typing Notifications',
-      channelDescription: 'Notifications for typing indicators',
-      importance: Importance.defaultImportance,
-      priority: Priority.low,
-    );
-
-    const NotificationDetails notificationDetails =
-        NotificationDetails(android: androidNotificationDetails);
-
-    await _notifications.show(
-      999,
-      '$userName is typing...',
-      '',
-      notificationDetails,
+      0, // ID
+      'New message from $senderName',
+      messageContent,
+      platformChannelSpecifics,
+      payload: 'chat:$chatPartnerId',
     );
   }
 }

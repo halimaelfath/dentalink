@@ -230,8 +230,8 @@ class _KonsultasiState extends State<Konsultasi> {
                               PageRouteBuilder(
                                 pageBuilder: (context, animation1, animation2) =>
                                     ChatScreen(
-                                      doctorId: patient.id,
-                                      doctorName: patient.name,
+                                      doctorId: patient.id, // NOTE: For doctor view, this is patient ID
+                                      doctorName: patient.name, // NOTE: For doctor view, this is patient name
                                     ),
                                 transitionDuration: Duration.zero,
                                 reverseTransitionDuration: Duration.zero,
