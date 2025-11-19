@@ -5,7 +5,7 @@ class ApiConstants {
   static const String baseUrl = 'http://localhost:8000/api';
 
   // Auth endpoints
-  static const String loginEndpoint = '/auth/login';
-  static const String registerEndpoint = '/auth/register';
-  static const String logoutEndpoint = '/auth/logout';
+  static const String loginEndpoint = '/login';
+  static const String registerEndpoint = '/register';
+  static const String logoutEndpoint = '/logout';
 }

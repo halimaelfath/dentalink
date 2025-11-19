@@ -19,7 +19,7 @@ class _Splash_ScreenState extends State<Splash_Screen> {
   void _checkAuth() async {
     // Load auth data dari storage terlebih dahulu
     await AuthService().loadAuthData();
-    
+
     await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;
