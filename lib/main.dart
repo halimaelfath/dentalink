@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:dentalink/features/doctor/splash_screen.dart';
-import 'package:dentalink/features/doctor/home_screen.dart';
-import 'package:dentalink/features/patient/app/patient_routes.dart';
+
+// Import screens
+import 'screens/splash_screen.dart';
+import 'screens/welcome_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+
+// Import home pasien (class = PatientHomeScreen)
+import 'package:dentalink/features/patient/home/presentation/pages/home_screen.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -13,14 +19,22 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DentaLink',
       debugShowCheckedModeBanner: false,
+      title: 'DentaLink',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        fontFamily: 'InstrumentSans',
+      ),
+      initialRoute: '/',
       routes: {
-        ...PatientRoutes.routes,
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/splash': (context) => const Splash_Screen(),
+        '/': (context) => const SplashScreen(),
+        '/welcome': (context) => const WelcomeScreen(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+
+        // Route home pasien (class name benar)
+        '/patient_home': (context) => const PatientHomeScreen(),
       },
-      home: const Splash_Screen(),
     );
   }
 }
