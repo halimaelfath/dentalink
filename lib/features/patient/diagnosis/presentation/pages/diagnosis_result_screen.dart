@@ -156,10 +156,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
           padding: const EdgeInsets.only(left: 8.0),
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.blue[100]?.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
             child: IconButton(
               icon: const Icon(
                 Icons.arrow_back_ios_new,
@@ -178,7 +175,6 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        centerTitle: true,
       ),
       body: Column(
         children: [
@@ -221,6 +217,10 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+
+                  // Disclaimer
+                  _buildDisclaimer(),
                   const SizedBox(height: 16),
 
                   // Diagnosis
@@ -228,7 +228,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                     icon: Icons.assignment,
                     title: 'Diagnosa',
                     content: diagnosis,
-                    iconColor: Colors.blue,
+                    iconColor: const Color(0xFF0D47A1),
                   ),
                   const SizedBox(height: 12),
 
@@ -242,7 +242,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       icon: Icons.description,
                       title: 'Penjelasan',
                       content: description,
-                      iconColor: Colors.grey[700]!,
+                      iconColor: const Color(0xFF0D47A1),
                     ),
                   const SizedBox(height: 12),
 
@@ -306,7 +306,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: const Color(0xFF0D47A1),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -314,7 +314,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                   content,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: Colors.black54,
+                    color: const Color(0xFF0D47A1),
                   ),
                 ),
               ],
@@ -773,6 +773,39 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDisclaimer() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.orange[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange[200]!, width: 1),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: Colors.orange[700], size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hasil diagnosa ini dilakukan oleh AI dan tidak dapat dijadikan sebagai diagnosis medis yang akurat. Disarankan untuk konsultasi langsung dengan dokter gigi profesional.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: Colors.orange[900]?.withValues(alpha: 0.8),
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

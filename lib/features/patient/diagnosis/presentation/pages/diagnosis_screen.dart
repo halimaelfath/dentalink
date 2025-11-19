@@ -197,8 +197,6 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                         // Container Pilih Gejala Dialami
                         _buildSymptomsContainer(),
 
-                        // Loading Indicator
-                        if (_isLoading) _buildLoadingIndicator(),
                         const SizedBox(height: 20),
 
                         // Tombol Diagnosa di paling bawah
@@ -325,7 +323,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
             children: [
               Container(
                 width: double.infinity,
-                height: 200,
+                height: 100,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.grey[300]!, width: 1),
@@ -494,52 +492,48 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
       child: InkWell(
         onTap: _isLoading ? null : _performDiagnosis,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0062E4), Color(0xFF4DAFFF)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
+        child: Opacity(
+          opacity: _isLoading ? 0.5 : 1.0,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: _isLoading
+                  ? null
+                  : const LinearGradient(
+                      colors: [Color(0xFF0062E4), Color(0xFF4DAFFF)],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+              color: _isLoading ? Colors.grey[400] : null,
+              borderRadius: BorderRadius.circular(12),
             ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Center(
-            child: Text(
-              'Lakukan Diagnosa',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+            child: Center(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_isLoading) ...[
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Text(
+                    _isLoading ? 'Menganalisis Gigi' : 'Lakukan Diagnosa',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingIndicator() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.blue[50],
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue[200]!),
-      ),
-      child: Column(
-        children: [
-          const CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0D47A1)),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Menganalisis kondisi gigi Anda...',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: const Color(0xFF2158A1),
-            ),
-          ),
-        ],
       ),
     );
   }
