@@ -44,7 +44,6 @@ dependencies:
   hive_flutter: ^1.1.0
   flutter_local_notifications: ^17.2.2
 
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -88,6 +87,20 @@ flutter:
         - asset: assets/fonts/InstrumentSans-Bold.ttf
           weight: 700
     - family: IstokWeb
+      fonts:
+        - asset: assets/fonts/IstokWeb-Regular.ttf
+          weight: 400
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans_SemiCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans_SemiCondensed-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans_SemiCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/InstrumentSans_SemiCondensed-SemiBold.ttf
+          weight: 600
+    - family: Istok Web
       fonts:
         - asset: assets/fonts/IstokWeb-Regular.ttf
           weight: 400

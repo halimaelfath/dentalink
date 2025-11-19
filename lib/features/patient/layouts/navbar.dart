@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 // Impor halaman home
 import '../home/presentation/pages/home_screen.dart';
 import '../consultation/presentation/pages/consultation_screen.dart';
-import '../booking/presentation/pages/booking_schedule.dart';
+import '../booking/presentation/pages/list_klinik.dart';
 import '../articles/presentation/pages/artikel_screen.dart';
 import '../profile/presentation/pages/profile_screen.dart';
 
@@ -34,7 +34,7 @@ class _MainPageState extends State<MainPage> {
     final List<Widget> widgetOptions = <Widget>[
       const PatientHomeScreen(),
       const ConsultationScreen(),
-      const JadwalBookingScreen(),
+      const KlinikListScreen(),
       const ArtikelDentaLinkScreen(),
       const ProfileScreen(),
     ];
