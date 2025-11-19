@@ -101,14 +101,11 @@ class _TopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // padding sesuai permintaan (atas 62)
       padding: EdgeInsets.fromLTRB(16, 62, 16, 18),
       decoration: BoxDecoration(
-        // gunakan image sebagai background (menggantikan gradient)
         image: DecorationImage(
           image: AssetImage('assets/images/gradient_design.png'),
           fit: BoxFit.cover,
-          // optional: sedikit gelapkan image agar teks putih tetap terbaca
           colorFilter: ColorFilter.mode(
             Colors.black.withOpacity(0.18),
             BlendMode.darken,
@@ -122,7 +119,6 @@ class _TopHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title row (no profile avatar per request)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -131,11 +127,9 @@ class _TopHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontSize: 30,
-                  fontWeight: FontWeight.w700, // bold
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-
-              // filter icon
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white24,
@@ -151,7 +145,6 @@ class _TopHeader extends StatelessWidget {
 
           SizedBox(height: 12),
 
-          // Search bar
           Row(
             children: [
               Expanded(
@@ -171,7 +164,6 @@ class _TopHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(width: 8),
             ],
           ),
         ],
