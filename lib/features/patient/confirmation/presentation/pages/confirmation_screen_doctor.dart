@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/constants/colors.dart';
-// Import Chat Screen agar bisa langsung navigasi
+// Import Chat Screen so we can navigate directly to it
 import 'package:dentalink/features/patient/chat/presentation/pages/chat_screen.dart';
 
-/// Fungsi untuk memunculkan Bottom Sheet Konfirmasi
+/// Function to show the Confirmation Bottom Sheet
 void showConfirmationDoctorSheet(BuildContext context, User doctor) {
   showModalBottomSheet(
     context: context,
@@ -15,7 +15,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
     backgroundColor: Colors.white,
     builder: (BuildContext context) {
       return Padding(
-        // Padding responsif terhadap keyboard/system UI
+        // Responsive padding for keyboard/system UI
         padding: EdgeInsets.fromLTRB(24.0, 32.0, 24.0, MediaQuery.of(context).viewInsets.bottom + 24.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -42,7 +42,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
             
             const SizedBox(height: 24.0),
 
-            // --- 2. TEKS PERTANYAAN ---
+            // --- 2. QUESTION TEXT ---
             const Text(
               'Apakah Anda Yakin Ingin\nKonsultasi dengan Dokter Ini?',
               textAlign: TextAlign.center,
@@ -57,7 +57,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
 
             const SizedBox(height: 32.0),
 
-            // --- 3. TOMBOL "IYA, LANJUTKAN" (LANGSUNG KE CHAT) ---
+            // --- 3. BUTTON "IYA, LANJUTKAN" (DIRECT TO CHAT) ---
             Container(
               width: double.infinity,
               height: 50,
@@ -84,14 +84,14 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
                   }),
                 ),
                 onPressed: () {
-                  Navigator.of(context).pop(); // Tutup Popup
+                  Navigator.of(context).pop(); // Close the Popup
                   
-                  // --- NAVIGASI LANGSUNG KE ROOM CHAT ---
+                  // --- NAVIGATE DIRECTLY TO CHAT ROOM ---
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) => ChatScreen(
                         doctorName: doctor.name ?? 'Dokter',
-                        doctorRole: doctor.email ?? 'Spesialis', // Menggunakan email sbg spesialis sementara
+                        doctorRole: doctor.email ?? 'Spesialis', // Using email as specialty based on your dummy data
                         doctorAvatar: doctor.avatar ?? 'assets/images/ava.jpg',
                         isOnline: doctor.isOnline ?? false,
                       ),
@@ -111,13 +111,13 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
 
             const SizedBox(height: 12.0),
 
-            // --- 4. TOMBOL "TIDAK, KEMBALI" ---
+            // --- 4. BUTTON "TIDAK, KEMBALI" ---
             SizedBox(
               width: double.infinity,
               height: 50,
               child: TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop(); // Tutup Popup
+                  Navigator.of(context).pop(); // Close Popup
                 },
                 style: ButtonStyle(
                   shape: MaterialStateProperty.all(

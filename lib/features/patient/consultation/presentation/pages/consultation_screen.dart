@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/constants/colors.dart'; 
 
-// Import file popup yang baru kita buat
+// Import the file containing the popup function
 import 'package:dentalink/features/patient/confirmation/presentation/pages/confirmation_screen_doctor.dart';
 
 class ConsultationScreen extends StatefulWidget {
@@ -92,11 +92,11 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                           final doctor = _displayedDoctors[index];
                           return DoctorCard(
                             doctor: doctor,
-                            // --- DISINI KITA PANGGIL FUNGSI POPUP DARI FILE LAIN ---
+                            // --- CALL THE POPUP FUNCTION HERE ---
                             onTap: () {
                               showConfirmationDoctorSheet(context, doctor);
                             },
-                            // -------------------------------------------------------
+                            // ------------------------------------
                           );
                         },
                       ),
