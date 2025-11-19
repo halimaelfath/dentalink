@@ -398,7 +398,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
     );
   }
 
@@ -826,108 +825,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             );
           },
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNavBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 10,
-            offset: const Offset(0, -1),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(
-            icon: Icons.home_outlined,
-            label: 'Home',
-            onTap: () {
-              /* Navigasi ke Home */
-            },
-          ),
-          _buildNavItem(
-            icon: Icons.assignment_outlined,
-            label: 'Konsultasi',
-            onTap: () {
-              /* Navigasi ke Konsultasi */
-            },
-          ),
-          _buildActiveNavItem(
-            icon: Icons.calendar_today_outlined,
-            label: 'Booking',
-          ),
-          _buildNavItem(
-            icon: Icons.school_outlined,
-            label: 'Edukasi',
-            onTap: () {
-              /* Navigasi ke Edukasi */
-            },
-          ),
-          _buildNavItem(
-            icon: Icons.person_outline,
-            label: 'Profil',
-            onTap: () {
-              /* Navigasi ke Profil */
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [Icon(icon, color: Colors.black, size: 26)],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActiveNavItem({required IconData icon, required String label}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-        ),
-        borderRadius: BorderRadius.circular(15.0),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 26),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'Instrument Sans',
-            ),
-          ),
-        ],
       ),
     );
   }
