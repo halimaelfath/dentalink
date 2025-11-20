@@ -6,29 +6,32 @@ class NotificationDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: const Color(0xFFFFFFFF),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
-        leading: Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF84BCEA),
-            borderRadius: BorderRadius.circular(8),
-          ),
+        toolbarHeight: 60.0,
+        leading: Center(
           child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Color(0xFF2158A1),
+            ),
             onPressed: () => Navigator.pop(context),
+            iconSize: 18.0,
           ),
         ),
         title: const Text(
-          'Kembali',
+          'Booking Berhasil',
           style: TextStyle(
-            color: Colors.black87,
+            color: Color(0xFF2158A1),
             fontSize: 20,
             fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
           ),
         ),
+        titleSpacing: -10.0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -36,123 +39,142 @@ class NotificationDetail extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: const Color(0xFF4DAFFF)),
           ),
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 🔹 Judul dan garis biru
               Row(
                 children: [
                   const Text(
                     'Booking Berhasil',
                     style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                       color: Color(0xFF2158A1),
+                      fontFamily: 'Poppins',
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Container(
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2158A1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                  Container(
+                    width: 100,
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2158A1),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ],
               ),
+
               const SizedBox(height: 24),
               buildInfoRow('Tanggal', '10 Oktober 2025, 10:30 AM'),
               const SizedBox(height: 8),
               buildInfoRow('Status', 'Berhasil'),
+
               const SizedBox(height: 24),
               RichText(
                 text: const TextSpan(
                   style: TextStyle(
-                    fontSize: 15,
-                    color: Colors.black87,
+                    fontSize: 12,
+                    color: Color(0xFF000000),
                     height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Instrument Sans',
+                    letterSpacing: 0.2,
                   ),
                   children: [
                     TextSpan(text: 'Hai '),
                     TextSpan(
                       text: 'Username235547',
-                      style: TextStyle(color: Color(0xFF84BCEA)),
+                      style: TextStyle(color: Color(0xFF4DAFFF)),
                     ),
                     TextSpan(text: ', Booking kamu berhasil dibuat'),
                   ],
                 ),
               ),
+
               const SizedBox(height: 24),
               buildDetailRow(
                 Icons.home_outlined,
                 'Klinik',
                 'Nama Klinik DentaLink',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 5),
               buildDetailRow(
                 Icons.location_on_outlined,
                 'Alamat',
                 'Jl. Mijen Utara Selatan Barat Daya',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 5),
               buildDetailRow(
                 Icons.access_time,
                 'Waktu',
                 '12 Oktober 2025, pukul 10:00 WIB',
               ),
+
               const SizedBox(height: 24),
               const Text(
                 'Terima kasih telah melakukan pemesanan melalui aplikasi kami. Kami sangat menghargai kepercayaan Anda terhadap layanan DentaLink. Diharapkan hadir 30 menit sebelum waktu yang telah dijadwalkan untuk proses registrasi dan persiapan pemeriksaan.',
                 textAlign: TextAlign.justify,
                 style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black87,
+                  fontSize: 12,
+                  color: Color(0xFF000000),
                   height: 1.6,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Instrument Sans',
+                  letterSpacing: 0.2,
                 ),
               ),
+
               const SizedBox(height: 24),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
+                children: const [
+                  Text(
                     'Best Regard',
                     style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black87,
+                      fontSize: 10,
+                      color: Color(0xFF000000),
+                      fontWeight: FontWeight.w400,
+                      fontFamily: 'Instrument Sans',
                     ),
                   ),
-                  const Text(
+                  Text(
                     'DentaLink',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF84BCEA),
-                    ),
-                  ),
-                  const SizedBox(height: 80),
-                  RichText(
-                    text: const TextSpan(
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                        height: 1.5,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: 'Tim DentaLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami langsung melalui aplikasi atau email ke help ',
-                        ),
-                        TextSpan(
-                          text: '@dentalink.id',
-                          style: TextStyle(color: Color(0xFF84BCEA)),
-                        ),
-                      ],
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4DAFFF),
+                      fontFamily: 'Instrument Sans',
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 80),
+              RichText(
+                text: const TextSpan(
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.black54,
+                    height: 1.5,
+                    fontWeight: FontWeight.w400,
+                    fontFamily: 'Instrument Sans',
+                  ),
+                  children: [
+                    TextSpan(
+                      text:
+                          'Tim DentaLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami langsung melalui aplikasi atau email ke help',
+                    ),
+                    TextSpan(
+                      text: '@dentalink.id',
+                      style: TextStyle(color: Color(0xFF4DAFFF)),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -170,24 +192,31 @@ class NotificationDetail extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 15,
-              color: Colors.black87,
+              fontSize: 12,
+              color: Color(0xFF000000),
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Instrument Sans',
+              letterSpacing: 0.2,
             ),
           ),
         ),
         const Text(
           ': ',
           style: TextStyle(
-            fontSize: 15,
+            fontSize: 12,
             color: Colors.black87,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Instrument Sans',
           ),
         ),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: 12,
               color: Colors.black87,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Instrument Sans',
             ),
           ),
         ),
@@ -199,31 +228,37 @@ class NotificationDetail extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: Colors.black87),
+        Icon(icon, size: 20, color: const Color(0xFF000000)),
         const SizedBox(width: 12),
         SizedBox(
           width: 60,
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: 12,
               color: Colors.black87,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Instrument Sans',
             ),
           ),
         ),
         const Text(
           ': ',
           style: TextStyle(
-            fontSize: 15,
+            fontSize: 12,
             color: Colors.black87,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Instrument Sans',
           ),
         ),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: 12,
               color: Colors.black87,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Instrument Sans',
             ),
           ),
         ),
