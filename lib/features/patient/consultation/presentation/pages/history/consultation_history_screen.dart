@@ -172,7 +172,7 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                       ),
                       child: const Icon(
                         Icons.arrow_back_ios,
-                        color: Color(0xFF4DAFFF),
+                        color: Color(0xFF2158A1),
                         size: 20,
                       ),
                     ),
@@ -185,7 +185,7 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                       fontFamily: 'Poppins',
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF4DAFFF),
+                      color: Color(0xFF2158A1),
                     ),
                   ),
                 ],
