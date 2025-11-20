@@ -1,27 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/services/auth_service.dart';
+// Import Screen yang digunakan
 import '../../../consultation/presentation/pages/history/consultation_history_screen.dart';
 import 'identity_screen.dart';
+// Asumsikan '/login' dan service AuthService sudah didefinisikan
+
+// Class untuk menggambar pola dot di header
+class DotPatternPainter extends CustomPainter {
+  final Color dotColor;
+
+  DotPatternPainter({required this.dotColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = dotColor
+          .withOpacity(0.1) // Sedikit transparan
+      ..style = PaintingStyle.fill;
+
+    const double dotRadius = 2.5;
+    const double spacing = 20;
+
+    // Menggunakan operator <= (kurang dari atau sama dengan)
+    for (double x = 0; x <= size.width; x += spacing) {
+      for (double y = 0; y <= size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), dotRadius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  // Letakkan fungsi ini di dalam class ProfileScreen
-  // (Misalnya, letakkan setelah method _buildBottomNavBar)
-
+  // --- LOGIC: DIALOG LOGOUT ---
   Future<void> _showLogoutDialog(BuildContext context) async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: false, // User harus menekan tombol!
+      barrierDismissible: false,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
-          // Membuat sudut pop up melengkung
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.0),
           ),
-
-          // Teks utama di tengah
           content: const Text(
             'Apakah anda Yakin ingin Logout\ndari Aplikasi ini?',
             textAlign: TextAlign.center,
@@ -31,24 +56,21 @@ class ProfileScreen extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-
-          // Mengatur perataan tombol
           actionsAlignment: MainAxisAlignment.center,
           actionsPadding: const EdgeInsets.only(
             left: 15,
             right: 15,
             bottom: 20,
           ),
-
-          // Daftar tombol aksi
           actions: <Widget>[
             // Tombol "Tidak, kembali"
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFFB9B9B9),
-                foregroundColor: const Color.fromARGB(255, 255, 255, 255),
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF2158A1),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.0),
+                  side: const BorderSide(color: Colors.black12, width: 1.0),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -58,13 +80,13 @@ class ProfileScreen extends StatelessWidget {
               child: const Text(
                 'Tidak, kembali',
                 style: TextStyle(
+                  color: Colors.black,
                   fontFamily: "Instrument Sans",
                   fontWeight: FontWeight.w400,
                   fontSize: 15,
                 ),
               ),
               onPressed: () {
-                // Tutup dialog
                 Navigator.of(dialogContext).pop();
               },
             ),
@@ -73,8 +95,8 @@ class ProfileScreen extends StatelessWidget {
             // Tombol "Iya, lanjutkan"
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue[800],
-                foregroundColor: const Color.fromARGB(255, 255, 255, 255),
+                backgroundColor: const Color(0xFF2158A1), // Warna biru
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.0),
                 ),
@@ -92,7 +114,6 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               onPressed: () async {
-                // Tutup dialog
                 Navigator.of(dialogContext).pop();
                 // Logout dari AuthService
                 await AuthService().logout();
@@ -110,353 +131,407 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      // Warna latar belakang abu-abu seperti di gambar
-      backgroundColor: Colors.grey[100],
-      // Kita tidak perlu AppBar di halaman ini
-      appBar: null,
-      body: ListView(
-        children: [
-          // BAGIAN 1: HEADER PROFIL (BIRU)
-          _buildProfileHeader(),
-
-          // BAGIAN 2: KARTU MEMBERSHIP
-          _buildMembershipCard(),
-
-          // BAGIAN 3: MENU UTAMA
-          _buildMainMenu(context),
-
-          // Akses ke semua halaman untuk memastikan tidak ada halaman yatim
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Container(
-              margin: const EdgeInsets.only(top: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15.0),
-                border: Border.all(color: Color(0xFF4DAFFF)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withValues(alpha: 0.1),
-                    spreadRadius: 2,
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.apps, color: Colors.black),
-                title: const Text(
-                  'Semua Halaman',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  Navigator.pushNamed(context, '/all-screens');
-                },
-              ),
-            ),
-          ),
-
-          // BAGIAN 4: MENU AKSI (RESET & LOGOUT)
-          _buildActionMenu(context),
-        ],
-      ),
-    );
-  }
-
-  // Widget untuk Header Profil (Bagian Biru)
-  Widget _buildProfileHeader() {
-    return Container(
-      padding: const EdgeInsets.all(20.0),
-      decoration: const BoxDecoration(
-        image: DecorationImage(
-          image: AssetImage('assets/images/Gradient_Dot.png'),
-          fit: BoxFit.cover,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(40.0),
-          bottomRight: Radius.circular(40.0),
-        ),
-      ),
-      child: const Column(
-        children: [
-          SizedBox(height: 20),
-          CircleAvatar(
-            radius: 50,
-            backgroundImage: NetworkImage(
-              'https://picsum.photos/seed/a042581f/200',
-            ), // Ganti dengan URL gambar profil
-          ),
-          SizedBox(height: 15),
-          Text(
-            'Tendou Souji',
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 0),
-          Text(
-            'kabutonouji@gmail.com',
-            style: TextStyle(
-              fontFamily: "Instrument Sans",
-              fontWeight: FontWeight.w400,
-              color: Colors.white,
-              fontSize: 14,
-            ),
-          ),
-          SizedBox(height: 20),
-        ],
-      ),
-    );
-  }
-
-  // Widget untuk Kartu Membership
-  Widget _buildMembershipCard() {
+  // --- WIDGET BUILDER: KARTU PROFIL DI DALAM BOX PUTIH ---
+  Widget _buildProfileCard(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-      // Menggeser kartu ini sedikit ke atas agar menumpuk dengan header biru
-      child: Transform.translate(
-        offset: const Offset(0, -30),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(15.0),
-            border: Border.all(color: Colors.grey[300]!),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withValues(alpha: 0.2),
-                spreadRadius: 2,
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Image.asset(
-                'assets/images/logo.png',
-                width: 100, // Atur ukuran sesuai yang kamu inginkan
-                height: 30,
-              ),
-              SizedBox(width: 15),
-              Expanded(
-                child: const Text(
-                  'Silver Membership',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Widget untuk Menu Utama (Identitas, Riwayat, dll)
-  // KODE BARU (PERBAIKAN)
-  Widget _buildMainMenu(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: Transform.translate(
-        offset: const Offset(0, -20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(15.0),
-            border: Border.all(color: Color(0xFF4DAFFF)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withValues(alpha: 0.1),
-                spreadRadius: 2,
-                blurRadius: 8,
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              ListTile(
-                // Tulis ListTile secara manual
-                leading: Icon(
-                  Icons.account_circle_outlined,
-                  color: Colors.black,
-                ),
-                title: const Text(
-                  'Identitas Lengkap Pengguna',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                    fontSize: 16,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  // INI KODE UNTUK PINDAH HALAMAN
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const UserIdentityScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.history, color: Colors.black),
-                title: const Text(
-                  'Riwayat Konsultasi',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                    fontSize: 16,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ConsultationHistoryScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.history_toggle_off_outlined,
-                  color: Colors.black,
-                ),
-                title: const Text(
-                  'Rekaman Ulasan',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  Navigator.pushNamed(context, '/rekaman-ulasan');
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.local_offer_outlined, color: Colors.black),
-                title: const Text(
-                  'Voucher Pengguna',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  Navigator.pushNamed(context, '/vouchers');
-                },
-              ),
-              ListTile(
-                leading: Image.asset(
-                  'assets/images/Tooth.png',
-                  width: 21,
-                  height: 21,
-                ),
-                title: const Text(
-                  'Denta Poin Pengguna',
-                  style: TextStyle(
-                    fontFamily: "Instrument Sans",
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                onTap: () {
-                  Navigator.pushNamed(context, '/denta-points');
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Widget untuk Menu Aksi (Reset & Logout)
-  Widget _buildActionMenu(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          25,
+        ), // Padding disesuaikan
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(15.0),
-          border: Border.all(color: Color(0xFF4DAFFF)),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.1),
-              spreadRadius: 2,
-              blurRadius: 8,
+              color: Colors.black12.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Column(
           children: [
-            ListTile(
-              leading: Icon(Icons.lock_outline, color: Colors.black),
-              title: const Text(
-                'Reset Password',
-                style: TextStyle(
-                  fontFamily: "Instrument Sans",
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black,
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.black),
-              onTap: () {
-                Navigator.pushNamed(context, '/reset-password');
-              },
-            ),
-            // Tombol Logout dibuat khusus karena warnanya berbeda
-            Padding(
-              padding: const EdgeInsets.all(10.0),
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+            // Row Info Profil
+            Row(
+              children: [
+                // Gambar profil
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(50.0),
+                  child: Image.network(
+                    'https://picsum.photos/seed/a042581f/200', // Ganti dengan path gambar Anda
+                    width: 70,
+                    height: 70,
+                    fit: BoxFit.cover,
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-                onPressed: () {
-                  _showLogoutDialog(context);
-                },
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.logout, color: Colors.white),
-                    SizedBox(width: 10),
+                const SizedBox(width: 15),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
                     Text(
-                      'Logout',
+                      'Tendou Souji',
                       style: TextStyle(
-                        fontFamily: "Instrument Sans",
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white,
-                        fontSize: 16,
+                        fontFamily: 'Poppins',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
                       ),
                     ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Gold Membership',
+                      style: TextStyle(
+                        fontFamily: 'Instrument Sans',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFD4AF37), // Warna emas
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 15), // Jarak antara info profil dan tombol
+            // Row Tombol Aksi
+            Row(
+              children: [
+                // Tombol Lihat Profile
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        // Memastikan tombol tetap bisa diklik dan bernavigasi
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const UserIdentityScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.person_outline,
+                        color: Colors.black,
+                      ),
+                      label: const Text(
+                        "Lihat Profile",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontFamily: "Instrument Sans",
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        foregroundColor: Colors.black,
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(
+                          color: Colors.black12,
+                          width: 1.0,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        padding: EdgeInsets.zero,
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 15),
+
+                // BADGE EMAS (Container kosong di gambar)
+                Expanded(
+                  child: Container(
+                    height:
+                        50, // Sesuaikan tinggi agar sejajar dengan tombol di sebelahnya
+                    decoration: BoxDecoration(
+                      color: const Color(
+                        0xFFFFE28A,
+                      ), // Warna kuning cerah di gambar
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: const Color(0xFFC09B42),
+                        width: 1,
+                      ), // Border emas
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/images/gold.png', // Ganti dengan path gambar badge gigi emas Anda
+                        height: 30, // Sesuaikan ukuran gambar badge
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- WIDGET BUILDER: MENU UTAMA (Aktivitas & Reward) ---
+  Widget _buildMainMenu(BuildContext context) {
+    // Styling teks untuk semua ListTile
+    const titleStyle = TextStyle(
+      fontFamily: "Instrument Sans",
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+      color: Colors.black,
+    );
+
+    // Padding konsisten untuk ListTile
+    const listTilePadding = EdgeInsets.symmetric(horizontal: 16.0);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ===== SECTION 1 — AKTIVITAS & RIWAYAT =====
+          const Text(
+            "Aktivitas & Riwayat",
+            style: TextStyle(
+              fontFamily: "Poppins",
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.calendar_today_outlined,
+                    color: Colors.black,
+                  ),
+                  title: const Text("Riwayat Booking", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.pushNamed(context, '/riwayat-booking'),
+                  contentPadding: listTilePadding,
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: Colors.black12,
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.access_time,
+                    color: Colors.black,
+                  ), // Ikon jam untuk Riwayat Konsultasi
+                  title: const Text("Riwayat Konsultasi", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ConsultationHistoryScreen(),
+                      ),
+                    );
+                  },
+                  contentPadding: listTilePadding,
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: Colors.black12,
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.history_toggle_off,
+                    color: Colors.black,
+                  ), // Ikon untuk Rekaman Ulasan
+                  title: const Text("Rekaman Ulasan", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.pushNamed(context, '/rekaman-ulasan'),
+                  contentPadding: listTilePadding,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 25),
+
+          // ===== SECTION 2 — KEUNTUNGAN & REWARD =====
+          const Text(
+            "Keuntungan & Reward",
+            style: TextStyle(
+              fontFamily: "Poppins",
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.laptop_chromebook,
+                    color: Colors.black,
+                  ), // Ikon untuk Voucher
+                  title: const Text("Voucher Pengguna", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.pushNamed(context, '/vouchers'),
+                  contentPadding: listTilePadding,
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: Colors.black12,
+                ),
+                ListTile(
+                  leading: Image.asset(
+                    'assets/images/Tooth.png', // Ganti dengan path asset gambar gigi Anda
+                    width: 24, // Sesuaikan ukuran
+                    color: Colors.black, // Beri warna hitam
+                  ),
+                  title: const Text("Denta Poin Pengguna", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.pushNamed(context, '/denta-points'),
+                  contentPadding: listTilePadding,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 25),
+
+          // ===== SECTION 3 — KEAMANAN & AKUN (Hanya Judul) =====
+          const Text(
+            "Keamanan & Akun",
+            style: TextStyle(
+              fontFamily: "Poppins",
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+
+  // --- WIDGET BUILDER: MENU AKSI (Ubah Password & Logout) ---
+  Widget _buildActionMenu(BuildContext context) {
+    // Styling teks untuk Ubah Password
+    const ubahPassStyle = TextStyle(
+      fontFamily: "Instrument Sans",
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+      color: Colors.black,
+    );
+    // Styling teks untuk Logout
+    const logoutStyle = TextStyle(
+      fontFamily: "Instrument Sans",
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+      color: Colors.white,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Bagian Ubah Password
+            ListTile(
+              leading: const Icon(
+                Icons.lock_outline,
+                color: Colors.black,
+              ), // Ikon gembok
+              title: const Text("Ubah Password", style: ubahPassStyle),
+              trailing: const Icon(Icons.chevron_right, color: Colors.black),
+              onTap: () => Navigator.pushNamed(context, '/reset-password'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16.0),
+            ),
+
+            // Bagian Logout (Warna Merah)
+            InkWell(
+              onTap: () => _showLogoutDialog(context),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(15),
+                bottomRight: Radius.circular(15),
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF44336), // Warna merah solid
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(15),
+                    bottomRight: Radius.circular(15),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical:
+                      13.0, // Disesuaikan agar ikon dan teks berada di tengah
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.logout_rounded, color: Colors.white),
+                    const SizedBox(width: 32), // Jarak antara ikon dan teks
+                    const Text("Logout", style: logoutStyle),
                   ],
                 ),
               ),
@@ -467,5 +542,61 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // Bottom navigation dihapus; navigasi global disediakan oleh MainPage
+  // --- WIDGET UTAMA: BUILD METHOD ---
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: null,
+      body: ListView(
+        children: [
+          // BAGIAN 1: HEADER PROFIL (BIRU)
+          Stack(
+            clipBehavior:
+                Clip.none, // Memastikan Card bisa keluar dari batas Stack
+            children: [
+              // 🔹 Header with gradient and dot pattern (Kode dari Anda)
+              Container(
+                height: 240,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(50),
+                    bottomRight: Radius.circular(50),
+                  ),
+                ),
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: DotPatternPainter(dotColor: Colors.white),
+                ),
+              ),
+
+              // 🔸 KARTU PROFIL (POSISI RELATIF DI DALAM STACK)
+              Positioned(
+                top: 100, // Geser ke bawah agar terlihat di bagian biru
+                left: 0,
+                right: 0,
+                child: _buildProfileCard(context),
+              ),
+            ],
+          ),
+
+          const SizedBox(
+            height: 68,
+          ), // Jarak antara kartu putih dengan menu pertama
+          // BAGIAN 2: MENU UTAMA (Aktivitas & Reward)
+          _buildMainMenu(context),
+
+          // BAGIAN 3: MENU AKSI (Ubah Password & Logout)
+          _buildActionMenu(context),
+
+          const SizedBox(height: 25), // Padding di akhir
+        ],
+      ),
+    );
+  }
 }
