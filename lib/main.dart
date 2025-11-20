@@ -1,10 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:dentalink/features/doctor/splash_screen.dart';
-import 'package:dentalink/features/doctor/home_screen.dart';
-import 'package:dentalink/features/patient/app/patient_routes.dart';
+
+// Import screens
+import 'screens/splash_screen.dart';
+import 'screens/welcome_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+
+// Patient feature screens (needed for named routes used in home_screen)
+import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
+import 'package:dentalink/features/patient/booking_klinik.dart';
+import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
+import 'package:dentalink/features/patient/articles/presentation/pages/artikel_screen.dart';
+import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
+
+// Import home pasien (class = PatientHomeScreen)
+import 'package:dentalink/features/patient/home/presentation/pages/home_screen.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -13,14 +26,29 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DentaLink',
       debugShowCheckedModeBanner: false,
+      title: 'DentaLink',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        fontFamily: 'InstrumentSans',
+        scaffoldBackgroundColor: Colors.white,
+      ),
+      initialRoute: '/',
       routes: {
-        ...PatientRoutes.routes,
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/splash': (context) => const Splash_Screen(),
+        // core routes
+        '/': (context) => const SplashScreen(),
+        '/welcome': (context) => const WelcomeScreen(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+
+        // patient/home routes used by the UI
+        '/patient_home': (context) => const PatientHomeScreen(),
+        '/diagnosis': (context) => const DiagnosisScreen(),
+        '/booking-klinik': (context) => const KlinikListScreen(),
+        '/consultation': (context) => const ConsultationScreen(),
+        '/artikel': (context) => const ArtikelDentaLinkScreen(),
+        '/denta-points': (context) => const DentaPointPage(),
       },
-      home: const Splash_Screen(),
     );
   }
 }
