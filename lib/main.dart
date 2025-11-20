@@ -14,7 +14,7 @@ import 'package:dentalink/features/patient/articles/presentation/pages/artikel_s
 import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
 
 // Import home pasien (class = PatientHomeScreen)
-import 'package:dentalink/features/patient/home/presentation/pages/home_screen.dart';
+import 'package:dentalink/features/patient/layouts/navbar.dart';
 
 void main() {
   runApp(const MyApp());
@@ -42,7 +42,7 @@ class MyApp extends StatelessWidget {
         '/register': (context) => const RegisterScreen(),
 
         // patient/home routes used by the UI
-        '/patient_home': (context) => const PatientHomeScreen(),
+        '/patient_home': (context) => const MainPage(),
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/booking-klinik': (context) => const KlinikListScreen(),
         '/consultation': (context) => const ConsultationScreen(),

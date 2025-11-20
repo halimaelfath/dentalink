@@ -718,85 +718,75 @@ class _MenuButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const double buttonWidth = 171.0;
     const double spacing = 12.0;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center, // Ratakan ke tengah
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
-          width: 361, // Samakan lebar dengan kotak promosi
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SizedBox(
-                width: buttonWidth,
-                child: _StyledMenuButton(
-                  icon: const Icon(
-                    Icons.calendar_month_outlined,
-                    color: Colors.white,
-                    size: 26.0,
-                  ),
-                  text: "Booking Klinik",
-                  onTap: () {
-                    Navigator.pushNamed(context, '/booking-klinik');
-                  },
+        // Gunakan lebar penuh dari parent; tombol akan responsive menggunakan Expanded
+        Row(
+          children: [
+            Expanded(
+              child: _StyledMenuButton(
+                icon: const Icon(
+                  Icons.calendar_month_outlined,
+                  color: Colors.white,
+                  size: 26.0,
                 ),
+                text: "Booking Klinik",
+                onTap: () {
+                  Navigator.pushNamed(context, '/booking-klinik');
+                },
               ),
-              SizedBox(
-                width: buttonWidth,
-                child: _StyledMenuButton(
-                  icon: Image.asset(
-                    'assets/navbar/tooth_outline.png',
-                    color: Colors.white,
-                    width: 23.0,
-                    height: 23.0,
-                  ),
-                  text: "Konsultasi",
-                  onTap: () {
-                    Navigator.pushNamed(context, '/consultation');
-                  },
+            ),
+            SizedBox(width: spacing),
+            Expanded(
+              child: _StyledMenuButton(
+                icon: Image.asset(
+                  'assets/navbar/tooth_outline.png',
+                  color: Colors.white,
+                  width: 23.0,
+                  height: 23.0,
                 ),
+                text: "Konsultasi",
+                onTap: () {
+                  Navigator.pushNamed(context, '/consultation');
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          width: 361, // Samakan lebar dengan kotak promosi
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SizedBox(
-                width: buttonWidth,
-                child: _StyledMenuButton(
-                  icon: const Icon(
-                    Icons.auto_awesome_outlined, // Ikon "Sparkle" untuk AI
-                    color: Colors.white,
-                    size: 26.0,
-                  ),
-                  text: "Denta AI",
-                  onTap: () {
-                    Navigator.pushNamed(context, '/diagnosis');
-                  },
+        Row(
+          children: [
+            Expanded(
+              child: _StyledMenuButton(
+                icon: const Icon(
+                  Icons.auto_awesome_outlined, // Ikon "Sparkle" untuk AI
+                  color: Colors.white,
+                  size: 26.0,
                 ),
+                text: "Denta AI",
+                onTap: () {
+                  Navigator.pushNamed(context, '/diagnosis');
+                },
               ),
-              SizedBox(
-                width: buttonWidth,
-                child: _StyledMenuButton(
-                  icon: const Icon(
-                    Icons.school_outlined,
-                    color: Colors.white,
-                    size: 26.0,
-                  ),
-                  text: "Edukasi",
-                  onTap: () {
-                    Navigator.pushNamed(context, '/artikel');
-                  },
+            ),
+            SizedBox(width: spacing),
+            Expanded(
+              child: _StyledMenuButton(
+                icon: const Icon(
+                  Icons.school_outlined,
+                  color: Colors.white,
+                  size: 26.0,
                 ),
+                text: "Edukasi",
+                onTap: () {
+                  Navigator.pushNamed(context, '/artikel');
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );
@@ -836,32 +826,31 @@ class _StyledMenuButton extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12.0),
-        child: Row(
-          children: [
-            Container(
-              width: 60.0, // Lebar diperpanjang dari 51.0 menjadi 75.0
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12.0),
+            child: Row(
+              children: [
+                Container(
+                  width: buttonHeight, // make icon area square and proportional
+                  height: buttonHeight,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(11),
+                      bottomLeft: Radius.circular(11),
+                    ),
+                  ),
+                  child: Center(child: icon),
                 ),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(11), // <-- Tambahkan ini
-                  bottomLeft: Radius.circular(11), // <-- Tambahkan ini
-                  topRight: Radius.circular(35),
-                  bottomRight: Radius.circular(35),
-                ),
-              ),
-              child: Center(child: icon),
-            ),
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTap,
+                Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft, // teks ke kiri
                     child: Padding(
@@ -871,7 +860,7 @@ class _StyledMenuButton extends StatelessWidget {
                         textAlign: TextAlign.left,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: Colors.blue, // teks menggunakan warna biru
                           fontWeight: FontWeight.bold,
                           fontSize: 12.0,
@@ -881,9 +870,9 @@ class _StyledMenuButton extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
