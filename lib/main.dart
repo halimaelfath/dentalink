@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'features/patient/education/presentation/pages/edukasi_general.dart';
 
 void main() {
-  runApp(DentalinkApp());
+  runApp(MyApp());
 }
 
-class DentalinkApp extends StatelessWidget {
+class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(

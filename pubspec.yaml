@@ -125,3 +125,6 @@ flutter_launcher_icons:
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/images/logo.png"
   remove_alpha_ios: true
+
+dependency_overrides:
+  fwfh_webview: ^0.15.6
