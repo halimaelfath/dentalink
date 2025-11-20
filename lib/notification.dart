@@ -38,7 +38,7 @@ class NotificationScreen extends StatelessWidget {
           SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(context),
                 const SizedBox(height: 55),
                 _buildNotificationList(),
               ],
@@ -46,79 +46,110 @@ class NotificationScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Container(
-        margin: const EdgeInsets.only(top: 40), 
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        margin: const EdgeInsets.only(top: 10), 
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-  
-            children: [
-              const Text(
-                'Notifikasi',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
+          // Tombol Kembali
+          GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+            },
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.arrow_back_ios,
                   color: Colors.white,
+                  size: 20,
                 ),
-              ),
-              const SizedBox(height: 8),
-              RichText(
-                text: const TextSpan(
+                const SizedBox(width: 4),
+                const Text(
+                  'Kembali',
                   style: TextStyle(
-                    fontFamily: 'InstrumentSans',
-                    fontSize: 14,
+                    fontFamily: 'Poppins',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
-                    fontWeight: FontWeight.w400,
                   ),
-                  children: [
-                    TextSpan(text: 'Anda memiliki '),
-                    TextSpan(
-                      text: '2 ',
-                      style: TextStyle(
-                        color: Color(0xFF2158A1),
-                        fontWeight: FontWeight.bold,
-                      ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Header Notifikasi
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+      
+                children: [
+                  const Text(
+                    'Notifikasi',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
-                    TextSpan(
-                      text: 'notifikasi ',
+                  ),
+                  const SizedBox(height: 8),
+                  RichText(
+                    text: const TextSpan(
                       style: TextStyle(
-                        color: Color(0xFF2158A1),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    TextSpan(
-                      text: 'hari ini',
-                      style: TextStyle(
-                        color: Colors.white, // balik ke putih biasa
+                        fontFamily: 'InstrumentSans',
+                        fontSize: 14,
+                        color: Colors.white,
                         fontWeight: FontWeight.w400,
                       ),
+                      children: [
+                        TextSpan(text: 'Anda memiliki '),
+                        TextSpan(
+                          text: '2 ',
+                          style: TextStyle(
+                            color: Color(0xFF2158A1),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'notifikasi ',
+                          style: TextStyle(
+                            color: Color(0xFF2158A1),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'hari ini',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEFF6FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.filter_list,
+                  color: Color(0xFF1258E3),
+                  size: 24,
                 ),
               ),
             ],
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.filter_list,
-              color: Color(0xFF1258E3),
-              size: 24,
-            ),
           ),
         ],
       ),
@@ -227,58 +258,6 @@ class NotificationScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomNavigationBar() {
-    return Container(
-      height: 80,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-          color: Colors.black.withOpacity(0.2), // warna shadow
-          blurRadius: 6, // lembutnya shadow
-          spreadRadius: 1, // lebar sebaran
-          offset: const Offset(0, -2), // arah ke atas
-        ),
-      ],
-    ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildNavItem('assets/group_194.png', 0),
-          _buildNavItem('assets/group_193.png', 1),
-          _buildNavItem('assets/group_192.png', 2),
-          _buildNavItem('assets/group_191.png', 3), // Aktif
-          _buildNavItem('assets/group_190.png', 4),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(String imagePath, int index) {
-    final isActive = index == 3;
-    return GestureDetector(
-      onTap: () {
-        debugPrint('Navigate to index: $index');
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 8),
-        child: Image.asset(
-          imagePath,
-          height: 60,
-          width: 60,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            return Icon(
-              Icons.error_outline,
-              color: isActive ? _primaryBlue : Colors.grey,
-              size: 60,
-            );
-          },
-        ),
       ),
     );
   }
