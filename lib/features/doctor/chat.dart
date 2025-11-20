@@ -1,26 +1,39 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'resep.dart'; // Impor file resep Anda
+// IMPORT FILE KONFIRMASI YANG BARU DIBUAT
+import 'confirmation_end.dart'; 
 
-// --- DATA MODEL ---
 class ChatMessage {
-  final String text;
-  final String sender; // 'me' atau 'other'
-  final String time;
-  final bool isSeen; // Status apakah pesan telah dilihat
+  final String? text;
+  final Uint8List? imageBytes;
+  final bool isMe;
+  final DateTime timestamp;
+  final bool isImage;
 
   ChatMessage({
-    required this.text,
-    required this.sender,
-    required this.time,
-    this.isSeen = false,
+    this.text,
+    this.imageBytes,
+    required this.isMe,
+    required this.timestamp,
+    this.isImage = false,
   });
 }
 
-// --- WIDGET UTAMA HALAMAN CHAT ---
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  final String partnerName;
+  final String partnerRole;
+  final String partnerAvatar;
+  final bool isOnline;
+
+  const ChatScreen({
+    super.key,
+    required this.partnerName,
+    required this.partnerRole,
+    required this.partnerAvatar,
+    required this.isOnline,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -29,26 +42,21 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ImagePicker _picker = ImagePicker();
+  final List<ChatMessage> _messages = [];
 
-  // Daftar pesan (List) - Pastikan mutable (tidak final)
-  List<ChatMessage> _messages = [
-    ChatMessage(text: "Selamat Pagi Dok", sender: "other", time: "11.45"),
-    ChatMessage(text: "Gigi saya nyeri dok", sender: "other", time: "11.45"),
-    ChatMessage(
-      text: "Selamat Pagi juga Bro, Apakah ada yang berlubang giginya??",
-      sender: "me",
-      time: "11.46",
-      isSeen: true,
-    ),
-  ];
+  // STATUS SESI (Default Aktif)
+  bool _isSessionEnded = false; 
 
   @override
   void initState() {
     super.initState();
-    // Menandai semua pesan 'me' sebagai dilihat ketika layar dibuka
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _markAllMessagesAsSeen();
-    });
+    // Dummy chat awal
+    _messages.add(ChatMessage(
+      text: "Selamat Pagi Dok",
+      isMe: false,
+      timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
+    ));
   }
 
   @override
@@ -58,29 +66,8 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  // --- FUNGSI LOGIKA ---
-
-  void _handleSendPressed() {
-    // Pastikan controller terhubung dan teks tidak kosong
-    if (_textController.text.isEmpty) return;
-
-    final newMessage = ChatMessage(
-      text: _textController.text,
-      sender: 'me',
-      time:
-          "${DateTime.now().hour}.${DateTime.now().minute.toString().padLeft(2, '0')}",
-      isSeen: false,
-    );
-
-    // Update state untuk menambahkan pesan baru
-    setState(() {
-      _messages.add(newMessage);
-    });
-
-    _textController.clear(); // Kosongkan input field
-
-    // Auto-scroll ke paling bawah setelah UI diperbarui
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
@@ -91,354 +78,338 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _markAllMessagesAsSeen() {
-    bool shouldUpdate = false;
-    // Gunakan List.generate untuk membuat list baru (best practice for immutability)
-    final updatedMessages = List<ChatMessage>.generate(_messages.length, (i) {
-      if (_messages[i].sender == 'me' && !_messages[i].isSeen) {
-        shouldUpdate = true;
-        return ChatMessage(
-          // Buat objek baru dengan isSeen = true
-          text: _messages[i].text,
-          sender: _messages[i].sender,
-          time: _messages[i].time,
-          isSeen: true,
-        );
-      }
-      return _messages[i]; // Kembalikan objek lama jika tidak berubah
+  void _handleSendText() {
+    if (_textController.text.trim().isEmpty) return;
+    setState(() {
+      _messages.add(ChatMessage(
+        text: _textController.text.trim(),
+        isMe: true,
+        timestamp: DateTime.now(),
+        isImage: false,
+      ));
+      _textController.clear();
     });
+    _scrollToBottom();
+  }
 
-    if (shouldUpdate && mounted) {
-      setState(() {
-        _messages = updatedMessages; // Ganti list lama dengan list baru
-      });
+  Future<void> _handleImageSelection() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+      );
+      if (pickedFile != null) {
+        final Uint8List bytes = await pickedFile.readAsBytes();
+        setState(() {
+          _messages.add(ChatMessage(
+            imageBytes: bytes,
+            isMe: true,
+            timestamp: DateTime.now(),
+            isImage: true,
+          ));
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      print("Error picking image: $e");
     }
   }
 
-  // --- FUNGSI BUILD ---
+  // --- FUNGSI AKHIRI SESI ---
+  void _endSession() {
+    setState(() {
+      _isSessionEnded = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF6F6F6),
-        appBar: _buildAppBar(context),
-        body: Column(
-          children: [
-            // 1. Area List Chat
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(10.0),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final message = _messages[index];
-                  return ChatBubble(
-                    key: ValueKey(
-                      _messages[index],
-                    ), // Tambahkan key untuk performa
-                    text: message.text,
-                    time: message.time,
-                    isMe: message.sender == 'me',
-                    isSeen: message.isSeen,
-                  );
-                },
-              ),
-            ),
-            // 2. Area Input Teks
-            _buildTextComposer(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- WIDGET HELPER ---
-
-  AppBar _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 1.0,
-      scrolledUnderElevation: 1.0,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarIconBrightness: Brightness.dark,
-      ),
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Color(0xFF555555), size: 24),
-        onPressed: () {
-          _markAllMessagesAsSeen();
-          Navigator.pop(context);
-        },
-      ),
-      titleSpacing: 0,
-      title: Row(
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F5F5),
+      appBar: _buildCustomAppBar(),
+      body: Column(
         children: [
-          const CircleAvatar(
-            radius: 20,
-            backgroundColor: Color(0xFFE0E0E0),
-            child: Icon(Icons.person, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Jonathan Joel",
-                style: GoogleFonts.poppins(
-                  textStyle: const TextStyle(
-                    // Perbaikan GoogleFonts
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2158A1),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4DAFFF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  "Online",
-                  style: GoogleFonts.poppins(
-                    textStyle: const TextStyle(
-                      // Perbaikan GoogleFonts
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1.0),
-        child: Container(height: 1.0, color: Colors.grey[300]),
-      ),
-    );
-  }
-
-  Widget _buildTextComposer() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
-      color: Colors.white,
-      child: Row(
-        children: [
-          // 'Pill' with black border
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(30.0),
-                border: Border.all(color: Colors.black, width: 1.0),
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final message = _messages[index];
+                return _ChatBubble(message: message);
+              },
+            ),
+          ),
+
+          // --- BANNER NOTIFIKASI SESI BERAKHIR (MUNCUL JIKA SESI END) ---
+          // --- BANNER NOTIFIKASI SESI BERAKHIR ---
+          if (_isSessionEnded)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFF3B30), // Warna Merah Background
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // --- PERBAIKAN TOMBOL KIRIM ---
-                  Expanded(
-                    // 1. PASTIKAN TIDAK ADA 'const' DI SINI
-                    child: TextField(
-                      controller:
-                          _textController, // 2. PASTIKAN CONTROLLER TERHUBUNG
-                      decoration: const InputDecoration(
-                        hintText: "Tulis pesan",
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
+                  // --- ICON STACK (PUTIH, TANPA ROTASI) ---
+                  SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 1. Icon Send (Belakang)
+                        const Icon(
+                          Icons.send,
+                          size: 24,
+                          color: Colors.white, // Putih
                         ),
-                      ),
-                      // Opsional: Kirim pesan saat menekan Enter/Done di keyboard
-                      onSubmitted: (_) => _handleSendPressed(),
+                        // 2. Icon Silang (Depan)
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFF3B30), // Samakan dengan background banner
+                              shape: BoxShape.circle,
+                              // Border merah tebal agar terlihat "memotong" icon send
+                              border: Border.all(
+                                color: const Color(0xFFFF3B30), 
+                                width: 2.0, 
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.cancel,
+                              size: 12,
+                              color: Colors.white, // Putih
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  // Tombol Paperclip (ikon standar)
-                  IconButton(
-                    icon: Icon(Icons.medical_services, color: Colors.grey[600]),
-                    onPressed: () {
-                      _showAksiDokterPopup(context);
-                    },
+                  // ----------------------------------------
+
+                  const SizedBox(width: 8),
+                  
+                  Text(
+                    "Anda Telah Mengakhiri Sesi Konsultasi Ini",
+                    style: GoogleFonts.instrumentSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                 ],
               ),
             ),
+
+          // Area Input (Disabled jika sesi berakhir, opsional)
+          _buildInputArea(),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildCustomAppBar() {
+    return AppBar(
+      backgroundColor: Colors.white,
+      elevation: 1,
+      toolbarHeight: 70,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black),
+        onPressed: () => Navigator.pop(context),
+      ),
+      titleSpacing: 0,
+      title: Row(
+        children: [
+          Stack(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: Colors.grey,
+                backgroundImage: AssetImage(widget.partnerAvatar),
+                onBackgroundImageError: (_, __) {},
+                child: widget.partnerAvatar.isEmpty ? const Icon(Icons.person, color: Colors.white) : null,
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: widget.isOnline ? Colors.green : Colors.grey,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8.0),
-          // Tombol Kirim
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              color: Color(0xFF2158A1),
-              shape: BoxShape.circle,
+          const SizedBox(width: 12),
+          Expanded( // Gunakan Expanded agar teks tidak menabrak tombol
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.partnerName,
+                  style: const TextStyle(
+                    color: Color(0xFF1A237E),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.partnerRole,
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            child: IconButton(
-              icon: const Icon(Icons.send, color: Colors.white, size: 18),
-              onPressed: _handleSendPressed, // <-- Ini memanggil fungsi kirim
+          ),
+        ],
+      ),
+      actions: [
+        // --- TOMBOL AKHIRI SESI ---
+        Padding(
+          padding: const EdgeInsets.only(right: 16.0),
+          child: Center(
+            child: SizedBox(
+              height: 32,
+              child: ElevatedButton(
+                onPressed: _isSessionEnded 
+                    ? null // Disabled jika sudah berakhir
+                    : () {
+                        // Panggil Popup Konfirmasi dari file confirmation_end.dart
+                        showEndSessionConfirmation(context, _endSession);
+                      },
+                style: ElevatedButton.styleFrom(
+                  // Warna Merah jika aktif, Abu-abu jika nonaktif
+                  backgroundColor: _isSessionEnded ? Colors.grey : const Color(0xFFFF3B30),
+                  disabledBackgroundColor: Colors.grey.shade400,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Akhiri',
+                  style: GoogleFonts.instrumentSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInputArea() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      color: Colors.white,
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.black, width: 1.2),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _textController,
+                      // Disable input jika sesi berakhir
+                      enabled: !_isSessionEnded, 
+                      decoration: InputDecoration(
+                        hintText: _isSessionEnded ? "Sesi berakhir" : "Tulis pesan",
+                        hintStyle: TextStyle(color: Colors.grey, fontFamily: 'InstrumentSans'),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      ),
+                      onSubmitted: (_) => _handleSendText(),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.image_outlined, color: Colors.grey, size: 26),
+                    onPressed: _isSessionEnded ? null : _handleImageSelection,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          GestureDetector(
+            onTap: _isSessionEnded ? null : _handleSendText,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: _isSessionEnded ? Colors.grey : const Color(0xFF2196F3),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.send, color: Colors.white, size: 24),
             ),
           ),
         ],
       ),
     );
   }
-
-  // --- POPUP AlertDialog SESUAI GAMBAR TERAKHIR ---
-  void _showAksiDokterPopup(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          backgroundColor: Colors.white,
-          contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 15),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context); // Tutup popup
-                  Navigator.push(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation1, animation2) =>
-                          const PrescriptionScreen(),
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
-                },
-                icon: Icon(Icons.medical_services, color: Colors.white),
-                label: Text(
-                  "Buat Resep",
-                  style: GoogleFonts.poppins(
-                    // Perbaikan GoogleFonts
-                    textStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4DAFFF),
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  elevation: 0,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 }
 
-// --- WIDGET KUSTOM UNTUK GELEMBUNG CHAT ---
-// (Menggunakan struktur asli Anda + perbaikan GoogleFonts)
-class ChatBubble extends StatelessWidget {
-  final String text;
-  final String time;
-  final bool isMe;
-  final bool isSeen;
-
-  const ChatBubble({
-    super.key,
-    required this.text,
-    required this.time,
-    required this.isMe,
-    this.isSeen = false,
-  });
-
+// ... (Widget _ChatBubble tetap sama, tidak perlu diubah)
+class _ChatBubble extends StatelessWidget {
+  final ChatMessage message;
+  const _ChatBubble({required this.message});
   @override
   Widget build(BuildContext context) {
+    final isMe = message.isMe;
+    final timeString = "${message.timestamp.hour.toString().padLeft(2, '0')}:${message.timestamp.minute.toString().padLeft(2, '0')}";
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8.0),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.75,
+        margin: const EdgeInsets.only(bottom: 12),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: isMe ? const Color(0xFFC3E7FD) : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
+            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: isMe ? const Color(0xFFD9EFFF) : Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(16),
-                topRight: const Radius.circular(16),
-                bottomLeft: isMe
-                    ? const Radius.circular(16)
-                    : const Radius.circular(0),
-                bottomRight: isMe
-                    ? const Radius.circular(0)
-                    : const Radius.circular(16),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  spreadRadius: 1,
-                  blurRadius: 1,
-                ),
-              ],
-            ),
-            child: IntrinsicWidth(
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        text,
-                        style: GoogleFonts.instrumentSans(
-                          fontSize: 15.0,
-                          color: Colors.black,
-                        ),
-                        softWrap: true,
-                        overflow: TextOverflow.visible,
-                      ),
-                      const SizedBox(height: 5.0),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              time,
-                              style: GoogleFonts.instrumentSans(
-                                // Changed to Instrument Sans
-                                fontSize: 11.0,
-                                color: Colors.grey[600],
-                                fontWeight: FontWeight.w300,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            if (isMe) ...[
-                              const SizedBox(width: 4),
-                              Icon(
-                                isSeen ? Icons.done_all : Icons.done,
-                                size: 14,
-                                color: isSeen ? Colors.blue : Colors.grey[600],
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 2, offset: const Offset(0, 1))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (message.isImage && message.imageBytes != null)
+              ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(message.imageBytes!, fit: BoxFit.cover))
+            else
+              Padding(padding: const EdgeInsets.only(left: 12, right: 8, top: 8), child: Text(message.text ?? '', style: const TextStyle(color: Colors.black87, fontSize: 15))),
+            Padding(padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2), child: Row(mainAxisSize: MainAxisSize.min, children: [Text(timeString, style: TextStyle(color: Colors.grey[600], fontSize: 11)), if (isMe) ...[const SizedBox(width: 4), const Icon(Icons.done_all, size: 14, color: Colors.blue)]])),
+          ],
         ),
       ),
     );

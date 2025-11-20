@@ -1,19 +1,39 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:dentalink/features/patient/doctors/presentation/pages/doctor_profile_screen.dart';
 
-// --- DATA MODEL UNTUK PESAN ---
-// (Model sederhana untuk menampung data chat)
+// --- MODEL PESAN ---
 class ChatMessage {
-  final String text;
-  final String time;
-  final bool isSender;
+  final String? text;
+  final Uint8List? imageBytes;
+  final bool isMe;
+  final DateTime timestamp;
+  final bool isImage;
 
-  ChatMessage({required this.text, required this.time, required this.isSender});
+  ChatMessage({
+    this.text,
+    this.imageBytes,
+    required this.isMe,
+    required this.timestamp,
+    this.isImage = false,
+  });
 }
 
-// --- LAYAR CHAT ---
-// Kita gunakan StatefulWidget untuk mengelola TextEditingController
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  // --- 1. TERIMA DATA DOKTER DI SINI ---
+  final String doctorName;
+  final String doctorRole;   // Spesialis
+  final String doctorAvatar; // Path asset avatar
+  final bool isOnline;
+
+  const ChatScreen({
+    super.key,
+    required this.doctorName,
+    required this.doctorRole,
+    required this.doctorAvatar,
+    required this.isOnline,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -21,132 +41,175 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final ImagePicker _picker = ImagePicker();
+  final List<ChatMessage> _messages = [];
 
-  // --- DATA DUMMY (Sesuai Gambar) ---
-  // Dibuat urut secara kronologis (dari paling lama ke paling baru)
-  final List<ChatMessage> _messages = [
-    ChatMessage(text: 'Selamat Pagi Dok', time: '11:43', isSender: true),
-    ChatMessage(text: 'Selamat Pagi juga Kak', time: '11:45', isSender: false),
-    ChatMessage(
-      text:
-          'Saya ada keluhan gusi bengkak di bagian belakang dok, kira-kira kenapa ya?',
-      time: '11:46',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Padahal saya sudah sikat gigi teratur.',
-      time: '11:46',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Baik Kak, bisa coba difotokan dulu bagian yang bengkak?',
-      time: '11:47',
-      isSender: false,
-    ),
-    ChatMessage(
-      text: 'Oh iya, bengkaknya sudah berapa lama?',
-      time: '11:47',
-      isSender: false,
-    ),
-    ChatMessage(text: 'Sudah 2 harian ini dok.', time: '11:47', isSender: true),
-    // Tambahkan pesan lain di sini agar bisa di-scroll
-    ChatMessage(
-      text: 'Ok, fotonya saya kirim ya',
-      time: '11:48',
-      isSender: true,
-    ),
-    ChatMessage(
-      text: 'Diterima Kak, saya periksa dulu fotonya.',
-      time: '11:49',
-      isSender: false,
-    ),
-  ];
+  @override
+  void dispose() {
+    _textController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _handleSendText() {
+    if (_textController.text.trim().isEmpty) return;
+
+    setState(() {
+      _messages.add(ChatMessage(
+        text: _textController.text.trim(),
+        isMe: true,
+        timestamp: DateTime.now(),
+        isImage: false,
+      ));
+      _textController.clear();
+    });
+    _scrollToBottom();
+  }
+
+  Future<void> _handleImageSelection() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+      );
+
+      if (pickedFile != null) {
+        final Uint8List bytes = await pickedFile.readAsBytes();
+        setState(() {
+          _messages.add(ChatMessage(
+            imageBytes: bytes,
+            isMe: true,
+            timestamp: DateTime.now(),
+            isImage: true,
+          ));
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      print("Error picking image: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Background abu-abu muda seperti di desain
       backgroundColor: const Color(0xFFF5F5F5),
-
-      // --- APPBAR KUSTOM (Poin 1) ---
       appBar: _buildCustomAppBar(),
-
       body: Column(
         children: [
-          // --- AREA CHAT YANG BISA SCROLL (Poin 3) ---
           Expanded(
-            child: ListView.builder(
-              // reverse: true membuat list mulai dari bawah (standar chat)
-              reverse: true,
-              padding: const EdgeInsets.all(10.0),
-              // Kita balik list-nya agar pesan terbaru ada di index 0
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                // Balik urutan list agar sesuai dengan 'reverse: true'
-                final message = _messages.reversed.toList()[index];
-                return _ChatBubble(message: message);
-              },
-            ),
+            child: _messages.isEmpty
+                ? _buildEmptyState()
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      return _ChatBubble(message: message);
+                    },
+                  ),
           ),
-
-          // --- AREA INPUT TEKS (Poin 4) ---
-          _buildTextInputArea(),
+          _buildInputArea(),
         ],
       ),
     );
   }
 
-  // --- WIDGET UNTUK APPBAR KUSTOM ---
+  Widget _buildEmptyState() {
+    return Center(
+      child: Text(
+        "Mulai konsultasi dengan\n${widget.doctorName}", // Gunakan Nama Dokter Dinamis
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Colors.grey[400]),
+      ),
+    );
+  }
+
   PreferredSizeWidget _buildCustomAppBar() {
     return AppBar(
-      elevation: 1.0,
-      backgroundColor: const Color(0xFFF5F5F5), // Samakan dgn background
+      backgroundColor: Colors.white,
+      elevation: 1,
+      toolbarHeight: 70,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.black54),
-        onPressed: () => Navigator.of(context).pop(),
+        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black),
+        onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
+      
+      // --- BAGIAN INI MEMBUNGKUS JUDUL AGAR BISA DIKLIK ---
       title: InkWell(
         onTap: () {
-          Navigator.pushNamed(context, '/profil-dokter');
+          // Navigasi ke Profil Dokter
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ProfilDokterPage(
+                doctorName: widget.doctorName,
+                doctorRole: widget.doctorRole,
+                doctorAvatar: widget.doctorAvatar,
+                isOnline: widget.isOnline,
+              ),
+            ),
+          );
         },
         child: Row(
           children: [
-            const CircleAvatar(
-              radius: 20,
-              backgroundColor: Color(0xFFE0E0E0),
-              child: Icon(Icons.person, color: Colors.white, size: 28),
+            Stack(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: Colors.grey,
+                  backgroundImage: AssetImage(widget.doctorAvatar),
+                  child: widget.doctorAvatar.isEmpty ? const Icon(Icons.person, color: Colors.white) : null,
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: widget.isOnline ? Colors.green : Colors.grey,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'dr. Bagas',
-                  style: TextStyle(
-                    color: Color(0xFF2158A1), // Warna biru sesuai permintaan
+                  widget.doctorName,
+                  style: const TextStyle(
+                    color: Color(0xFF1A237E),
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    fontFamily:
-                        'Poppins', // Gunakan font Poppins sesuai permintaan
+                    fontSize: 16,
                   ),
                 ),
-                // Chip "Online"
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Color(0xFF4DAFFF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Online',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontFamily:
-                          'InstrumentSans', // Gunakan font Instrument Sans sesuai permintaan
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.doctorRole,
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -154,91 +217,64 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
       ),
-      actions: [
-        // Tombol "Review Dokter"
-        TextButton(
-          onPressed: () {
-            Navigator.pushNamed(context, '/review');
-          },
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.grey, // Efek ripple
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: const Row(
-            children: [
-              Text(
-                'Review Dokter',
-                style: TextStyle(
-                  color: Colors.black87,
-                  fontSize: 14,
-                  fontFamily:
-                      'InstrumentSans', // Gunakan font Instrument Sans sesuai permintaan
-                ),
-              ),
-              SizedBox(width: 4),
-              Icon(Icons.arrow_forward_ios, size: 14, color: Colors.black87),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
-  // --- WIDGET UNTUK AREA INPUT TEKS ---
-  Widget _buildTextInputArea() {
+  Widget _buildInputArea() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
-      color: Colors.white, // Latar belakang area input putih
-      child: SafeArea(
-        child: Row(
-          children: [
-            // --- TextField ---
-            Expanded(
-              child: TextField(
-                controller: _textController,
-                decoration: InputDecoration(
-                  hintText: 'Tulis pesan',
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5), // Warna field abu-abu
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 10.0,
-                    horizontal: 16.0,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      color: Colors.white,
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.black, width: 1.2),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _textController,
+                      decoration: const InputDecoration(
+                        hintText: "Tulis pesan",
+                        hintStyle: TextStyle(color: Colors.grey, fontFamily: 'InstrumentSans'),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      ),
+                      onSubmitted: (_) => _handleSendText(),
+                    ),
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30.0),
-                    borderSide: BorderSide.none, // Tanpa border
+                  IconButton(
+                    icon: const Icon(Icons.image_outlined, color: Colors.grey, size: 26),
+                    onPressed: _handleImageSelection,
                   ),
-                ),
+                  const SizedBox(width: 4),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
-
-            // --- Tombol Kirim ---
-            GestureDetector(
-              onTap: () {
-                // TODO: Tambahkan fungsi kirim pesan
-                debugPrint('Mengirim pesan: ${_textController.text}');
-                _textController.clear();
-              },
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF2158A1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.send, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          GestureDetector(
+            onTap: _handleSendText,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Color(0xFF2196F3),
+                shape: BoxShape.circle,
               ),
+              child: const Icon(Icons.send, color: Colors.white, size: 24),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// --- WIDGET UNTUK BUBBLE CHAT (Poin 2) ---
 class _ChatBubble extends StatelessWidget {
   final ChatMessage message;
 
@@ -246,65 +282,68 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      // Rata kanan jika pengirim, rata kiri jika penerima
-      alignment:
-          message.isSender ? Alignment.centerRight : Alignment.centerLeft,
-      margin: const EdgeInsets.symmetric(vertical: 6.0),
+    final isMe = message.isMe;
+    final timeString = "${message.timestamp.hour.toString().padLeft(2, '0')}:${message.timestamp.minute.toString().padLeft(2, '0')}";
+
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+        margin: const EdgeInsets.only(bottom: 12),
         constraints: BoxConstraints(
-          // Atur lebar maksimum bubble
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          // Warna bubble
-          color: message.isSender ? const Color(0xFFD0E6FF) : Colors.white,
-          // --- Trik "Ekor" Bubble ---
+          color: isMe ? const Color(0xFFC3E7FD) : Colors.white,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: message.isSender
-                ? const Radius.circular(16)
-                : const Radius.circular(0), // Ekor di kiri bawah
-            bottomRight: message.isSender
-                ? const Radius.circular(0) // Ekor di kanan bawah
-                : const Radius.circular(16),
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
+            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.1),
-              spreadRadius: 1,
-              blurRadius: 1,
-            ),
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            )
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // --- Teks Pesan ---
-            Text(
-              message.text,
-              style: const TextStyle(color: Colors.black87, fontSize: 16),
-            ),
-            const SizedBox(height: 4),
-            // --- Waktu & Status ---
-            Row(
-              mainAxisSize: MainAxisSize.min, // Agar row tidak selebar bubble
-              children: [
-                Text(
-                  message.time,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+            if (message.isImage && message.imageBytes != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(
+                  message.imageBytes!,
+                  fit: BoxFit.cover,
                 ),
-                if (message.isSender) ...[
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.done_all, // Icon centang dua
-                    color: Colors.blue,
-                    size: 16,
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
+                child: Text(
+                  message.text ?? '',
+                  style: const TextStyle(color: Colors.black87, fontSize: 15),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    timeString,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 11),
                   ),
+                  if (isMe) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.done_all, size: 14, color: Colors.blue),
+                  ]
                 ],
-              ],
+              ),
             ),
           ],
         ),
