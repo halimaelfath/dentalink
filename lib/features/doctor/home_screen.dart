@@ -80,12 +80,15 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
     // Mendapatkan padding bottom untuk menghindari area navbar
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final navbarHeight = 90.0; // Tinggi navbar
-    
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         padding: EdgeInsets.only(
-          bottom: navbarHeight + bottomPadding + 20, // Navbar height + safe area padding + extra space
+          bottom:
+              navbarHeight +
+              bottomPadding +
+              20, // Navbar height + safe area padding + extra space
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,7 +403,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
           },
           borderRadius: BorderRadius.circular(12),
           splashColor: Colors.white24,
-          highlightColor: AppColors.darkBlue.withValues(alpha: 0.5),
+          highlightColor: AppColors.darkBlue.withOpacity(0.5),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -441,8 +444,8 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
             );
           },
           borderRadius: BorderRadius.circular(10),
-          splashColor: AppColors.darkBlue.withValues(alpha: 0.2),
-          highlightColor: Colors.grey.withValues(alpha: 0.3),
+          splashColor: AppColors.darkBlue.withOpacity(0.2),
+          highlightColor: Colors.grey.withOpacity(0.3),
           child: Row(
             children: [
               Container(
