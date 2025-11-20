@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'education_models.dart'; // Import file data tadi
+import 'education_models.dart';
+import 'package:dentalink/core/services/education_api_service.dart';
 import 'article_show.dart';
 import 'video_show.dart';
 
-// ================= Section Header =================
 class SectionHeader extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -29,40 +29,44 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-// ================= ARTICLE CARD (PINTAR) =================
 class ArticleCard extends StatelessWidget {
-  final ArticleModel data; // Menerima object Model
-
+  final ArticleModel data;
   const ArticleCard({Key? key, required this.data}) : super(key: key);
-
-  Map<String, Map<String, Color>> get tagStyles => {
-    'Kesehatan Gigi': {'fill': Color(0xFFA7F3D0), 'stroke': Color(0xFF065F46)},
-    'Tips dan Trik': {'fill': Color(0xFFFDE68A), 'stroke': Color(0xFFB45309)},
-    'Saran Dokter': {'fill': Color(0xFFBAE6FD), 'stroke': Color(0xFF1E3A8A)},
-    'Penyakit': {'fill': Color(0xFFFECACA), 'stroke': Color(0xFFB91C1C)},
-    'Lainnya': {'fill': Color(0xFFDDD6FE), 'stroke': Color(0xFF5B21B6)},
-  };
 
   @override
   Widget build(BuildContext context) {
-    // LOGIKA NAVIGASI DITANAM DI SINI (SEKALI TULIS UNTUK SELAMANYA)
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailArtikelScreen(
-              title: data.title,
-              imageUrl: data.imageUrl,
-              author: data.author,
-              date: data.date,
-              tags: data.tags,
-              content: data.content,
-            ),
-          ),
+      onTap: () async {
+        // Tampilkan loading dialog kecil saat fetch detail
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (c) => Center(child: CircularProgressIndicator()),
         );
+
+        try {
+          // Fetch konten lengkap (HTML) berdasarkan ID
+          ArticleModel detail = await ApiService().fetchArticleDetail(data.id);
+          
+          Navigator.pop(context); // Tutup loading
+
+          // Pindah ke halaman detail dengan data lengkap
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DetailArtikelScreen(article: detail),
+            ),
+          );
+        } catch (e) {
+          Navigator.pop(context); // Tutup loading jika error
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Gagal membuka artikel: $e")),
+          );
+        }
       },
       child: Card(
+        // ... (Tampilan UI Card SAMA PERSIS dengan kode sebelumnya) ...
+        // ... Pastikan akses variabelnya pakai data.title, data.imageUrl, dll ...
         color: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         elevation: 2,
@@ -73,9 +77,13 @@ class ArticleCard extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(14, 20, 14, 0),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: data.imageUrl.startsWith('http')
-                    ? Image.network(data.imageUrl, height: 160, width: double.infinity, fit: BoxFit.cover)
-                    : Image.asset(data.imageUrl, height: 160, width: double.infinity, fit: BoxFit.cover),
+                child: Image.network(
+                  data.imageUrl, 
+                  height: 160, 
+                  width: double.infinity, 
+                  fit: BoxFit.cover,
+                  errorBuilder: (c,o,s) => Container(height:160, color:Colors.grey),
+                ),
               ),
             ),
             Padding(
@@ -87,13 +95,13 @@ class ArticleCard extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: data.tags.map((t) {
-                      final style = tagStyles[t] ?? tagStyles['Lainnya']!;
+                      // Logic warna tag tetap sama
                       return Container(
                         padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: style['fill'],
+                          color: Color(0xFFBAE6FD), // Default color
                           borderRadius: BorderRadius.circular(25),
-                          border: Border.all(color: style['stroke']!),
+                          border: Border.all(color: Color(0xFF1E3A8A)),
                         ),
                         child: Text(t, style: TextStyle(fontSize: 12, color: Colors.black)),
                       );
@@ -110,11 +118,7 @@ class ArticleCard extends StatelessWidget {
                         SizedBox(width: 8),
                         Text(data.author, style: TextStyle(fontSize: 13))
                       ]),
-                      Row(children: [
-                        Text(data.date, style: TextStyle(color: Colors.grey, fontSize: 12)),
-                        SizedBox(width: 8),
-                        Image.asset('assets/icons/save.png', width: 28, height: 28, errorBuilder: (c,o,s) => Icon(Icons.bookmark_border)),
-                      ])
+                      Text(data.date, style: TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   )
                 ],
@@ -127,28 +131,26 @@ class ArticleCard extends StatelessWidget {
   }
 }
 
-// ================= VIDEO CARD (PINTAR) =================
+// ================= VIDEO CARD (Updated Logic) =================
 class VideoCard extends StatelessWidget {
-  final VideoModel data; // Menerima object Model
-
+  final VideoModel data;
   const VideoCard({Key? key, required this.data}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
+        // Video tidak perlu fetch detail lagi karena ID youtube sudah ada di list
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => VideoTampilPage(
-              title: data.title,
-              thumbnailUrl: data.thumbnailUrl,
-            ),
+            builder: (context) => VideoTampilPage(video: data),
           ),
         );
       },
       child: Card(
-        elevation: 2,
+        // ... (UI SAMA PERSIS, gunakan Image.network untuk thumbnail) ...
+         elevation: 2,
         color: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         child: Column(
@@ -158,9 +160,13 @@ class VideoCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                  child: data.thumbnailUrl.startsWith('http')
-                      ? Image.network(data.thumbnailUrl, width: double.infinity, height: 180, fit: BoxFit.cover)
-                      : Image.asset(data.thumbnailUrl, width: double.infinity, height: 180, fit: BoxFit.cover),
+                  child: Image.network(
+                     data.thumbnailUrl, 
+                     width: double.infinity, 
+                     height: 180, 
+                     fit: BoxFit.cover,
+                     errorBuilder: (c,o,s) => Container(height:180, color:Colors.black),
+                  ),
                 ),
                 Positioned(
                   bottom: 8, right: 8,
@@ -170,20 +176,14 @@ class VideoCard extends StatelessWidget {
                       color: Colors.black.withOpacity(0.75),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(data.duration, style: TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Icon(Icons.play_arrow, color: Colors.white, size: 16),
                   ),
                 ),
               ],
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(data.title, style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3)),
-                  SizedBox(height: 8),
-                ],
-              ),
+              child: Text(data.title, style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600)),
             ),
           ],
         ),

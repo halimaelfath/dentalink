@@ -1,5 +1,8 @@
 class ApiConstants {
-  static const String baseUrl = 'http://localhost:8000/api';
+  static const String baseUrl = 'http://192.168.1.10:8000/api';
+
+  // imageUrl
+  static const String articleBaseUrl = '$baseUrl/images/articles/';
 
   // Auth endpoints
   static const String loginEndpoint = '/login';

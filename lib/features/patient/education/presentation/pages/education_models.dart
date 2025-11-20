@@ -1,80 +1,75 @@
-// 1. MODEL (Cetakan Data)
+import 'package:dentalink/core/constants/api_constants.dart';
+
 class ArticleModel {
+  final int id;
   final String title;
   final String imageUrl;
   final String author;
   final String date;
   final List<String> tags;
-  final String content; // Konten lengkap artikel
+  final String content; // Bisa null jika di list, ada isinya jika detail
 
   ArticleModel({
+    required this.id,
     required this.title,
     required this.imageUrl,
     required this.author,
     required this.date,
     required this.tags,
-    required this.content,
+    this.content = '',
   });
+
+  factory ArticleModel.fromJson(Map<String, dynamic> json) {
+    // Handle tags karena kadang API kasih null
+    List<String> parsedTags = [];
+    if (json['tags'] != null) {
+      // Jika tags dikirim sebagai string comma separated atau array
+      if (json['tags'] is List) {
+        parsedTags = List<String>.from(json['tags']);
+      } else if (json['tags'] is String) {
+         // logic lain jika string, tapi asumsi array sesuai controller
+      }
+    }
+
+    // Handle Image URL (apakah full path atau relative)
+    String img = json['image_url'] ?? '';
+    // if (!img.startsWith('http://127.0.0.1:8000')) {
+    //   img = '${ApiConstants.articleBaseUrl}/$img';
+    // }
+
+    return ArticleModel(
+      id: json['id'],
+      title: json['title'] ?? 'Tanpa Judul',
+      imageUrl: img,
+      author: json['author'] ?? 'Admin',
+      date: json['published_at'] ?? '-',
+      tags: parsedTags,
+      content: json['content'] ?? '', // Content hanya ada di detail
+    );
+  }
 }
 
 class VideoModel {
+  final int id;
   final String title;
   final String thumbnailUrl;
-  final String duration;
-  final String channelName; // Tambahan info channel
+  final String youtubeId; // Kita butuh ID ini untuk player
+  final String duration; // API Laravel kamu belum kirim duration, kita set default dulu
 
   VideoModel({
+    required this.id,
     required this.title,
     required this.thumbnailUrl,
-    required this.duration,
-    this.channelName = 'Dokter Gigi Official',
+    required this.youtubeId,
+    this.duration = 'Nonton', // Default text
   });
+
+  factory VideoModel.fromJson(Map<String, dynamic> json) {
+    return VideoModel(
+      id: json['id'],
+      title: json['title'] ?? 'Video Edukasi',
+      thumbnailUrl: json['thumbnail'] ?? '',
+      youtubeId: json['youtube_id'] ?? '',
+    );
+  }
 }
-
-// 2. DATA DUMMY (Database Sementara)
-// Nanti kalau sudah pakai API/Backend, bagian ini yang diganti.
-
-final List<ArticleModel> semuaArtikel = [
-  ArticleModel(
-    title: 'Tips Menjaga Kesehatan Gigi tanpa perlu Periksa',
-    imageUrl: 'assets/images/windows_xp_wallpaper.jpg', // Pastikan asset ada
-    author: 'Dr. Budi',
-    date: '17 Agustus 2025',
-    tags: ['Kesehatan Gigi', 'Tips dan Trik'],
-    content: 'Ini adalah konten panjang tentang cara menjaga gigi tetap sehat... (Isi artikel lengkap disini)',
-  ),
-  ArticleModel(
-    title: 'Mengenal Penyakit Gusi dan Pencegahannya',
-    imageUrl: 'assets/images/windows_xp_wallpaper.jpg',
-    author: 'Dr. Andi',
-    date: '10 Juni 2025',
-    tags: ['Penyakit'],
-    content: 'Penyakit gusi adalah infeksi jaringan lunak... (Isi artikel lengkap disini)',
-  ),
-  ArticleModel(
-    title: 'Kenapa Gigi Bungsu Sering Sakit?',
-    imageUrl: 'assets/images/windows_xp_wallpaper.jpg',
-    author: 'Dr. Sarah',
-    date: '20 Sep 2025',
-    tags: ['Penyakit', 'Saran Dokter'],
-    content: 'Gigi bungsu seringkali tumbuh miring dan menabrak gigi lain...',
-  ),
-];
-
-final List<VideoModel> semuaVideo = [
-  VideoModel(
-    title: 'Cara Mengatasi Gigi Berlubang',
-    thumbnailUrl: 'https://picsum.photos/800/420?image=1027',
-    duration: '5:21',
-  ),
-  VideoModel(
-    title: 'Simak cara sikat gigi yang benar!',
-    thumbnailUrl: 'https://picsum.photos/800/421?image=1028',
-    duration: '3:12',
-  ),
-    VideoModel(
-    title: 'Apa itu Scaling Gigi?',
-    thumbnailUrl: 'https://picsum.photos/800/422?image=1029',
-    duration: '8:45',
-  ),
-];

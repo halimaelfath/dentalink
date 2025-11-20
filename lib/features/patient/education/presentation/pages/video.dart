@@ -2,81 +2,95 @@ import 'package:flutter/material.dart';
 import 'education_layout.dart';
 import 'education_widgets.dart';
 import 'education_models.dart';
+import 'package:dentalink/core/services/education_api_service.dart';
 
-class SimpanPage extends StatelessWidget {
-  const SimpanPage({super.key});
+class VideoPage extends StatefulWidget {
+  @override
+  State<VideoPage> createState() => _VideoPageState();
+}
+
+class _VideoPageState extends State<VideoPage> {
+  late Future<List<VideoModel>> _videosFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _videosFuture = ApiService().fetchVideos();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Kita buat data manual disini untuk mensimulasikan data yang "Disimpan"
-    // Sesuai dengan konten asli kamu sebelumnya.
-    
-    final List<ArticleModel> savedArticles = [
-      ArticleModel(
-        title: 'Manfaat Teh Hijau untuk Kesehatan Tubuh',
-        imageUrl: 'assets/images/windows_xp_wallpaper.jpg', // Pastikan asset ini ada
-        author: 'Dr. Alif',
-        date: '17 Agustus 2025',
-        tags: ["Tips dan Trik"],
-        content: 'Teh hijau kaya akan antioksidan yang baik untuk...' // Dummy content
-      ),
-      ArticleModel(
-        title: 'Cara Mengurangi Stres dengan Mudah',
-        imageUrl: 'assets/images/windows_xp_wallpaper.jpg',
-        author: 'Dr. Bowo',
-        date: '3 Juni 2023',
-        tags: ["Kesehatan"],
-        content: 'Stres dapat memicu berbagai penyakit...'
-      ),
-    ];
-
-    final List<VideoModel> savedVideos = [
-      VideoModel(
-        title: 'Gerakan Workout 5 Menit',
-        thumbnailUrl: 'assets/images/windows_xp_wallpaper.jpg',
-        duration: '08:24',
-      ),
-      VideoModel(
-        title: 'Tutorial Napas Dalam untuk Relaksasi',
-        thumbnailUrl: 'assets/images/windows_xp_wallpaper.jpg',
-        duration: '06:12',
-      ),
-    ];
-
     return EdukasiLayout(
-      selectedIndex: 3, // Tab Disimpan aktif
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        children: [
-          // ===================== ARTIKEL TERSIMPAN =====================
-          SectionHeader(
-            title: "Artikel Tersimpan",
-            subtitle: "Kumpulan artikel yang telah kamu simpan",
-          ),
-          const SizedBox(height: 14),
+      selectedIndex: 2, // Tab 'Video' aktif
+      body: FutureBuilder<List<VideoModel>>(
+        future: _videosFuture,
+        builder: (context, snapshot) {
+          // 1. Loading
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(child: CircularProgressIndicator());
+          } 
+          // 2. Error
+          else if (snapshot.hasError) {
+             return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.videocam_off, size: 48, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text("Gagal memuat video."),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _videosFuture = ApiService().fetchVideos();
+                      });
+                    },
+                    child: Text("Refresh"),
+                  )
+                ],
+              ),
+            );
+          } 
+          // 3. Kosong
+          else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return Center(child: Text("Belum ada video edukasi."));
+          }
 
-          // Menggunakan spread operator (...) untuk menampilkan list
-          ...savedArticles.map((artikel) => Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: ArticleCard(data: artikel),
-          )),
+          // 4. Sukses
+          final videos = snapshot.data!;
 
-          const SizedBox(height: 32),
+          return ListView.builder(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            itemCount: videos.length + 2,
+            itemBuilder: (context, index) {
+              // Header
+              if (index == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionHeader(
+                      title: 'Semua Video',
+                      subtitle: 'Tonton video edukasi kesehatan gigi',
+                    ),
+                    SizedBox(height: 16),
+                  ],
+                );
+              }
 
-          // ===================== VIDEO TERSIMPAN =====================
-          SectionHeader(
-            title: "Video Tersimpan",
-            subtitle: "Kumpulan video edukasi yang kamu simpan",
-          ),
-          const SizedBox(height: 14),
+              // Spacer Bawah
+              if (index == videos.length + 1) {
+                return SizedBox(height: 60);
+              }
 
-          ...savedVideos.map((video) => Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: VideoCard(data: video),
-          )),
+              // Data Video
+              final video = videos[index - 1];
 
-          const SizedBox(height: 50),
-        ],
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: VideoCard(data: video),
+              );
+            },
+          );
+        },
       ),
     );
   }

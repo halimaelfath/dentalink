@@ -1,11 +1,5 @@
-/* ------------------------- main.dart ------------------------- */
-
 import 'package:flutter/material.dart';
 import 'features/patient/education/presentation/pages/edukasi_general.dart';
-import 'features/patient/education/presentation/pages/artikel.dart';
-import 'features/patient/education/presentation/pages/video.dart';
-import 'features/patient/education/presentation/pages/simpan.dart';
-import 'features/patient/education/presentation/pages/video_show.dart';
 
 void main() {
   runApp(DentalinkApp());
