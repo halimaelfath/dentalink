@@ -1,7 +1,7 @@
+import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
 import 'package:flutter/material.dart';
 
 import '../all_screens_page.dart';
-import '../booking_klinik.dart';
 import '../detail_booking.dart';
 import '../layouts/navbar.dart';
 import '../articles/presentation/pages/artikel_screen.dart';
@@ -10,9 +10,14 @@ import '../auth/presentation/pages/login_page.dart';
 import '../auth/presentation/pages/register_page.dart';
 import '../auth/presentation/pages/reset_password_page.dart';
 import '../auth/presentation/pages/update_password_page.dart';
-import '../booking/presentation/pages/booking_berhasil_screen.dart';
-import '../booking/presentation/pages/booking_schedule.dart';
-import '../confirmation/presentation/pages/confirmation_screen.dart';
+import '../booking/presentation/pages/list_klinik.dart';
+import '../booking/presentation/pages/pilih_tanggal_booking.dart';
+import '../booking/presentation/pages/pilih_dokter_booking.dart';
+import '../booking/presentation/pages/pilih_jam_booking.dart';
+import '../booking/presentation/pages/pilih_pelayanan_booking.dart';
+import '../booking/presentation/pages/konfirmasi_booking.dart';
+import '../booking/presentation/pages/berhasil_booking.dart';
+import '../confirmation/presentation/pages/confirmation_screen.dart' hide KonfirmasiPage;
 import '../consultation/presentation/pages/consultation_screen.dart';
 import '../consultation/presentation/pages/history/consultation_history_screen.dart';
 import '../diagnosis/presentation/pages/diagnosis_screen.dart';
@@ -77,4 +82,3 @@ class PatientRoutes {
         '/update-password': (context) => const UpdatePasswordPage(),
       };
 }
-

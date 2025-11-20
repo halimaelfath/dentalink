@@ -1,3 +1,4 @@
+import 'package:dentalink/features/patient/booking/presentation/pages/list_klinik.dart';
 import 'package:flutter/material.dart';
 
 // Import screens
@@ -8,7 +9,6 @@ import 'screens/register_screen.dart';
 
 // Patient feature screens (needed for named routes used in home_screen)
 import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
-import 'package:dentalink/features/patient/booking_klinik.dart';
 import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
 import 'package:dentalink/features/patient/articles/presentation/pages/artikel_screen.dart';
 import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
