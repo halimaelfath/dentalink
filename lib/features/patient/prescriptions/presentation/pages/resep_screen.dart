@@ -1,144 +1,86 @@
 import 'package:flutter/material.dart';
-import 'resep_detail_screen.dart';
 
-class ResepDokterPage extends StatefulWidget {
+class ResepDokterPage extends StatelessWidget {
   const ResepDokterPage({super.key});
-
-  @override
-  State<ResepDokterPage> createState() => _ResepDokterPageState();
-}
-
-class _ResepDokterPageState extends State<ResepDokterPage> {
-  final resepList = [
-    {
-      'nama': 'dr. Bagas Sumanto',
-      'spesialis': 'Spesialis Konservasi Gigi',
-      'tanggal': '21/10/2025',
-      'judul': 'Resep Digital untuk Gigi Berlubang',
-    },
-    {
-      'nama': 'dr. Sudirmo Jonoyoso',
-      'spesialis': 'Spesialis Behel',
-      'tanggal': '21/10/2025',
-      'judul': 'Resep Digital untuk Nyeri Gigi',
-    },
-    {
-      'nama': 'dr. Sudirmo Jonoyoso',
-      'spesialis': 'Spesialis Behel',
-      'tanggal': '21/10/2025',
-      'judul': 'Resep Digital untuk Nyeri Gigi',
-    },
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
+        top: true,
+        bottom: true,
+        left: false,
+        right: false,
         child: Column(
           children: [
-            // HEADER
+            // ---------------- HEADER ----------------
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 34),
-              decoration: const BoxDecoration(
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28),
+              padding: const EdgeInsets.fromLTRB(20, 25, 20, 35),
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: const AssetImage("assets/images/Gradient_Dot.png"),
+                  fit: BoxFit.fill,
+                  alignment: Alignment.topCenter,
                 ),
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0xFF4DAFFF),
-                    Color(0xFF3D8FE5),
-                    Color(0xFF2158A1),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
                 ),
               ),
-              child: Stack(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Positioned.fill(
-                    child: CustomPaint(painter: DotPatternPainter()),
-                  ),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              "Resep Dokter",
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              "Anda mendapatkan resep dari dokter",
-                              style: TextStyle(
-                                fontFamily: 'InstrumentSans',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
+                      Icon(
+                        Icons.arrow_back_ios_new,
+                        color: Colors.white,
+                        size: 20,
                       ),
-                      Container(
-                        decoration: const BoxDecoration(
+                      const SizedBox(width: 6),
+                      const Text(
+                        "Kembali",
+                        style: TextStyle(
+                          fontFamily: "Poppins",
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        padding: const EdgeInsets.all(10),
-                        child: const Icon(
-                          Icons.note_alt_outlined,
-                          color: Color(0xFF2158A1),
-                          size: 25,
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    "Resep Dokter",
+                    style: TextStyle(
+                      fontFamily: "Poppins",
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    "Resep yang anda peroleh dari dokter",
+                    style: TextStyle(
+                      fontFamily: "InstrumentSans",
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white70,
+                    ),
                   ),
                 ],
               ),
             ),
 
-            // LIST
+            // ---------------- LIST ----------------
             Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 20,
-                ),
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 36, color: Colors.black12),
-                itemCount: resepList.length,
-                itemBuilder: (context, index) {
-                  final resep = resepList[index];
-                  return _ResepCard(
-                    nama: resep['nama']!,
-                    spesialis: resep['spesialis']!,
-                    tanggal: resep['tanggal']!,
-                    judul: resep['judul']!,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ResepDetailPage(
-                            nama: resep['nama']!,
-                            spesialis: resep['spesialis']!,
-                            judul: resep['judul']!,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: List.generate(4, (index) => buildResepCard()),
               ),
             ),
           ],
@@ -146,139 +88,110 @@ class _ResepDokterPageState extends State<ResepDokterPage> {
       ),
     );
   }
-}
 
-// ===================================================================
-// CARD UNTUK ITEM RESEP (sudah diperbarui tombolnya)
-// ===================================================================
-class _ResepCard extends StatelessWidget {
-  final String nama;
-  final String spesialis;
-  final String tanggal;
-  final String judul;
-  final VoidCallback onTap;
-
-  const _ResepCard({
-    required this.nama,
-    required this.spesialis,
-    required this.tanggal,
-    required this.judul,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: const Color.fromARGB(255, 116, 172, 199),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.all(6),
-              child: const CircleAvatar(
-                radius: 25,
-                backgroundImage: NetworkImage(
-                  'https://cdn-icons-png.flaticon.com/512/3774/3774299.png',
-                ),
-                backgroundColor: Colors.transparent,
-              ),
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    nama,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    spesialis,
-                    style: const TextStyle(
-                      fontFamily: 'IstokWeb',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 16,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              tanggal,
-              style: const TextStyle(
-                fontFamily: 'InstrumentSans',
-                fontWeight: FontWeight.w400,
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-            ),
-          ],
+  Widget buildResepCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF3092E9).withOpacity(0.5),
+          width: 1,
         ),
-        const SizedBox(height: 12),
-
-        // ✅ Tombol sudah diseragamkan seperti di ResepDetailPage
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF4DAFFF),
-              minimumSize: const Size(double.infinity, 45),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 45,
+                  height: 45,
+                  color: Colors.blue[100],
+                  child: Center(
+                    child: Icon(
+                      Icons.person,
+                      color: Colors.blue[800],
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "dr. Bagas Sumanto",
+                      style: TextStyle(
+                        fontFamily: "InstrumentSans",
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    // ✅ 1. SPESIALIS — UKURAN FONT DIPERKECIL & WARNA HITAM
+                    Text(
+                      "Spesialis Konservasi Gigi",
+                      style: TextStyle(
+                        fontFamily: "IstokWeb",
+                        fontSize: 14, // <-- INI YANG DIUBAH (dari 16)
+                        fontWeight: FontWeight.w400,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                "21/10/2025",
+                style: TextStyle(
+                  fontFamily: "InstrumentSans",
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.black54,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1F74D9), Color(0xFF5AAFF7)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               ),
             ),
-            onPressed: onTap,
-            icon: const Icon(Icons.link, color: Colors.white, size: 18),
-            label: Text(
-              judul,
-              style: const TextStyle(
-                color: Colors.white,
+            alignment: Alignment.center,
+            child: const Text(
+              "Resep Digital untuk Gigi Berlubang",
+              style: TextStyle(
+                fontFamily: "InstrumentSans",
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                fontFamily: 'InstrumentSans',
+                color: Colors.white,
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
-}
-
-// ===================================================================
-// POLA TITIK GRADIENT
-// ===================================================================
-class DotPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-          .withValues(alpha: 0.1) // titik lebih lembut
-      ..style = PaintingStyle.fill;
-
-    const double spacingX = 18; // jarak antar titik horizontal
-    const double spacingY = 18; // jarak antar titik vertikal
-    const double radius = 1.2; // ukuran titik
-
-    // Geser sedikit biar pola tidak mulai di pojok kiri atas
-    for (double y = spacingY / 2; y < size.height; y += spacingY) {
-      for (double x = spacingX / 2; x < size.width; x += spacingX) {
-        canvas.drawCircle(Offset(x, y), radius, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
