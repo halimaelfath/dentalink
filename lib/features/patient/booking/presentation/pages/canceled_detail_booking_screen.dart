@@ -185,43 +185,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                 ),
               ),
             ),
-
-            // 🔹 TOMBOL BOOKING ULANG — DI BAWAH, GRADIEN BIRU
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-              child: SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: InkWell(
-                  onTap: () {
-                    // Aksi booking ulang
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [blueDark, blueLight],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Center(
-                      child: Text(
-                        "Booking Ulang",
-                        style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            
           ],
         ),
       ),
