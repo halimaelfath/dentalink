@@ -4,7 +4,6 @@ import '../all_screens_page.dart';
 import '../booking_klinik.dart';
 import '../detail_booking.dart';
 import '../layouts/navbar.dart';
-import '../articles/presentation/pages/artikel_screen.dart';
 import '../auth/presentation/pages/forgot_password_page.dart';
 import '../auth/presentation/pages/login_page.dart';
 import '../auth/presentation/pages/register_page.dart';
@@ -39,7 +38,6 @@ class PatientRoutes {
         '/profile': (context) => const ProfileScreen(),
         '/edit-profil': (context) => const EditProfilePage(),
         '/identity': (context) => const UserIdentityScreen(),
-        '/artikel': (context) => const ArtikelDentaLinkScreen(),
         '/consultation-history': (context) =>
             const ConsultationHistoryScreen(),
         '/booking-screen': (context) => const JadwalBookingScreen(),

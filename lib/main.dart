@@ -1,11 +1,11 @@
 /* ------------------------- main.dart ------------------------- */
 
 import 'package:flutter/material.dart';
-import 'edukasi_general.dart';
-import 'artikel.dart';
-import 'video.dart';
-import 'simpan.dart';
-import 'video_tampil.dart';
+import 'features/patient/education/presentation/pages/edukasi_general.dart';
+import 'features/patient/education/presentation/pages/artikel.dart';
+import 'features/patient/education/presentation/pages/video.dart';
+import 'features/patient/education/presentation/pages/simpan.dart';
+import 'features/patient/education/presentation/pages/video_show.dart';
 
 void main() {
   runApp(DentalinkApp());
@@ -21,14 +21,7 @@ class DentalinkApp extends StatelessWidget {
         primarySwatch: Colors.blue,
         scaffoldBackgroundColor: Color(0xFFF5F7FA),
       ),
-      initialRoute: '/',
-      routes: {
-        '/': (_) => EdukasiGeneralPage(),
-        '/artikel': (_) => ArtikelPage(),
-        '/video': (_) => VideoPage(),
-        '/simpan': (_) => SimpanPage(),
-        '/video_tampil': (_) => VideoTampilPage(),
-      },
+      home: EdukasiGeneralPage(),    
     );
   }
 }

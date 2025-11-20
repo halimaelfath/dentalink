@@ -1,11 +1,16 @@
-
-/* ------------------------- video_tampil.dart ------------------------- */
-
-// File: video_tampil.dart
-
 import 'package:flutter/material.dart';
 
 class VideoTampilPage extends StatelessWidget {
+  final String title;
+  final String thumbnailUrl;
+  
+  // Tambahkan constructor
+  const VideoTampilPage({
+    super.key,
+    required this.title,
+    required this.thumbnailUrl,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -24,12 +29,19 @@ class VideoTampilPage extends StatelessWidget {
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                image: DecorationImage(image: NetworkImage('https://picsum.photos/800/400?image=1027'), fit: BoxFit.cover),
+                // Gunakan thumbnailUrl yang dikirim dari halaman sebelumnya
+                image: DecorationImage(
+                  image: thumbnailUrl.startsWith('http') 
+                      ? NetworkImage(thumbnailUrl) 
+                      : AssetImage(thumbnailUrl) as ImageProvider,
+                  fit: BoxFit.cover
+                ),
               ),
               child: Center(child: Icon(Icons.play_circle_outline, size: 72, color: Colors.white70)),
             ),
             SizedBox(height: 12),
-            Align(alignment: Alignment.centerLeft, child: Text('Tips Cara Menggosok Gigi yang Benar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+            // Gunakan title yang dikirim
+            Align(alignment: Alignment.centerLeft, child: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
             SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               Chip(label: Text('Kesehatan Gigi')),
@@ -42,7 +54,7 @@ class VideoTampilPage extends StatelessWidget {
                 itemBuilder: (ctx, i) => Card(
                   child: ListTile(
                     leading: Container(width: 80, height: 56, color: Colors.grey.shade200),
-                    title: Text('Simak cara sikat gigi yang benar!'),
+                    title: Text('Video Rekomendasi Lainnya $i'),
                     subtitle: Text('Nama Channel • 17 Agustus 2025'),
                     trailing: Icon(Icons.play_arrow),
                   ),
@@ -55,5 +67,3 @@ class VideoTampilPage extends StatelessWidget {
     );
   }
 }
-
-// End of file

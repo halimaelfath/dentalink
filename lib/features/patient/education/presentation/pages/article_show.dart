@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'artikel_screen.dart'; // Import ArticleLabel dan DotPatternPainter
 
 // Detail Article Screen
 class DetailArtikelScreen extends StatelessWidget {
@@ -8,7 +7,7 @@ class DetailArtikelScreen extends StatelessWidget {
   final String title;
   final String author;
   final String date;
-  final List<ArticleLabel> labels;
+  final List<String> tags;
   final String content;
 
   const DetailArtikelScreen({
@@ -17,7 +16,7 @@ class DetailArtikelScreen extends StatelessWidget {
     required this.title,
     required this.author,
     required this.date,
-    required this.labels,
+    required this.tags,
     required this.content,
   });
 

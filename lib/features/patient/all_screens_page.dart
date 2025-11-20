@@ -11,7 +11,6 @@ class AllScreensPage extends StatelessWidget {
       _RouteItem('Profil', '/profile'),
       _RouteItem('Edit Profil', '/edit-profil'),
       _RouteItem('Identitas', '/identity'),
-      _RouteItem('Artikel', '/artikel'),
       _RouteItem('Riwayat Konsultasi', '/consultation-history'),
       _RouteItem('Jadwal Booking', '/booking-screen'),
       _RouteItem('Pilih Dokter', '/select-doctor'),
