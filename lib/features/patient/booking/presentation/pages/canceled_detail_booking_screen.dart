@@ -6,7 +6,7 @@ import 'booking_schedule.dart';
 // 🔹 Warna tema — sesuai style sebelumnya
 const Color blueDark = Color(0xFF2158A1);   // Biru tua
 const Color blueLight = Color(0xFF4DAFFF);  // Biru muda
-const Color redStatus = Color(0xFFE94242);  // Merah untuk status & tombol
+const Color redStatus = Color.fromARGB(255, 209, 27, 27);  // Merah untuk status & tombol
 
 class CanceledDetailBookingScreen extends StatelessWidget {
   final Booking booking;

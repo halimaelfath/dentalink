@@ -1,3 +1,4 @@
+import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,7 +7,8 @@ import 'booking_schedule.dart';
 // 🔹 Warna tema — sesuai style sebelumnya
 const Color blueDark = Color(0xFF2158A1);
 const Color blueLight = Color(0xFF4DAFFF);
-const Color redCancel = Color(0xFFE94242); // warna tombol batalkan
+const Color redCancel = Color.fromARGB(255, 209, 27, 27);
+const Color redmuda = Color(0xFFE94242); // warna tombol batalkan
 
 class ScheduledDetailBookingScreen extends StatelessWidget {
   final Booking booking;
@@ -201,12 +203,16 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: redCancel,
-                      borderRadius: BorderRadius.circular(20),
+                      gradient: LinearGradient(
+                        colors: [redCancel, redmuda],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
                       child: Text(
-                        "Batalkan Reservasi",
+                        "Batalkan",
                         style: GoogleFonts.instrumentSans(
                           textStyle: const TextStyle(
                             fontSize: 16,
@@ -278,15 +284,22 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: false,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
         return Padding(
-          padding: MediaQuery.of(context).viewInsets,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+            left: 0,
+            right: 0,
+            top: 0,
+          ),
           child: SizedBox(
-            height: 426, // inggi popup — bisa disesuaikan
+            height: 426,
             child: Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(24.0),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -295,11 +308,10 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox(height: 20,),
-                  // 🔹 GAMBAR (FOTO) — GANTI DENGAN ASSET ANDA
+                  SizedBox(height: 20),
                   Image.asset(
-                    'assets/images/cancel_booking.png', // 📸 GANTI PATH INI!
-                    height: 149, // atur tinggi gambar
+                    'assets/images/cancel_booking.png',
+                    height: 149,
                     fit: BoxFit.contain,
                   ),
                   const SizedBox(height: 20),
@@ -322,28 +334,34 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                   SizedBox(
                     height: 42,
                     width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
+                    child: InkWell( // Mengganti ElevatedButton dengan InkWell
+                      onTap: () {
                         Navigator.pop(context); // tutup popup
                         // TODO: Tambahkan logika pembatalan (API, navigasi, dll)
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text("Booking berhasil dibatalkan")),
+                          const SnackBar(content: Text("Booking berhasil dibatalkan")),
                         );
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: redCancel,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(10), // Radius sudut untuk efek klik
+                      child: Container( // Wadah untuk menerapkan Gradien
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(vertical: 8), // Padding disesuaikan agar tinggi 42
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient( // GRADIENT DITEMPATKAN DI SINI
+                            colors: [redCancel, redmuda],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(10), // Bentuk/radius sudut
                         ),
-                      ),
-                      child: Text(
-                        "Iya, batalkan",
-                        style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
+                        child: Text(
+                          "Iya, batalkan",
+                          style: GoogleFonts.instrumentSans(
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),

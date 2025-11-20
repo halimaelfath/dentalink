@@ -31,6 +31,14 @@ class Booking {
   });
 }
 
+// 🔹 WARNA TEMA — DIBUAT SEBAGAI CONST
+const Color blueDark = Color(0xFF2158A1);
+const Color blueLight = Color(0xFF4DAFFF);
+const Color redCancel = Color.fromARGB(255, 209, 27, 27);
+const Color greenStatus = Color(0xFF84BA1F);
+const Color greyBackground = Color(0xFFF0F0F0);
+const Color greyBorder = Color(0xFF84BCEA);
+
 // --- LAYAR UTAMA ---
 class JadwalBookingScreen extends StatefulWidget {
   const JadwalBookingScreen({super.key});
@@ -214,7 +222,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       },
                       decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        hintText: "Cari booking...",
+                        hintText: "Search",
                         prefixIcon: Padding(
                           padding: const EdgeInsets.only(left: 8, right: 4),
                           child: Icon(Icons.search, color: Colors.grey[400], size: 20),
@@ -234,7 +242,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                     border: Border.all(color: Colors.grey[300]!),
                   ),
                   child: PopupMenuButton<int>(
-                    icon: Icon(Icons.filter_list, color: Colors.grey[400], size: 20),
+                    icon: Icon(Icons.filter_list, color: blueDark, size: 20),
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -248,9 +256,9 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                     },
                     itemBuilder: (context) => [
                       PopupMenuItem(value: 0, child: _buildFilterItem("Semua", Colors.black)),
-                      PopupMenuItem(value: 1, child: _buildFilterItem("Terjadwal", Color(0xFF2158A1))),
-                      PopupMenuItem(value: 2, child: _buildFilterItem("Selesai", Color(0xFF84BA1F))),
-                      PopupMenuItem(value: 3, child: _buildFilterItem("Dibatalkan", Color(0xFFE94242))),
+                      PopupMenuItem(value: 1, child: _buildFilterItem("Terjadwal", blueDark)),
+                      PopupMenuItem(value: 2, child: _buildFilterItem("Selesai", greenStatus)),
+                      PopupMenuItem(value: 3, child: _buildFilterItem("Dibatalkan", redCancel)),
                     ],
                   ),
                 ),
@@ -289,33 +297,42 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   Widget _buildTabBar() {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 0),
+      width: 350,
       decoration: BoxDecoration(
-        color: Color(0xFFF0F0F0), // abu-abu muda
+        color: greyBackground,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min, // 👈 ini kuncinya! agar tidak stretch ke lebar layar
+      child: Stack(
         children: [
-          // 🔹 Tombol 1
-          // 🔹 Tombol 1: "Buat Jadwal Booking"
-          Container(
-            width: 175,
-            height: 45,
-            child: GestureDetector(
-              onTap: () {
-                _pageController.animateToPage(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: _currentPageIndex == 0 // 👈 Tambahkan ini!
-                      ? LinearGradient(
-                          colors: [Color(0xFF4DAFFF), Color(0xFF2158A1)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(20),
+          // 🔹 LAYER BIRU GRADIENT YANG SLIDE
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            alignment: _currentPageIndex == 0
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            child: Container(
+              width: 175,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [blueLight, blueDark],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+
+          // 🔹 TEKS DI ATAS
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 175,
+                height: 44,
                 child: Center(
                   child: Text(
                     "Buat Jadwal Booking",
@@ -323,37 +340,15 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       textStyle: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: _currentPageIndex == 0 ? Colors.white : Color(0xFF2158A1), // ✅ teks putih saat aktif
+                        color: _currentPageIndex == 0 ? Colors.white : blueDark,
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          // 🔹 Tombol 2: "Booking Terjadwal"
-          Container(
-            width: 175,
-            height: 44,
-            child: GestureDetector(
-              onTap: () {
-                _pageController.animateToPage(1, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
-                setState(() {
-                  _selectedFilterIndex = 0;
-                  _searchQuery = '';
-                });
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: _currentPageIndex == 1
-                      ? LinearGradient(
-                          colors: [Color(0xFF4DAFFF), Color(0xFF2158A1)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+              SizedBox(
+                width: 175,
+                height: 44,
                 child: Center(
                   child: Text(
                     "Booking Terjadwal",
@@ -361,62 +356,47 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       textStyle: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: _currentPageIndex == 1 ? Colors.white : Color(0xFF2158A1),
+                        color: _currentPageIndex == 1 ? Colors.white : blueDark,
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildTab(String label, int index) {
-    final bool isSelected = _currentPageIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          _pageController.animateToPage(
-            index,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-          );
-          if (index == 1) {
-            setState(() {
-              _selectedFilterIndex = 0;
-              _searchQuery = '';
-            });
-          }
-        },
-        child: Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: isSelected ? null : Color(0xFFF0F0F0),
-            gradient: isSelected
-                ? LinearGradient(
-                    colors: [Color(0xFF4DAFFF), Color(0xFF2158A1)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  )
-                : null,
-            borderRadius: BorderRadius.circular(20), // ✅ SEMUA SISI BULAT
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: GoogleFonts.instrumentSans(
-                textStyle: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: isSelected ? Colors.white : Color(0xFF4DAFFF),
-                ),
+          // 🔹 AREA KLIK
+          Positioned.fill(
+            left: 0,
+            right: 175,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  _pageController.animateToPage(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                },
               ),
             ),
           ),
-        ),
+          Positioned.fill(
+            left: 175,
+            right: 0,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  _pageController.animateToPage(1, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                  setState(() {
+                    _selectedFilterIndex = 0;
+                    _searchQuery = '';
+                  });
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -435,7 +415,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
           });
         },
         children: [
-          // Tab 1: Buat Jadwal Booking
           Center(
             child: Text(
               "Halaman Buat Jadwal Booking\nakan diisi oleh temanmu",
@@ -448,7 +427,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
               ),
             ),
           ),
-          // Tab 2: Booking Terjadwal
           _buildBookingList(),
         ],
       ),
@@ -487,7 +465,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: Color(0xFF84BCEA),
+              color: greyBorder,
               width: 1.0,
             ),
           ),
@@ -602,15 +580,15 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
     switch (status) {
       case BookingStatus.terjadwal:
         text = 'Terjadwal';
-        textColor = Color(0xFF2158A1);
+        textColor = blueDark;
         break;
       case BookingStatus.selesai:
         text = 'Selesai';
-        textColor = Color(0xFF84BA1F);
+        textColor = greenStatus;
         break;
       case BookingStatus.dibatalkan:
         text = 'Dibatalkan';
-        textColor = Color(0xFFE94242);
+        textColor = redCancel;
         break;
     }
     return Container(
@@ -637,11 +615,11 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
   Color _getStatusColor(BookingStatus status) {
     switch (status) {
       case BookingStatus.terjadwal:
-        return Color(0xFF2158A1);
+        return blueDark;
       case BookingStatus.selesai:
-        return Color(0xFF84BA1F);
+        return greenStatus;
       case BookingStatus.dibatalkan:
-        return Color(0xFFE94242);
+        return redCancel;
     }
   }
 }
