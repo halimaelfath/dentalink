@@ -1,7 +1,12 @@
+//! import 'dart:ffi';
+import 'package:dentalink/core/services/api_service.dart';
 import 'package:flutter/material.dart';
 
 class UpdatePasswordPage extends StatefulWidget {
-  const UpdatePasswordPage({super.key});
+  final String? token;
+  final String? email;
+
+  const UpdatePasswordPage({super.key, this.token, this.email});
 
   @override
   State<UpdatePasswordPage> createState() => _UpdatePasswordPageState();
@@ -9,7 +14,8 @@ class UpdatePasswordPage extends StatefulWidget {
 
 class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   bool hidePassword = true;
   bool hideConfirmPassword = true;
@@ -24,14 +30,10 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              
               /// 🔹 LOGO + TITLE (seperti di halaman reset password)
               Row(
                 children: [
-                  Image.asset(
-                    "assets/images/logo.png",
-                    height: 35,
-                  ),
+                  Image.asset("assets/images/logo.png", height: 35),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,10 +82,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
               const SizedBox(height: 8),
               const Text(
                 "Buat ulang password anda",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
 
               const SizedBox(height: 30),
@@ -161,13 +160,15 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final pass = passwordController.text.trim();
                     final confirm = confirmPasswordController.text.trim();
 
                     if (pass.isEmpty || confirm.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("Password tidak boleh kosong")),
+                        const SnackBar(
+                          content: Text("Password tidak boleh kosong"),
+                        ),
                       );
                       return;
                     }
@@ -179,9 +180,44 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                       return;
                     }
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Password berhasil diubah!")),
-                    );
+                    //? Token Password
+                    final token = widget.token;
+                    final email = widget.email;
+
+                    if (token == null || email == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Link Reset Telah Kadaluarsa"),
+                        ),
+                      );
+                      return;
+                    }
+
+                    try {
+                      final result = await ApiService().resetPassword(
+                        email: email,
+                        token: token,
+                        password: pass,
+                        passwordConfirmation: confirm,
+                      );
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            result['message'] ?? "Password berhasil di ubah!",
+                          ),
+                        ),
+                      );
+
+                      //? Navigasi Login
+                      Navigator.of(
+                        context,
+                      ).pushNamedAndRemoveUntil('/login', (route) => false);
+                    } catch (e) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(e.toString())));
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     elevation: 3,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 
@@ -131,6 +132,62 @@ class ApiService {
         rethrow;
       }
       throw ApiException('Gagal logout. Periksa koneksi internet Anda.', 0);
+    }
+  }
+
+  //? Forgot Password
+  Future<Map<String, dynamic>> forgotPassword(String email) async {
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '${ApiConstants.baseUrl}${ApiConstants.forgotPasswordEndpoint}',
+        ),
+        headers: getHeaders(),
+        body: json.encode({'email': email}),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal Mengirim Email Reset Password, Periksa Kembali Koneksi Intenet Anda',
+        0,
+      );
+    }
+  }
+
+  //? Reset Password
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String token,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '${ApiConstants.baseUrl}${ApiConstants.resetPasswordEndpoint}',
+        ),
+        headers: getHeaders(),
+        body: json.encode({
+          'email': email,
+          'token': token,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal Reset Password, Periksa Kembali Koneksi Intenet Anda',
+        0,
+      );
     }
   }
 }

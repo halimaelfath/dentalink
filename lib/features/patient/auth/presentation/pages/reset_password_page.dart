@@ -1,4 +1,6 @@
+import 'package:dentalink/core/services/api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(const MyApp());
@@ -19,7 +21,7 @@ class MyApp extends StatelessWidget {
 class ResetPasswordPage extends StatelessWidget {
   ResetPasswordPage({super.key});
 
-  final TextEditingController emailController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -33,28 +35,25 @@ class ResetPasswordPage extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Image.asset(
-                    "assets/images/logo.png",
-                    height: 35,
-                  ),
+                  Image.asset("assets/images/logo.png", height: 35),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         "Graha Dental App",
-                        style: TextStyle(
+                        style: GoogleFonts.instrumentSans(
                           fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black87,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2158A1),
                         ),
                       ),
                       Text(
                         "DentaLink",
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2F57DA),
+                          color: Color(0xFF2158A1),
                         ),
                       ),
                     ],
@@ -66,40 +65,44 @@ class ResetPasswordPage extends StatelessWidget {
 
               Center(
                 child: Image.asset(
-                  "assets/images/gigi1.png",   // ← sudah benar!
+                  "assets/images/gigi1.png", // ← sudah benar!
                   height: 200,
                 ),
               ),
 
               const SizedBox(height: 40),
 
-              const Text(
+              Text(
                 "Reset Password",
-                style: TextStyle(
-                  fontSize: 26,
+                style: GoogleFonts.poppins(
+                  fontSize: 30,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF2F57DA),
                 ),
               ),
 
-              const SizedBox(height: 6),
-
-              const Text(
+              Text(
                 "Reset password anda",
-                style: TextStyle(color: Colors.black54, fontSize: 14),
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF515978)
+                )
               ),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 20),
 
               TextField(
-                controller: emailController,
+                controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   hintText: "Email",
                   filled: true,
                   fillColor: const Color(0xFFF3F3F3),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -107,14 +110,14 @@ class ResetPasswordPage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 60),
+              const SizedBox(height: 350),
 
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {
-                    final email = emailController.text.trim();
+                  onPressed: () async {
+                    final email = _emailController.text.trim();
 
                     if (email.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -125,9 +128,22 @@ class ResetPasswordPage extends StatelessWidget {
                       return;
                     }
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text("Permintaan reset untuk $email")),
-                    );
+                    try {
+                      final result = await ApiService().forgotPassword(email);
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            result['message'] ??
+                                "Link Reset Telah Terkirim, Cek Email Anda",
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text("Error: ${e.toString()}")),
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     elevation: 3,
@@ -161,7 +177,6 @@ class ResetPasswordPage extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 40),
             ],
           ),

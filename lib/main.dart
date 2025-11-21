@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/update_password_page.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/forgot_password_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,7 +17,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       // langsung arahkan ke UpdatePasswordPage
-      home: UpdatePasswordPage(),
+      home: ResetPasswordPage(),
     );
   }
 }
