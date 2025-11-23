@@ -1,6 +1,23 @@
 // ...existing code...
 import 'package:flutter/material.dart';
 
+double _sectionItemWidth(BuildContext context) {
+  final double screenWidth = MediaQuery.of(context).size.width;
+  if (screenWidth <= 0) {
+    return 0;
+  }
+  return screenWidth * 0.9;
+}
+
+double _sectionViewportFraction(BuildContext context) {
+  final double screenWidth = MediaQuery.of(context).size.width;
+  if (screenWidth <= 0) {
+    return 1;
+  }
+  final double fraction = _sectionItemWidth(context) / screenWidth;
+  return fraction.clamp(0.0, 1.0);
+}
+
 class PatientHomeScreen extends StatelessWidget {
   const PatientHomeScreen({super.key});
 
@@ -68,6 +85,8 @@ class _ArtikelSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double cardWidth = _sectionItemWidth(context);
+    final double viewportFraction = _sectionViewportFraction(context);
     // Data dummy untuk artikel, bisa diganti dengan data dari internet nanti
     final List<Map<String, dynamic>> articles = [
       {
@@ -129,24 +148,33 @@ class _ArtikelSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         // Daftar artikel yang bisa di-scroll
-        SizedBox(
-          height: 258, // Tinggi sesuai permintaan
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemCount: articles.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: EdgeInsets.only(
-                  left: index == 0 ? 21.0 : 0,
-                  right: index == articles.length - 1 ? 0 : 16,
-                ),
-                child: _ArtikelCard(
-                  width: 361, // Lebar sesuai permintaan
-                  article: articles[index],
-                ),
-              );
-            },
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21.0),
+          child: SizedBox(
+            height: 258, // Tinggi sesuai permintaan
+            width: double.infinity,
+            child: PageView.builder(
+              controller: PageController(viewportFraction: viewportFraction),
+              padEnds: false,
+              itemCount: articles.length,
+              itemBuilder: (context, index) {
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index == articles.length - 1 ? 0 : 16,
+                    ),
+                    child: SizedBox(
+                      width: cardWidth,
+                      child: _ArtikelCard(
+                        width: cardWidth,
+                        article: articles[index],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -291,6 +319,8 @@ class _VideoEdukasiSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double cardWidth = _sectionItemWidth(context);
+    final double viewportFraction = _sectionViewportFraction(context);
     // Data dummy untuk video, bisa diganti dengan data dari internet nanti
     final List<Map<String, String>> videos = [
       {
@@ -348,24 +378,33 @@ class _VideoEdukasiSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         // Daftar video yang bisa di-scroll
-        SizedBox(
-          height: 191, // Tinggi sesuai permintaan
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemCount: videos.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: EdgeInsets.only(
-                  left: index == 0 ? 21.0 : 0,
-                  right: index == videos.length - 1 ? 0 : 16,
-                ),
-                child: _VideoCard(
-                  width: 361, // Lebar sesuai permintaan
-                  video: videos[index],
-                ),
-              );
-            },
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21.0),
+          child: SizedBox(
+            height: 191, // Tinggi sesuai permintaan
+            width: double.infinity,
+            child: PageView.builder(
+              controller: PageController(viewportFraction: viewportFraction),
+              padEnds: false,
+              itemCount: videos.length,
+              itemBuilder: (context, index) {
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index == videos.length - 1 ? 0 : 16,
+                    ),
+                    child: SizedBox(
+                      width: cardWidth,
+                      child: _VideoCard(
+                        width: cardWidth,
+                        video: videos[index],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -742,11 +781,10 @@ class _MenuButtons extends StatelessWidget {
             SizedBox(width: spacing),
             Expanded(
               child: _StyledMenuButton(
-                icon: Image.asset(
-                  'assets/navbar/tooth_outline.png',
+                icon: const Icon(
+                  Icons.chat_bubble_outline,
                   color: Colors.white,
-                  width: 23.0,
-                  height: 23.0,
+                  size: 26.0,
                 ),
                 text: "Konsultasi",
                 onTap: () {
@@ -843,10 +881,7 @@ class _StyledMenuButton extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(11),
-                      bottomLeft: Radius.circular(11),
-                    ),
+                    borderRadius: BorderRadius.circular(11),
                   ),
                   child: Center(child: icon),
                 ),
@@ -887,6 +922,8 @@ class _PromotionSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double cardWidth = _sectionItemWidth(context);
+    final double viewportFraction = _sectionViewportFraction(context);
     // Data dummy untuk gambar promosi, bisa diganti dengan data dari internet nanti
     final List<String> promotionImages = [
       'assets/artikel1.jpg',
@@ -923,57 +960,65 @@ class _PromotionSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 149, // Ukuran tinggi diubah sesuai permintaan
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal, // Aktifkan scroll horizontal
-            padding: EdgeInsets.zero, // Hapus padding default ListView
-            itemCount: promotionImages.length,
-            itemBuilder: (context, index) {
-              // Beri jarak di sisi kanan setiap item, kecuali item terakhir
-              return Padding(
-                padding: EdgeInsets.only(
-                  left: index == 0
-                      ? 21.0
-                      : 0, // Padding kiri hanya untuk item pertama
-                  right: index == promotionImages.length - 1 ? 0 : 16,
-                ),
-                child: Container(
-                  width: 361, // Ukuran lebar diubah sesuai permintaan
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.0),
-                    color: const Color(0xFFD9D9D9),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16.0),
-                    child: Image.asset(
-                      promotionImages[index],
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16.0),
-                            color: const Color(0xFFD9D9D9),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21.0),
+          child: SizedBox(
+            height: 149, // Ukuran tinggi diubah sesuai permintaan
+            width: double.infinity,
+            child: PageView.builder(
+              controller: PageController(viewportFraction: viewportFraction),
+              padEnds: false,
+              itemCount: promotionImages.length,
+              itemBuilder: (context, index) {
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index == promotionImages.length - 1 ? 0 : 16,
+                    ),
+                    child: SizedBox(
+                      width: cardWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16.0),
+                          color: const Color(0xFFD9D9D9),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16.0),
+                          child: Image.asset(
+                            promotionImages[index],
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16.0),
+                                  color: const Color(0xFFD9D9D9),
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF2158A1),
+                                      Color(0xFF4DAFFF)
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.image_not_supported,
+                                    color: Colors.white,
+                                    size: 48,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.image_not_supported,
-                              color: Colors.white,
-                              size: 48,
-                            ),
-                          ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ], // Penutup yang benar untuk Column

@@ -1,4 +1,4 @@
-import 'package:dentalink/features/patient/booking/presentation/pages/list_klinik.dart';
+import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
 import 'package:flutter/material.dart';
 
 // Import screens
@@ -44,7 +44,7 @@ class MyApp extends StatelessWidget {
         // patient/home routes used by the UI
         '/patient_home': (context) => const MainPage(),
         '/diagnosis': (context) => const DiagnosisScreen(),
-        '/booking-klinik': (context) => const KlinikListScreen(),
+        '/booking-klinik': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
         '/artikel': (context) => const ArtikelDentaLinkScreen(),
         '/denta-points': (context) => const DentaPointPage(),

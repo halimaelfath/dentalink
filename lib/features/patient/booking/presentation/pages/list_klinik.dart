@@ -386,26 +386,12 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              _buildHeader(),
-              // --- REVISI 3: Tabs dipindah ke ATAS Map (di bawah header) ---
-              _buildTabs(),
-              // ---------------------------------------------------------
               _buildMapSection(),
-              _selectedTabIndex == 0
-                  ? _buildBuatJadwalContent()
-                  : _buildBookingTerjadwalContent(),
+              _buildBuatJadwalContent(),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return HeaderWithPolkaDots(
-      // --- REVISI 1: Hapus Callback BackButton ---
-      onFilterPressed: () => _showFilterDialog(),
-      searchController: _searchController,
     );
   }
 
@@ -581,100 +567,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     return markers;
   }
 
-  // GANTI FUNGSI _buildTabs YANG LAMA DENGAN INI
-  Widget _buildTabs() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 35.0, vertical: 10.0),
-      child: Container(
-        height: 36,
-        decoration: BoxDecoration(
-          color: Colors.grey[200], // Warna background abu-abu untuk wadah utama
-          borderRadius: BorderRadius.circular(10.0),
-        ),
-        child: Row(
-          children: [
-            // Tab 1: Buat Jadwal Booking
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedTabIndex = 0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10.0),
-                    // Jika aktif: Pakai Gradasi. Jika tidak: Transparan
-                    gradient: _selectedTabIndex == 0
-                        ? const LinearGradient(
-                            colors: [
-                              Color(0xFF2158A1), // Biru Tua
-                              Color(0xFF4DAFFF), // Biru Muda
-                            ],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          )
-                        : null,
-                    color: _selectedTabIndex == 0 ? null : Colors.transparent,
-                  ),
-                  child: Center(
-                    child: Text(
-                      "Buat Jadwal Booking",
-                      style: TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontWeight: FontWeight.w400,
-                        fontSize: 13,
-                        // Jika aktif: Putih. Jika tidak: Biru/Abu (sesuai gambar)
-                        color: _selectedTabIndex == 0
-                            ? Colors.white
-                            : const Color(0xFF4DAFFF),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Tab 2: Booking Terjadwal
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedTabIndex = 1),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10.0),
-                    // Jika aktif: Pakai Gradasi. Jika tidak: Transparan
-                    gradient: _selectedTabIndex == 1
-                        ? const LinearGradient(
-                            colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          )
-                        : null,
-                    color: _selectedTabIndex == 1 ? null : Colors.transparent,
-                  ),
-                  child: Center(
-                    child: Text(
-                      "Booking Terjadwal",
-                      style: TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontWeight: FontWeight.w400,
-                        fontSize: 13,
-                        // Jika aktif: Putih. Jika tidak: Biru/Abu
-                        color: _selectedTabIndex == 1
-                            ? Colors.white
-                            : const Color(0xFF4DAFFF),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // HAPUS FUNGSI _buildTabButton KARENA TIDAK DIPAKAI LAGI
-
-  // HAPUS FUNGSI _buildTabButton KARENA TIDAK DIPAKAI LAGI
-
   Widget _buildBuatJadwalContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -683,22 +575,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         // _buildListHeader(), // <-- Dihapus
         _buildClinicListView(),
       ],
-    );
-  }
-
-  Widget _buildBookingTerjadwalContent() {
-    return Container(
-      padding: const EdgeInsets.all(50),
-      child: Center(
-        child: Text(
-          "Tidak ada booking terjadwal.",
-          style: TextStyle(
-            fontFamily: 'Instrument Sans',
-            fontSize: 16,
-            color: Colors.grey,
-          ),
-        ),
-      ),
     );
   }
 

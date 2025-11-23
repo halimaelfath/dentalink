@@ -31,7 +31,16 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
       ByteData? byteData = await image.toByteData(
         format: ui.ImageByteFormat.png,
       );
-      Uint8List pngBytes = byteData!.buffer.asUint8List();
+      if (byteData == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Gagal mengunduh resep: Data gambar tidak tersedia"),
+          ),
+        );
+        return;
+      }
+      Uint8List pngBytes = byteData.buffer.asUint8List();
       final msg = await savePrescriptionPng(pngBytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 // Impor halaman home
 import '../home/presentation/pages/home_screen.dart';
 import '../consultation/presentation/pages/consultation_screen.dart';
-import '../booking/presentation/pages/list_klinik.dart';
+import '../booking/presentation/pages/booking_schedule.dart';
 import '../articles/presentation/pages/artikel_screen.dart';
 import '../profile/presentation/pages/profile_screen.dart';
 
@@ -34,7 +34,7 @@ class _MainPageState extends State<MainPage> {
     final List<Widget> widgetOptions = <Widget>[
       const PatientHomeScreen(),
       const ConsultationScreen(),
-      const KlinikListScreen(),
+      const JadwalBookingScreen(),
       const ArtikelDentaLinkScreen(),
       const ProfileScreen(),
     ];
@@ -78,94 +78,13 @@ class _MainPageState extends State<MainPage> {
     );
   }
 
-  /// Method untuk membangun item navigasi dengan icon gigi dari assets.
+  /// Method untuk membangun item navigasi dengan icon bubble chat.
   Widget _buildNavItemWithToothIcon(String label, int index) {
-    final bool isSelected = _selectedIndex == index;
-
-    // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
-    if (isSelected) {
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(16.0),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 10.0,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    'assets/navbar/tooth.png',
-                    width: 20.0,
-                    height: 20.0,
-                    color: Colors.white,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Icon(Icons.error, color: Colors.white, size: 20.0);
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.0,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Jika item tidak terpilih, tampilkan widget biasa dengan icon gigi outline.
-    return Expanded(
-      child: InkWell(
-        onTap: () => _onItemTapped(index),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/navbar/tooth_outline.png',
-              width: 24.0,
-              height: 24.0,
-              color: Colors.black,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, color: Colors.black, size: 24.0);
-              },
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.black, fontSize: 14.0),
-                maxLines: 1,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return _buildNavItem(
+      Icons.chat_bubble_outline,
+      Icons.chat_bubble,
+      label,
+      index,
     );
   }
 

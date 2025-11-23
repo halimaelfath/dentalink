@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/models/user.dart';
-import 'package:dentalink/core/constants/colors.dart'; 
+import 'package:dentalink/core/constants/colors.dart';
 
 // Import the file containing the popup function
 import 'package:dentalink/features/patient/confirmation/presentation/pages/confirmation_screen_doctor.dart';
@@ -36,12 +37,48 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   void _loadDummyDoctors() {
     Future.delayed(const Duration(seconds: 1), () {
       List<User> dummyData = [
-        User(id: 1, name: 'dr. Bagas', email: 'Spesialis Konservasi Gigi', avatar: 'assets/images/ava_bagas.jpg', isOnline: true),
-        User(id: 2, name: 'dr. Tchaikovsky', email: 'Spesialis Bedah Gigi', avatar: 'assets/images/ava_tchai.jpg', isOnline: false),
-        User(id: 3, name: 'dr. Ghozy Pertama', email: 'Spesialis Konservasi Gigi', avatar: 'assets/images/ava_ghozy1.jpg', isOnline: false),
-        User(id: 4, name: 'dr. Ghozy Second Account', email: 'Spesialis Behel', avatar: 'assets/images/ava_ghozy2.jpg', isOnline: true),
-        User(id: 5, name: 'dr. Javes Saint Claire', email: 'Spesialis Ligma', avatar: 'assets/images/ava_javes.jpg', isOnline: true),
-        User(id: 6, name: 'dr. Joseph Makmur', email: 'Spesialis Behel', avatar: 'assets/images/ava_joseph.jpg', isOnline: true),
+        User(
+          id: 1,
+          name: 'dr. Bagas',
+          email: 'Spesialis Konservasi Gigi',
+          avatar: 'assets/images/ava_bagas.jpg',
+          isOnline: true,
+        ),
+        User(
+          id: 2,
+          name: 'dr. Tchaikovsky',
+          email: 'Spesialis Bedah Gigi',
+          avatar: 'assets/images/ava_tchai.jpg',
+          isOnline: false,
+        ),
+        User(
+          id: 3,
+          name: 'dr. Ghozy Pertama',
+          email: 'Spesialis Konservasi Gigi',
+          avatar: 'assets/images/ava_ghozy1.jpg',
+          isOnline: false,
+        ),
+        User(
+          id: 4,
+          name: 'dr. Ghozy Second Account',
+          email: 'Spesialis Behel',
+          avatar: 'assets/images/ava_ghozy2.jpg',
+          isOnline: true,
+        ),
+        User(
+          id: 5,
+          name: 'dr. Javes Saint Claire',
+          email: 'Spesialis Ligma',
+          avatar: 'assets/images/ava_javes.jpg',
+          isOnline: true,
+        ),
+        User(
+          id: 6,
+          name: 'dr. Joseph Makmur',
+          email: 'Spesialis Behel',
+          avatar: 'assets/images/ava_joseph.jpg',
+          isOnline: true,
+        ),
       ];
       setState(() {
         _allDoctors = dummyData;
@@ -54,16 +91,28 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   void _filterDoctors() {
     final RegExp nonAlphabetic = RegExp(r'[^a-zA-Z]');
-    String query = _searchController.text.toLowerCase().replaceAll(nonAlphabetic, '');
+    String query = _searchController.text.toLowerCase().replaceAll(
+      nonAlphabetic,
+      '',
+    );
 
     setState(() {
       _displayedDoctors = _allDoctors.where((doctor) {
-        final nameSanitized = doctor.name!.toLowerCase().replaceAll(nonAlphabetic, '');
-        final specialtySanitized = doctor.email!.toLowerCase().replaceAll(nonAlphabetic, '');
-        bool matchesSearch = nameSanitized.contains(query) || specialtySanitized.contains(query);
+        final nameSanitized = doctor.name!.toLowerCase().replaceAll(
+          nonAlphabetic,
+          '',
+        );
+        final specialtySanitized = doctor.email!.toLowerCase().replaceAll(
+          nonAlphabetic,
+          '',
+        );
+        bool matchesSearch =
+            nameSanitized.contains(query) || specialtySanitized.contains(query);
         bool matchesStatus = true;
-        if (_filterStatus == 'Online') matchesStatus = doctor.isOnline == true;
-        else if (_filterStatus == 'Offline') matchesStatus = doctor.isOnline == false;
+        if (_filterStatus == 'Online')
+          matchesStatus = doctor.isOnline == true;
+        else if (_filterStatus == 'Offline')
+          matchesStatus = doctor.isOnline == false;
         return matchesSearch && matchesStatus;
       }).toList();
     });
@@ -84,22 +133,34 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _displayedDoctors.isEmpty
-                    ? const Center(child: Text("Tidak ada dokter ditemukan", style: TextStyle(fontFamily: 'Poppins', color: Colors.grey)))
-                    : ListView.builder(
-                        padding: const EdgeInsets.only(left: listHorizontalPadding, right: listHorizontalPadding, bottom: 16.0),
-                        itemCount: _displayedDoctors.length,
-                        itemBuilder: (context, index) {
-                          final doctor = _displayedDoctors[index];
-                          return DoctorCard(
-                            doctor: doctor,
-                            // --- CALL THE POPUP FUNCTION HERE ---
-                            onTap: () {
-                              showConfirmationDoctorSheet(context, doctor);
-                            },
-                            // ------------------------------------
-                          );
-                        },
+                ? const Center(
+                    child: Text(
+                      "Tidak ada dokter ditemukan",
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        color: Colors.grey,
                       ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(
+                      left: listHorizontalPadding,
+                      right: listHorizontalPadding,
+                      bottom: 16.0,
+                    ),
+                    itemCount: _displayedDoctors.length,
+                    itemBuilder: (context, index) {
+                      final doctor = _displayedDoctors[index];
+                      return DoctorCard(
+                        doctor: doctor,
+                        // --- CALL THE POPUP FUNCTION HERE ---
+                        onTap: () {
+                          showConfirmationDoctorSheet(context, doctor);
+                        },
+                        // ------------------------------------
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -107,42 +168,45 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    const double headerHeight = 165.0;
-    return SizedBox(
-      height: headerHeight,
-      child: Stack(
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(
+        32,
+        MediaQuery.of(context).padding.top + 35,
+        32,
+        16,
+      ),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(50),
+          bottomRight: Radius.circular(50),
+        ),
+        image: DecorationImage(
+          image: AssetImage('assets/images/Gradient_Dot.png'),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
-              child: Image.asset('assets/images/Gradient_Dot.png', fit: BoxFit.cover),
+          Text(
+            'Konsultasi',
+            style: GoogleFonts.poppins(
+              textStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.0, MediaQuery.of(context).padding.top + 10, 16.0, 16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text('Konsultasi', style: TextStyle(fontFamily: 'Poppins', fontSize: 20, color: Colors.white, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 5.0), 
-                Row(
-                  children: [
-                    Expanded(child: _buildSearchBar()),
-                    const SizedBox(width: 12),
-                    _buildFilterButton(),
-                  ],
-                ),
-              ],
-            ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(child: _buildSearchBar()),
+              const SizedBox(width: 12),
+              _buildFilterButton(),
+            ],
           ),
         ],
       ),
@@ -152,13 +216,23 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   Widget _buildSearchBar() {
     return Container(
       height: 45.0,
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30.0)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30.0),
+      ),
       child: TextField(
         controller: _searchController,
         decoration: const InputDecoration(
           hintText: 'Search',
-          hintStyle: TextStyle(fontFamily: 'InstrumentSans', color: Colors.grey, fontSize: 14),
-          prefixIcon: Padding(padding: EdgeInsets.only(left: 12.0, right: 8.0), child: Icon(Icons.search, color: Colors.grey, size: 25)),
+          hintStyle: TextStyle(
+            fontFamily: 'InstrumentSans',
+            color: Colors.grey,
+            fontSize: 14,
+          ),
+          prefixIcon: Padding(
+            padding: EdgeInsets.only(left: 12.0, right: 8.0),
+            child: Icon(Icons.search, color: Colors.grey, size: 25),
+          ),
           contentPadding: EdgeInsets.symmetric(vertical: 10.0),
           border: InputBorder.none,
         ),
@@ -168,15 +242,25 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   Widget _buildFilterButton() {
     return Container(
-      width: 45.0, height: 45.0,
-      decoration: const BoxDecoration(color: Color(0xFFEAF6FF), shape: BoxShape.circle),
+      width: 45.0,
+      height: 45.0,
+      decoration: const BoxDecoration(
+        color: Color(0xFFEAF6FF),
+        shape: BoxShape.circle,
+      ),
       child: PopupMenuButton<String>(
         offset: const Offset(0, 50),
         icon: const Icon(Icons.filter_list, color: AppColors.darkBlue),
         color: const Color.fromARGB(255, 246, 245, 255),
         elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.darkBlue, width: 1.0)),
-        onSelected: (v) => setState(() { _filterStatus = v; _filterDoctors(); }),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppColors.darkBlue, width: 1.0),
+        ),
+        onSelected: (v) => setState(() {
+          _filterStatus = v;
+          _filterDoctors();
+        }),
         itemBuilder: (context) => [
           _buildPopupItem('Semua', _filterStatus == 'Semua'),
           _buildPopupItem('Online', _filterStatus == 'Online'),
@@ -188,20 +272,34 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   PopupMenuItem<String> _buildPopupItem(String title, bool isSelected) {
     return PopupMenuItem<String>(
-      value: title, height: 40,
+      value: title,
+      height: 40,
       child: Row(
         children: [
           Container(
-            width: 20, height: 20,
+            width: 20,
+            height: 20,
             decoration: BoxDecoration(
               color: isSelected ? AppColors.darkBlue : Colors.transparent,
               borderRadius: BorderRadius.circular(5.0),
-              border: Border.all(color: isSelected ? AppColors.darkBlue : Colors.grey, width: 2.0),
+              border: Border.all(
+                color: isSelected ? AppColors.darkBlue : Colors.grey,
+                width: 2.0,
+              ),
             ),
-            child: isSelected ? const Icon(Icons.check, size: 16.0, color: Colors.white) : null,
+            child: isSelected
+                ? const Icon(Icons.check, size: 16.0, color: Colors.white)
+                : null,
           ),
           const SizedBox(width: 12),
-          Text(title, style: const TextStyle(fontFamily: 'InstrumentSans', fontWeight: FontWeight.w500, fontSize: 14)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'InstrumentSans',
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
+            ),
+          ),
         ],
       ),
     );
@@ -222,7 +320,12 @@ class DoctorCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 20, spreadRadius: 0, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 20,
+            spreadRadius: 0,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Material(
@@ -236,11 +339,19 @@ class DoctorCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 84, height: 84,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16.0), color: const Color(0xFFF0F0F0)),
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16.0),
+                    color: const Color(0xFFF0F0F0),
+                  ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16.0),
-                    child: Image.asset(doctor.avatar ?? 'assets/images/ava.jpg', fit: BoxFit.cover, errorBuilder: (c,e,s) => const Icon(Icons.person)),
+                    child: Image.asset(
+                      doctor.avatar ?? 'assets/images/ava.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => const Icon(Icons.person),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16.0),
@@ -248,20 +359,49 @@ class DoctorCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(doctor.name ?? 'Dokter', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(
+                        doctor.name ?? 'Dokter',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                       const SizedBox(height: 4.0),
-                      Text(doctor.email ?? 'Spesialis', style: const TextStyle(fontFamily: 'Istok Web', fontSize: 14, color: Colors.black87)),
+                      Text(
+                        doctor.email ?? 'Spesialis',
+                        style: const TextStyle(
+                          fontFamily: 'Istok Web',
+                          fontSize: 14,
+                          color: Colors.black87,
+                        ),
+                      ),
                       const SizedBox(height: 10.0),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 6.0,
+                        ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(20.0),
                           gradient: LinearGradient(
-                            colors: doctor.isOnline == true ? [AppColors.darkBlue, AppColors.lightBlue] : [AppColors.darkRed, AppColors.lightRed],
-                            begin: Alignment.topLeft, end: Alignment.bottomRight,
+                            colors: doctor.isOnline == true
+                                ? [AppColors.darkBlue, AppColors.lightBlue]
+                                : [AppColors.darkRed, AppColors.lightRed],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
                         ),
-                        child: Text(doctor.isOnline == true ? 'Online' : 'Offline', style: const TextStyle(fontFamily: 'InstrumentSans', fontSize: 13, color: Colors.white)),
+                        child: Text(
+                          doctor.isOnline == true ? 'Online' : 'Offline',
+                          style: const TextStyle(
+                            fontFamily: 'InstrumentSans',
+                            fontSize: 13,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
                   ),

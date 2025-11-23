@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'scheduled_detail_booking_screen.dart';
 import 'completed_detail_booking_screen.dart';
 import 'canceled_detail_booking_screen.dart';
+import 'list_klinik.dart';
 
 // --- Model Data ---
 enum BookingStatus { terjadwal, selesai, dibatalkan }
@@ -89,7 +90,8 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   final PageController _pageController = PageController();
   int _currentPageIndex = 0;
-  int _selectedFilterIndex = 0; // 0 = Semua, 1 = Terjadwal, 2 = Selesai, 3 = Dibatalkan
+  int _selectedFilterIndex =
+      0; // 0 = Semua, 1 = Terjadwal, 2 = Selesai, 3 = Dibatalkan
   String _searchQuery = '';
 
   List<Booking> get _filteredBookings {
@@ -102,12 +104,16 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
     if (_searchQuery.isNotEmpty) {
       final query = _searchQuery.toLowerCase();
-      filtered = filtered.where((b) =>
-          b.clinicName.toLowerCase().contains(query) ||
-          b.address.toLowerCase().contains(query) ||
-          b.doctorName.toLowerCase().contains(query) ||
-          b.treatmentPlan.toLowerCase().contains(query) ||
-          b.complaint.toLowerCase().contains(query)).toList();
+      filtered = filtered
+          .where(
+            (b) =>
+                b.clinicName.toLowerCase().contains(query) ||
+                b.address.toLowerCase().contains(query) ||
+                b.doctorName.toLowerCase().contains(query) ||
+                b.treatmentPlan.toLowerCase().contains(query) ||
+                b.complaint.toLowerCase().contains(query),
+          )
+          .toList();
     }
 
     return filtered;
@@ -115,10 +121,14 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   BookingStatus _getStatusFromIndex(int index) {
     switch (index) {
-      case 1: return BookingStatus.terjadwal;
-      case 2: return BookingStatus.selesai;
-      case 3: return BookingStatus.dibatalkan;
-      default: return BookingStatus.terjadwal;
+      case 1:
+        return BookingStatus.terjadwal;
+      case 2:
+        return BookingStatus.selesai;
+      case 3:
+        return BookingStatus.dibatalkan;
+      default:
+        return BookingStatus.terjadwal;
     }
   }
 
@@ -156,7 +166,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   Widget _buildHeaderWithSearch(BuildContext context) {
     return Container(
-      height: 199,
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(32, 35, 32, 16),
       decoration: const BoxDecoration(
@@ -171,9 +180,10 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Jadwal Booking',
+            'Booking Klinik',
             style: GoogleFonts.poppins(
               textStyle: const TextStyle(
                 color: Colors.white,
@@ -182,18 +192,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
               ),
             ),
           ),
-          SizedBox(height: 10),
-          Text(
-            'Anda dapat melihat Jadwal Booking anda disini',
-            style: GoogleFonts.instrumentSans(
-              textStyle: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Row(
@@ -213,11 +212,18 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                         });
                       },
                       decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
                         hintText: "Cari booking...",
                         prefixIcon: Padding(
                           padding: const EdgeInsets.only(left: 8, right: 4),
-                          child: Icon(Icons.search, color: Colors.grey[400], size: 20),
+                          child: Icon(
+                            Icons.search,
+                            color: Colors.grey[400],
+                            size: 20,
+                          ),
                         ),
                         border: InputBorder.none,
                       ),
@@ -234,7 +240,11 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                     border: Border.all(color: Colors.grey[300]!),
                   ),
                   child: PopupMenuButton<int>(
-                    icon: Icon(Icons.filter_list, color: Colors.grey[400], size: 20),
+                    icon: Icon(
+                      Icons.filter_list,
+                      color: Colors.grey[400],
+                      size: 20,
+                    ),
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -247,10 +257,25 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       });
                     },
                     itemBuilder: (context) => [
-                      PopupMenuItem(value: 0, child: _buildFilterItem("Semua", Colors.black)),
-                      PopupMenuItem(value: 1, child: _buildFilterItem("Terjadwal", Color(0xFF2158A1))),
-                      PopupMenuItem(value: 2, child: _buildFilterItem("Selesai", Color(0xFF84BA1F))),
-                      PopupMenuItem(value: 3, child: _buildFilterItem("Dibatalkan", Color(0xFFE94242))),
+                      PopupMenuItem(
+                        value: 0,
+                        child: _buildFilterItem("Semua", Colors.black),
+                      ),
+                      PopupMenuItem(
+                        value: 1,
+                        child: _buildFilterItem("Terjadwal", Color(0xFF2158A1)),
+                      ),
+                      PopupMenuItem(
+                        value: 2,
+                        child: _buildFilterItem("Selesai", Color(0xFF84BA1F)),
+                      ),
+                      PopupMenuItem(
+                        value: 3,
+                        child: _buildFilterItem(
+                          "Dibatalkan",
+                          Color(0xFFE94242),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -268,19 +293,13 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
         Text(
           label,
           style: GoogleFonts.instrumentSans(
-            textStyle: TextStyle(
-              fontSize: 14,
-              color: color,
-            ),
+            textStyle: TextStyle(fontSize: 14, color: color),
           ),
         ),
       ],
@@ -294,7 +313,8 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min, // 👈 ini kuncinya! agar tidak stretch ke lebar layar
+        mainAxisSize: MainAxisSize
+            .min, // 👈 ini kuncinya! agar tidak stretch ke lebar layar
         children: [
           // 🔹 Tombol 1
           // 🔹 Tombol 1: "Buat Jadwal Booking"
@@ -303,11 +323,17 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
             height: 45,
             child: GestureDetector(
               onTap: () {
-                _pageController.animateToPage(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                _pageController.animateToPage(
+                  0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
               },
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: _currentPageIndex == 0 // 👈 Tambahkan ini!
+                  gradient:
+                      _currentPageIndex ==
+                          0 // 👈 Tambahkan ini!
                       ? LinearGradient(
                           colors: [Color(0xFF4DAFFF), Color(0xFF2158A1)],
                           begin: Alignment.centerLeft,
@@ -323,7 +349,9 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       textStyle: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: _currentPageIndex == 0 ? Colors.white : Color(0xFF2158A1), // ✅ teks putih saat aktif
+                        color: _currentPageIndex == 0
+                            ? Colors.white
+                            : Color(0xFF2158A1), // ✅ teks putih saat aktif
                       ),
                     ),
                   ),
@@ -337,7 +365,11 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
             height: 44,
             child: GestureDetector(
               onTap: () {
-                _pageController.animateToPage(1, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                _pageController.animateToPage(
+                  1,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
                 setState(() {
                   _selectedFilterIndex = 0;
                   _searchQuery = '';
@@ -361,7 +393,9 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       textStyle: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: _currentPageIndex == 1 ? Colors.white : Color(0xFF2158A1),
+                        color: _currentPageIndex == 1
+                            ? Colors.white
+                            : Color(0xFF2158A1),
                       ),
                     ),
                   ),
@@ -436,18 +470,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
         },
         children: [
           // Tab 1: Buat Jadwal Booking
-          Center(
-            child: Text(
-              "Halaman Buat Jadwal Booking\nakan diisi oleh temanmu",
-              textAlign: TextAlign.center,
-              style: GoogleFonts.instrumentSans(
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ),
+          const KlinikListScreen(),
           // Tab 2: Booking Terjadwal
           _buildBookingList(),
         ],
@@ -474,11 +497,29 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
       child: InkWell(
         onTap: () {
           if (booking.status == BookingStatus.selesai) {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => CompletedDetailBookingScreen(booking: booking)));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    CompletedDetailBookingScreen(booking: booking),
+              ),
+            );
           } else if (booking.status == BookingStatus.dibatalkan) {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => CanceledDetailBookingScreen(booking: booking)));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    CanceledDetailBookingScreen(booking: booking),
+              ),
+            );
           } else {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => ScheduledDetailBookingScreen(booking: booking)));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    ScheduledDetailBookingScreen(booking: booking),
+              ),
+            );
           }
         },
         borderRadius: BorderRadius.circular(13),
@@ -486,10 +527,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: Color(0xFF84BCEA),
-              width: 1.0,
-            ),
+            border: Border.all(color: Color(0xFF84BCEA), width: 1.0),
           ),
           child: IntrinsicHeight(
             child: Row(
@@ -521,7 +559,11 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(Icons.local_hospital, color: Colors.black, size: 14),
+                                      Icon(
+                                        Icons.local_hospital,
+                                        color: Colors.black,
+                                        size: 14,
+                                      ),
                                       const SizedBox(width: 4),
                                       Text(
                                         booking.clinicName,
@@ -537,9 +579,14 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Icon(Icons.location_on, color: Colors.black, size: 14),
+                                      Icon(
+                                        Icons.location_on,
+                                        color: Colors.black,
+                                        size: 14,
+                                      ),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
@@ -554,13 +601,13 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                           overflow: TextOverflow.ellipsis,
                                           maxLines: 2,
                                         ),
-                                      )
+                                      ),
                                     ],
-                                  )
+                                  ),
                                 ],
                               ),
                             ),
-                            _getStatusChip(booking.status)
+                            _getStatusChip(booking.status),
                           ],
                         ),
                         const Divider(height: 24),

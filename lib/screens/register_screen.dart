@@ -228,9 +228,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     borderRadius: BorderRadius.circular(12),
                     gradient: const LinearGradient(
                       colors: [
-                        Color(0xFF0062E4),
-                        Color(0xFF4DAFFF),
+                        Color(0xFF2158A1),
+                        Color(0xFF4AA3FF),
                       ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                     boxShadow: [
                       BoxShadow(
