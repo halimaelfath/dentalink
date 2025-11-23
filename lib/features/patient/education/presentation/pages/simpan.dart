@@ -73,18 +73,6 @@ class _SimpanPageState extends State<SimpanPage> {
                     child: Stack(
                       children: [
                         ArticleCard(data: article),
-                        // Tombol Hapus (Unsave) Khusus Halaman Ini
-                        Positioned(
-                          top: 10, right: 10,
-                          child: CircleAvatar(
-                            backgroundColor: Colors.white,
-                            radius: 16,
-                            child: IconButton(
-                              icon: Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                              onPressed: () => _confirmUnsave(item.savedId),
-                            ),
-                          ),
-                        )
                       ],
                     ),
                   );
@@ -111,17 +99,6 @@ class _SimpanPageState extends State<SimpanPage> {
                     child: Stack(
                       children: [
                         VideoCard(data: video),
-                        Positioned(
-                          top: 10, right: 10,
-                          child: CircleAvatar(
-                            backgroundColor: Colors.white,
-                            radius: 16,
-                            child: IconButton(
-                              icon: Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                              onPressed: () => _confirmUnsave(item.savedId),
-                            ),
-                          ),
-                        )
                       ],
                     ),
                   );
@@ -154,27 +131,6 @@ class _SimpanPageState extends State<SimpanPage> {
           )
         ],
       ),
-    );
-  }
-
-  void _confirmUnsave(int savedId) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text("Hapus Simpanan"),
-        content: Text("Hapus item ini dari koleksi?"),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal")),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              bool success = await SavedContentApiService().unsaveContent(savedId);
-              if (success) _refreshData(); // Refresh list jika berhasil
-            }, 
-            child: Text("Hapus", style: TextStyle(color: Colors.red))
-          ),
-        ],
-      )
     );
   }
 }
