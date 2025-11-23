@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../home/presentation/pages/home_screen.dart';
 import '../consultation/presentation/pages/consultation_screen.dart';
 import '../booking/presentation/pages/booking_schedule.dart';
-import '../articles/presentation/pages/artikel_screen.dart';
+import '../education/presentation/pages/edukasi_general.dart';
 import '../profile/presentation/pages/profile_screen.dart';
 
 class MainPage extends StatefulWidget {
@@ -35,7 +35,7 @@ class _MainPageState extends State<MainPage> {
       const PatientHomeScreen(),
       const ConsultationScreen(),
       const JadwalBookingScreen(),
-      const ArtikelDentaLinkScreen(),
+      const EdukasiGeneralPage(),
       const ProfileScreen(),
     ];
 

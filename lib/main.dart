@@ -10,7 +10,7 @@ import 'screens/register_screen.dart';
 // Patient feature screens (needed for named routes used in home_screen)
 import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
 import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
-import 'package:dentalink/features/patient/articles/presentation/pages/artikel_screen.dart';
+import 'package:dentalink/features/patient/education/presentation/pages/artikel.dart';
 import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
 
 // Import home pasien (class = PatientHomeScreen)
@@ -46,7 +46,7 @@ class MyApp extends StatelessWidget {
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/booking-klinik': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
-        '/artikel': (context) => const ArtikelDentaLinkScreen(),
+        '/artikel': (context) => ArtikelPage(),
         '/denta-points': (context) => const DentaPointPage(),
       },
     );
