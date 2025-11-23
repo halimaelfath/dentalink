@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart'; // Import ini
-import 'education_models.dart';
+import 'package:dentalink/core/models/article_model.dart';
 
 class DetailArtikelScreen extends StatelessWidget {
   final ArticleModel article; // Terima object model
@@ -34,9 +34,8 @@ class DetailArtikelScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // IMAGE
-                  Container(
-                    width: double.infinity,
-                    height: 200,
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
                     child: Image.network(
                       article.imageUrl, 
                       fit: BoxFit.cover,

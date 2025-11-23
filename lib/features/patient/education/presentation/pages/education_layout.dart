@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'edukasi_general.dart';
-import 'artikel.dart';
-import 'video.dart';
+import '../../../article/presentation/pages/artikel.dart';
+import '../../../video/presentation/pages/video.dart';
 import 'simpan.dart';
 
 class EdukasiLayout extends StatelessWidget {
