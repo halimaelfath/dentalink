@@ -10,12 +10,11 @@ class UserIdentityScreen extends StatelessWidget {
   // Widget untuk bagian Header Custom (Menggantikan AppBar)
   Widget _buildCustomHeader(BuildContext context) {
     // Warna Biru Dominan untuk latar belakang tombol back
-    const Color backButtonBlue = Color(0xFF84BCEA);
 
     return PreferredSize(
       preferredSize: const Size.fromHeight(60.0),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -26,29 +25,29 @@ class UserIdentityScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 29,
+                    width: 35,
                     height: 29,
                     decoration: BoxDecoration(
-                      color: backButtonBlue, // Warna: 0xFF84BCEA
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Padding(
                       padding: EdgeInsets.only(left: 5),
                       child: Icon(
                         Icons.arrow_back_ios,
-                        color: Colors.white,
-                        size: 14.5,
+                        color: Color(0xFF2158A1),
+                        size: 20,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'Detail Akun',
-                    style: GoogleFonts.istokWeb(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w400,
-                      color: Colors
-                          .blueAccent, // Mengubah warna text menjadi hitam agar terlihat di background putih
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: Color(
+                        0xFF2158A1,
+                      ), // Mengubah warna text menjadi hitam agar terlihat di background putih
                     ),
                   ),
                 ],
@@ -79,9 +78,6 @@ class UserIdentityScreen extends StatelessWidget {
     const String jenisKelamin = "Laki - Laki";
     const String nomorTelepon = "0889-5412-074";
 
-    // Warna Biru Dominan dari Tombol "Edit Profile"
-    const Color primaryBlue = Color(0xFF1E88E5);
-
     return Scaffold(
       backgroundColor: Colors.white,
 
@@ -97,7 +93,7 @@ class UserIdentityScreen extends StatelessWidget {
           children: [
             // Bagian Profil (Avatar dan Nama)
             _buildProfileAvatar(context, namaLengkap),
-            const SizedBox(height: 30),
+            const SizedBox(height: 45),
 
             // Field Data Akun
             _buildInfoCard(
@@ -126,7 +122,6 @@ class UserIdentityScreen extends StatelessWidget {
               label: 'Jenis Kelamin',
               value: jenisKelamin,
             ),
-
             const SizedBox(height: 15),
 
             _buildInfoCard(
@@ -134,43 +129,63 @@ class UserIdentityScreen extends StatelessWidget {
               label: 'Nomor Telepon',
               value: nomorTelepon,
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 80),
 
-            // Tombol Edit Profile
             SizedBox(
               width: double.infinity,
-              height: 55,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const EditProfilePage(),
+              height: 50,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    // Shadow yang lebih halus
+                    BoxShadow(
+                      color: primaryBlue.withOpacity(0.3),
+                      spreadRadius: 1,
+                      blurRadius: 6,
+                      offset: const Offset(0, 3),
                     ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                  ],
+                  gradient: const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0xFF0066FF), // Biru lebih gelap (kiri)
+                      Color(0xFF66BFFF), // Biru lebih terang (kanan)
+                    ],
                   ),
-                  elevation: 5,
-                  shadowColor: Colors.black.withOpacity(0.1),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-                child: const Text(
-                  'Edit Profile',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    // Font untuk Tombol terlihat Bold/Semi-Bold
-                    fontFamily: 'Instrument Sans',
-                    color: Colors.white,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const EditProfilePage(),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding:
+                        EdgeInsets.zero, // penting agar gradient tidak rusak
+                  ),
+                  child: const Text(
+                    'Edit Profile',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Poppins',
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -185,9 +200,9 @@ class UserIdentityScreen extends StatelessWidget {
           Stack(
             children: [
               const CircleAvatar(
-                radius: 50,
+                radius: 60,
                 backgroundImage: NetworkImage(
-                  'https://picsum.photos/seed/a042581f/200',
+                  'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180',
                 ),
                 backgroundColor: Colors.grey,
               ),
@@ -197,27 +212,27 @@ class UserIdentityScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white, width: 2),
+                    color: Color(0xFF2158A1),
+                    borderRadius: BorderRadius.circular(50),
+                    border: Border.all(color: Color(0xFF2158A1), width: 3),
                   ),
                   child: const Icon(
                     Icons.photo_camera_outlined,
                     color: Colors.white,
-                    size: 18,
+                    size: 25,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 13),
           Text(
             name,
             style: const TextStyle(
               fontSize: 20,
               // Nama terlihat sangat tebal (Extra-Bold/Black di UI)
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Poppins', // Menggunakan Poppins untuk nama
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Instrument Sans', // Menggunakan Poppins untuk nama
               color: Colors.black,
             ),
           ),

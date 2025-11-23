@@ -162,7 +162,7 @@ class ProfileScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(50.0),
                   child: Image.network(
-                    'https://picsum.photos/seed/a042581f/200', // Ganti dengan path gambar Anda
+                    'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180', // Ganti dengan path gambar Anda
                     width: 70,
                     height: 70,
                     fit: BoxFit.cover,
@@ -177,17 +177,17 @@ class ProfileScreen extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Colors.black,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    SizedBox(height: 1),
                     Text(
                       'Gold Membership',
                       style: TextStyle(
                         fontFamily: 'Instrument Sans',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFFD4AF37), // Warna emas
                       ),
                     ),
@@ -263,7 +263,7 @@ class ProfileScreen extends StatelessWidget {
                     child: Center(
                       child: Image.asset(
                         'assets/images/gold.png', // Ganti dengan path gambar badge gigi emas Anda
-                        height: 30, // Sesuaikan ukuran gambar badge
+                        height: 40, // Sesuaikan ukuran gambar badge
                       ),
                     ),
                   ),
@@ -298,7 +298,7 @@ class ProfileScreen extends StatelessWidget {
           const Text(
             "Aktivitas & Riwayat",
             style: TextStyle(
-              fontFamily: "Poppins",
+              fontFamily: "Instrument Sans",
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),
@@ -378,6 +378,23 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () => Navigator.pushNamed(context, '/rekaman-ulasan'),
                   contentPadding: listTilePadding,
                 ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: Colors.black12,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.receipt_long, color: Colors.black),
+                  title: const Text("Riwayat Resep", style: titleStyle),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.pushNamed(context, '/riwayat-resep'),
+                  contentPadding: listTilePadding,
+                ),
               ],
             ),
           ),
@@ -388,7 +405,7 @@ class ProfileScreen extends StatelessWidget {
           const Text(
             "Keuntungan & Reward",
             style: TextStyle(
-              fontFamily: "Poppins",
+              fontFamily: "Instrument Sans",
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),
@@ -451,7 +468,7 @@ class ProfileScreen extends StatelessWidget {
           const Text(
             "Keamanan & Akun",
             style: TextStyle(
-              fontFamily: "Poppins",
+              fontFamily: "Instrument Sans",
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),

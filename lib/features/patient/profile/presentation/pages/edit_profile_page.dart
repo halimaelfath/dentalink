@@ -1,32 +1,43 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-// Warna utama dan elemen UI dari gambar (Biru Dominan)
-const Color primaryBlue = Color(0xFF1E88E5); // Biru Tombol Simpan/Judul
-const Color secondaryBlue = Color(
-  0xFF2158A1,
-); // Warna yang mendekati biru gelap di teks/ikon
-const Color inputBorderColor = Color(0xFFC0C0C0); // Border abu-abu/putih tipis
-// Warna latar belakang untuk field yang tidak bisa diedit
-const Color readOnlyFieldColor = Color(0xFFF5F5F5);
-// Warna teks untuk field yang tidak bisa diedit
-const Color readOnlyTextColor = Color(0xFF9E9E9E);
+// =========================================================================
+// 🎨 KONSTANTA WARNA (COLOR PALETTE)
+// =========================================================================
 
-// Interface/Data yang akan dikirim setelah perubahan
+const Color primaryBlue = Color(0xFF1E88E5);
+const Color secondaryBlue = Color(0xFF2158A1);
+const Color inputBorderColor = Color(0xFFC0C0C0);
+
+// Warna untuk field ReadOnly (Email & Tanggal Lahir)
+const Color readOnlyFieldColor = Color(
+  0xFFF5F5F5,
+); // Abu-abu muda untuk latar belakang field readOnly default
+const Color readOnlyTextColor = Color(
+  0xFF9E9E9E,
+); // Abu-abu untuk teks/ikon ReadOnly
+
+const Color blackTextColor = Colors.black;
+
+// Warna gradasi kustom untuk tombol Simpan
+const Color gradientStartColor = Color(0xFF0066FF);
+const Color gradientEndColor = Color(0xFF66BFFF);
+
+// =========================================================================
+// 📦 MODEL DATA
+// =========================================================================
+
+/// Model data yang akan dikirim kembali (callback) setelah profil diubah.
 class ProfileData {
   final String namaLengkap;
-  // Anda bisa tambahkan field lain seperti:
-  // final String email;
-  // final String tanggalLahir;
-  // final String jenisKelamin;
-  // final String nomorTelepon;
-
   ProfileData({required this.namaLengkap});
 }
 
-// Tambahkan parameter 'onProfileUpdated'
+// =========================================================================
+// 📱 HALAMAN UTAMA (STATEFUL WIDGET)
+// =========================================================================
+
+/// Halaman untuk mengedit informasi profil pengguna.
 class EditProfilePage extends StatefulWidget {
-  // Callback yang akan dipanggil saat profil berhasil disimpan
   final void Function(ProfileData newProfileData)? onProfileUpdated;
 
   const EditProfilePage({super.key, this.onProfileUpdated});
@@ -36,7 +47,8 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  // Data dummy yang akan diisi ke controller saat inisialisasi
+  // --- STATE: CONTROLLER DAN NILAI AWAL ---
+
   final TextEditingController _namaController = TextEditingController(
     text: "Tendou Souji",
   );
@@ -49,7 +61,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _phoneController = TextEditingController(
     text: "0889-5412-074",
   );
-  String? _selectedGender = 'Laki - Laki'; // Nilai awal
+  String? _selectedGender = 'Laki - Laki';
 
   @override
   void dispose() {
@@ -60,19 +72,99 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.dispose();
   }
 
-  // --- LOGIC SIMPAN DAN CALLBACK ---
-  void _saveProfile() {
-    // 1. Dapatkan data terbaru dari controller
-    final String newName = _namaController.text;
-    // ... data lain
+  // =========================================================================
+  // ⚙️ LOGIC TAMBAHAN: DATE PICKER
+  // =========================================================================
 
-    // 2. Buat objek data profil baru
+  /// Menampilkan Date Picker dan memperbarui controller tanggal.
+  Future<void> _selectDate(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+
+    DateTime initialDate;
+    try {
+      final parts = _dateController.text.split(' ');
+      if (parts.length == 3) {
+        final day = int.parse(parts[0]);
+        final year = int.parse(parts[2]);
+        final monthMap = {
+          'Januari': 1,
+          'Februari': 2,
+          'Maret': 3,
+          'April': 4,
+          'Mei': 5,
+          'Juni': 6,
+          'Juli': 7,
+          'Agustus': 8,
+          'September': 9,
+          'Oktober': 10,
+          'November': 11,
+          'Desember': 12,
+        };
+        final month = monthMap[parts[1]];
+        if (month != null) {
+          initialDate = DateTime(year, month, day);
+        } else {
+          initialDate = DateTime.now();
+        }
+      } else {
+        initialDate = DateTime.now();
+      }
+    } catch (e) {
+      initialDate = DateTime.now();
+    }
+
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: ColorScheme.light(
+              primary: primaryBlue,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+            dialogBackgroundColor: Colors.white,
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        final List<String> monthNames = [
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
+        ];
+        _dateController.text =
+            "${pickedDate.day} ${monthNames[pickedDate.month - 1]} ${pickedDate.year}";
+      });
+    }
+  }
+
+  // =========================================================================
+  // ⚙️ LOGIC DAN HANDLER
+  // =========================================================================
+
+  void _saveProfile() {
+    final String newName = _namaController.text;
     final ProfileData newProfileData = ProfileData(namaLengkap: newName);
 
-    // 3. Panggil callback untuk memberitahu parent widget (screen lain)
     widget.onProfileUpdated?.call(newProfileData);
 
-    // 4. Tampilkan Snackbar sukses
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text("Profil berhasil diubah!"),
@@ -81,9 +173,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // --- LOGIC POP-UP KONFIRMASI ---
   void _showConfirmationDialog() {
     FocusScope.of(context).unfocus();
+
     showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.5),
@@ -104,17 +196,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: Colors.black,
-                    fontFamily: 'Poppins',
+                    fontFamily: 'Instrument Sans',
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 25),
                 Row(
                   children: [
-                    // Tombol "Tidak, kembali"
                     Expanded(
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey[300],
+                          backgroundColor: const Color.fromARGB(
+                            255,
+                            192,
+                            191,
+                            191,
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(25),
@@ -125,16 +221,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         child: const Text(
                           "Tidak, kembali",
                           style: TextStyle(
-                            color: Colors.black87,
-                            fontSize: 13,
+                            color: Colors.black,
+                            fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            fontFamily: 'Poppins',
+                            fontFamily: 'Instrument Sans',
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    // Tombol "Iya, lanjutkan"
+                    const SizedBox(width: 15),
                     Expanded(
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
@@ -147,15 +242,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         ),
                         onPressed: () {
                           Navigator.pop(context);
-                          _saveProfile(); // Panggil fungsi simpan yang baru
+                          _saveProfile();
                         },
                         child: const Text(
                           "Iya, lanjutkan",
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            fontFamily: 'Poppins',
+                            fontFamily: 'Instrument Sans',
                           ),
                         ),
                       ),
@@ -170,196 +265,46 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // --- WIDGET BUILDER ---
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        // *** BAGIAN YANG DIMODIFIKASI: leading ganti dengan kustom back button ***
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 10.0),
-          child: GestureDetector(
-            onTap: () {
-              if (Navigator.canPop(context)) Navigator.pop(context);
-            },
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 29,
-                  height: 29,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF84BCEA),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.only(left: 5),
-                    child: Icon(
-                      Icons.arrow_back_ios,
-                      color: Colors.white,
-                      size: 14.5,
-                    ),
-                  ),
-                ),
-                // Tidak perlu teks 'Kembali' di AppBar leading
-                // karena AppBar sudah memiliki layout untuk leading.
-                // Jika ingin teks, gunakan `Row` di `flexibleSpace` atau `title`.
-              ],
-            ),
-          ),
-        ),
-        // *** AKHIR BAGIAN MODIFIKASI ***
-        title: const Text(
-          "Edit Profile",
-          style: TextStyle(
-            color: Colors.blueAccent,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Poppins',
-          ),
-        ),
-        centerTitle: false,
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20.0,
-                vertical: 10.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // --- AVATAR DAN NAMA ---
-                  _buildProfileAvatar(context),
-                  const SizedBox(height: 30),
+  // =========================================================================
+  // 🔨 HELPER WIDGETS (WIDGET PEMBANTU)
+  // =========================================================================
 
-                  // --- INPUT FIELD: Nama Lengkap (Dapat Diedit) ---
-                  _buildLabel(label: 'Nama Lengkap'),
-                  _buildInputField(
-                    controller: _namaController,
-                    icon: Icons.person_outline,
-                    keyboardType: TextInputType.name,
-                    isReadOnly: false, // Dapat diedit
-                  ),
-                  const SizedBox(height: 15),
-
-                  // --- INPUT FIELD: Email (TIDAK DAPAT DIEDIT) ---
-                  _buildLabel(label: 'Email'),
-                  _buildInputField(
-                    controller: _emailController,
-                    icon: Icons.mail_outline,
-                    keyboardType: TextInputType.emailAddress,
-                    isReadOnly: true, // Tidak dapat diedit (Read-Only)
-                  ),
-                  const SizedBox(height: 15),
-
-                  // --- INPUT FIELD: Tanggal Lahir (Dapat Diedit) ---
-                  _buildLabel(label: 'Tanggal Lahir'),
-                  _buildInputField(
-                    controller: _dateController,
-                    icon: Icons.calendar_today_outlined,
-                    keyboardType: TextInputType.datetime,
-                    isReadOnly:
-                        false, // Dapat diedit (Walaupun biasanya dihubungkan dengan DatePicker)
-                  ),
-                  const SizedBox(height: 15),
-
-                  // --- INPUT FIELD: Jenis Kelamin (Dropdown) ---
-                  _buildLabel(label: 'Jenis Kelamin'),
-                  _buildDropdownField(),
-                  const SizedBox(height: 15),
-
-                  // --- INPUT FIELD: Nomor Telepon (Dapat Diedit) ---
-                  _buildLabel(label: 'Nomor Telepon'),
-                  _buildInputField(
-                    controller: _phoneController,
-                    icon: Icons.call_outlined,
-                    keyboardType: TextInputType.phone,
-                    isReadOnly: false, // Dapat diedit
-                  ),
-                  const SizedBox(height: 40),
-                ],
-              ),
-            ),
-          ),
-
-          // --- TOMBOL SIMPAN ---
-          Padding(
-            padding: const EdgeInsets.only(
-              left: 20.0,
-              right: 20.0,
-              bottom: 20.0,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton(
-                onPressed: _showConfirmationDialog,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryBlue,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  elevation: 5,
-                  shadowColor: Colors.blue.withOpacity(0.5),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                child: const Text(
-                  'Simpan',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Instrument Sans',
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- HELPER WIDGETS ---
-
-  // Widget untuk Label di atas Input Field
+  /// Widget untuk menampilkan Label (teks di atas input field).
   Widget _buildLabel({required String label}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: Colors.black,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: blackTextColor,
           fontFamily: 'Instrument Sans',
         ),
       ),
     );
   }
 
-  // Widget untuk Input Field (Text/Email/Phone)
+  /// Widget untuk Input Field (Text, Email, Phone, Date).
   Widget _buildInputField({
     required TextEditingController controller,
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
-    bool isReadOnly = false, // Parameter baru
+    bool isReadOnly = false,
     VoidCallback? onTap,
+    Color? customFieldColor,
   }) {
-    // Menyesuaikan warna dan dekorasi berdasarkan status readOnly
-    final Color fieldColor = isReadOnly ? readOnlyFieldColor : Colors.white;
-    final Color textColor = isReadOnly ? readOnlyTextColor : Colors.black;
-    final Color iconColor = isReadOnly ? readOnlyTextColor : Colors.black;
+    // Tentukan warna latar belakang
+    final Color defaultColor = isReadOnly ? readOnlyFieldColor : Colors.white;
+    final Color fieldColor = customFieldColor ?? defaultColor;
+
+    // Tentukan warna teks dan ikon (abu-abu jika readOnly, hitam jika tidak)
+    final Color textColor = isReadOnly ? readOnlyTextColor : blackTextColor;
+    final Color iconColor = isReadOnly ? readOnlyTextColor : blackTextColor;
 
     return Container(
       decoration: BoxDecoration(
-        color: fieldColor, // Warna latar belakang field
+        color: fieldColor,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: inputBorderColor, width: 1),
         boxShadow: [
@@ -374,18 +319,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        readOnly: isReadOnly, // Terapkan read-only
+        readOnly: isReadOnly,
         onTap: onTap,
         style: TextStyle(
           fontSize: 16,
-          color: textColor, // Warna teks field
+          color: textColor, // Menggunakan textColor
           fontWeight: FontWeight.w600,
           fontFamily: 'Instrument Sans',
         ),
         decoration: InputDecoration(
           prefixIcon: Padding(
             padding: const EdgeInsets.only(left: 15, right: 10),
-            child: Icon(icon, color: iconColor, size: 28), // Warna ikon field
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: 28,
+            ), // Menggunakan iconColor
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
           border: InputBorder.none,
@@ -395,12 +344,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // Widget untuk Dropdown Jenis Kelamin
+  /// Widget untuk Dropdown Jenis Kelamin.
   Widget _buildDropdownField() {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(15), // Sudut yang konsisten
         border: Border.all(color: inputBorderColor, width: 1),
         boxShadow: [
           BoxShadow(
@@ -416,7 +365,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         decoration: const InputDecoration(
           prefixIcon: Padding(
             padding: EdgeInsets.only(left: 15, right: 10),
-            child: Icon(Icons.male_outlined, color: Colors.black, size: 28),
+            child: Icon(Icons.male_outlined, color: blackTextColor, size: 28),
           ),
           contentPadding: EdgeInsets.symmetric(vertical: 15, horizontal: 0),
           border: InputBorder.none,
@@ -424,11 +373,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         icon: const Padding(
           padding: EdgeInsets.only(right: 15.0),
-          child: Icon(Icons.keyboard_arrow_down, color: Colors.black, size: 28),
+          child: Icon(
+            Icons.keyboard_arrow_down,
+            color: blackTextColor,
+            size: 28,
+          ),
         ),
         style: const TextStyle(
           fontSize: 16,
-          color: Colors.black,
+          color: blackTextColor,
           fontWeight: FontWeight.w600,
           fontFamily: 'Instrument Sans',
         ),
@@ -447,7 +400,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // Widget untuk bagian Avatar dan Nama
+  /// Widget untuk bagian Avatar dan Nama di tengah atas.
   Widget _buildProfileAvatar(BuildContext context) {
     return Center(
       child: Column(
@@ -455,9 +408,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           Stack(
             children: [
               const CircleAvatar(
-                radius: 50,
+                radius: 60,
                 backgroundImage: NetworkImage(
-                  'https://picsum.photos/seed/a042581f/200',
+                  'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180',
                 ),
                 backgroundColor: Colors.grey,
               ),
@@ -467,14 +420,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 child: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white, width: 2),
+                    color: Color(0xFF2158A1),
+                    borderRadius: BorderRadius.circular(50),
+                    border: Border.all(color: Color(0xFF2158A1), width: 3),
                   ),
                   child: const Icon(
                     Icons.photo_camera_outlined,
                     color: Colors.white,
-                    size: 18,
+                    size: 25,
                   ),
                 ),
               ),
@@ -484,58 +437,181 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
     );
   }
-}
 
-// --- CONTOH PENGGUNAAN (Simulasi di Parent Screen) ---
-// Diasumsikan ini adalah bagian dari ProfileScreen.dart atau IdentityScreen.dart
-
-/*
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  String _currentUserName = "Tendou Souji";
-
-  void _handleProfileUpdate(ProfileData newProfileData) {
-    setState(() {
-      _currentUserName = newProfileData.namaLengkap;
-      // Lakukan pembaruan UI di sini (Misal: Text widget di ProfileScreen)
-    });
-    print("Profil di ProfileScreen/IdentityScreen telah diupdate menjadi: ${newProfileData.namaLengkap}");
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Nama Saya: $_currentUserName', style: const TextStyle(fontSize: 20)),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () {
-                // Navigasi ke EditProfilePage dan pasang callback
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => EditProfilePage(
-                      onProfileUpdated: _handleProfileUpdate,
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Edit Profil'),
+  /// Widget untuk Tombol Simpan dengan gradasi menggunakan DecoratedBox.
+  Widget _buildSaveButton() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 20.0, right: 20.0, bottom: 60.0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              // Shadow yang lebih halus
+              BoxShadow(
+                color: primaryBlue.withOpacity(0.3),
+                spreadRadius: 1,
+                blurRadius: 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [gradientStartColor, gradientEndColor],
             ),
-          ],
+          ),
+          child: ElevatedButton(
+            onPressed: _showConfirmationDialog,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: EdgeInsets.zero,
+            ),
+            child: const Text(
+              'Simpan',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Poppins',
+                color: Colors.white,
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  // =========================================================================
+  // 🖼️ STRUKTUR UI (BUILD METHOD)
+  // =========================================================================
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        // Hapus `leading` yang ada
+        // leading: Padding( ... ), // <-- BAGIAN INI DIHAPUS
+
+        // Ganti `title` dengan widget yang bisa diklik dan mengandung ikon + teks
+        title: InkWell(
+          // Menggunakan InkWell agar seluruh area bisa diklik dengan efek ripple
+          onTap: () {
+            if (Navigator.canPop(context)) Navigator.pop(context);
+          },
+          borderRadius: BorderRadius.circular(
+            8,
+          ), // Tambahkan sedikit border radius agar tidak kaku saat diklik
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: 8.0,
+              horizontal: 4.0,
+            ), // Padding untuk area klik yang nyaman
+            child: Row(
+              mainAxisSize:
+                  MainAxisSize.min, // Agar Row tidak mengambil seluruh lebar
+              children: [
+                const Icon(
+                  Icons.arrow_back_ios_new, // Ikon panah ke kiri
+                  color: Color(
+                    0xFF2158A1,
+                  ), // Menggunakan warna biru yang konsisten
+                  size: 20, // Ukuran ikon yang pas
+                ),
+                const SizedBox(width: 13), // Sedikit jarak antara ikon dan teks
+                Text(
+                  "Edit Profile",
+                  style: TextStyle(
+                    color: Color(0xFF2158A1), // Warna teks biru
+                    fontSize: 20,
+                    fontWeight:
+                        FontWeight.w600, // FontWeight yang lebih tebal (bold)
+                    fontFamily: 'Poppins', // Tetap gunakan Poppins
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        centerTitle: false, // Penting agar teks mulai dari kiri
+        automaticallyImplyLeading:
+            false, // Pastikan Flutter tidak menambahkan tombol back default
+      ),
+      body: Column(
+        children: [
+          // --- BAGIAN FORM (SCROLLABLE) ---
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 10.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildProfileAvatar(context),
+                  const SizedBox(height: 45),
+
+                  _buildLabel(label: 'Nama Lengkap'),
+                  _buildInputField(
+                    controller: _namaController,
+                    icon: Icons.person_outline,
+                    keyboardType: TextInputType.name,
+                    isReadOnly: false,
+                  ),
+                  const SizedBox(height: 15),
+
+                  _buildLabel(label: 'Email'),
+                  _buildInputField(
+                    controller: _emailController,
+                    icon: Icons.mail_outline,
+                    keyboardType: TextInputType.emailAddress,
+                    isReadOnly: true, // Latar abu-abu, Teks/Ikon abu-abu
+                  ),
+                  const SizedBox(height: 15),
+
+                  _buildLabel(label: 'Tanggal Lahir'),
+                  _buildInputField(
+                    controller: _dateController,
+                    icon: Icons.calendar_today_outlined,
+                    keyboardType: TextInputType.datetime,
+                    isReadOnly: false,
+                    onTap: () => _selectDate(context),
+                    customFieldColor:
+                        Colors.white, // Latar Putih, Teks/Ikon abu-abu
+                  ),
+                  const SizedBox(height: 15),
+
+                  _buildLabel(label: 'Jenis Kelamin'),
+                  _buildDropdownField(),
+                  const SizedBox(height: 15),
+
+                  _buildLabel(label: 'Nomor Telepon'),
+                  _buildInputField(
+                    controller: _phoneController,
+                    icon: Icons.call_outlined,
+                    keyboardType: TextInputType.phone,
+                    isReadOnly: false,
+                  ),
+                  const SizedBox(height: 60),
+                ],
+              ),
+            ),
+          ),
+
+          // --- TOMBOL SIMPAN (FIXED DI BAWAH) ---
+          _buildSaveButton(),
+        ],
+      ),
+    );
+  }
 }
-*/
