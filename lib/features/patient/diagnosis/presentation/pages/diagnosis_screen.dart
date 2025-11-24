@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../diagnosis/data/services/gemini_service.dart';
+import '../../../diagnosis/data/services/openrouter_service.dart';
 import 'diagnosis_result_screen.dart';
 
 // Conditional import untuk File (hanya untuk non-web)
@@ -139,7 +139,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
     });
 
     try {
-      final result = await GeminiService.diagnoseFromImage(
+      final result = await OpenRouterService.diagnoseFromImage(
         kIsWeb ? _selectedImageBytes : _selectedImage,
         selectedSymptoms,
       );

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'education_layout.dart';
-import 'education_widgets.dart';
-import 'education_models.dart';
-import 'package:dentalink/core/services/education_api_service.dart';
+import '../../../education/presentation/pages/education_layout.dart';
+import 'package:dentalink/core/widgets/video_card.dart';
+import 'package:dentalink/core/widgets/section_header.dart';
+import 'package:dentalink/core/models/video_model.dart';
+import 'package:dentalink/core/services/video_api_service.dart';
 
 class VideoPage extends StatefulWidget {
   @override
@@ -15,7 +16,7 @@ class _VideoPageState extends State<VideoPage> {
   @override
   void initState() {
     super.initState();
-    _videosFuture = ApiService().fetchVideos();
+    _videosFuture = VideoApiService().fetchVideos();
   }
 
   @override
@@ -41,7 +42,7 @@ class _VideoPageState extends State<VideoPage> {
                   TextButton(
                     onPressed: () {
                       setState(() {
-                        _videosFuture = ApiService().fetchVideos();
+                        _videosFuture = VideoApiService().fetchVideos();
                       });
                     },
                     child: Text("Refresh"),

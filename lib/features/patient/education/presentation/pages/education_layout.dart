@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'edukasi_general.dart';
-import 'artikel.dart';
-import 'video.dart';
+import '../../../article/presentation/pages/artikel.dart';
+import '../../../video/presentation/pages/video.dart';
 import 'simpan.dart';
 
 class EdukasiLayout extends StatelessWidget {
@@ -87,38 +87,48 @@ class EdukasiLayout extends StatelessWidget {
     final List<String> chips = ['Semua', 'Artikel', 'Video', 'Disimpan'];
     
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      child: Center(
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 20,
+      height: 50, // Fixed height untuk chips
+      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
           children: List.generate(chips.length, (i) {
             final isSelected = i == selectedIndex;
-            return GestureDetector(
-              onTap: () {
-                if (i == selectedIndex) return; // Do nothing if clicking current tab
-                
-                Widget nextPage;
-                switch (i) {
-                  case 0: nextPage = EdukasiGeneralPage(); break;
-                  case 1: nextPage = ArtikelPage(); break;
-                  case 2: nextPage = VideoPage(); break;
-                  case 3: nextPage = SimpanPage(); break;
-                  default: nextPage = EdukasiGeneralPage();
-                }
-                
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => nextPage));
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                decoration: isSelected
-                    ? BoxDecoration(color: Color(0xFF2158A1), borderRadius: BorderRadius.circular(25))
-                    : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25), border: Border.all(color: Color(0xFF1E3A8A))),
-                child: Text(
-                  chips[i],
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : Color(0xFF1E3A8A),
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            return Padding(
+              padding: EdgeInsets.only(
+                left: i == 0 ? 8 : 0, // Padding kiri hanya untuk item pertama
+                right: 12, // Spacing antara chips
+              ),
+              child: GestureDetector(
+                onTap: () {
+                  if (i == selectedIndex) return; // Do nothing if clicking current tab
+                  
+                  Widget nextPage;
+                  switch (i) {
+                    case 0: nextPage = EdukasiGeneralPage(); break;
+                    case 1: nextPage = ArtikelPage(); break;
+                    case 2: nextPage = VideoPage(); break;
+                    case 3: nextPage = SimpanPage(); break;
+                    default: nextPage = EdukasiGeneralPage();
+                  }
+                  
+                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => nextPage));
+                },
+                child: Container(
+                  constraints: BoxConstraints(minHeight: 34), // Minimum height untuk container
+                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  decoration: isSelected
+                      ? BoxDecoration(color: Color(0xFF2158A1), borderRadius: BorderRadius.circular(25))
+                      : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25), border: Border.all(color: Color(0xFF1E3A8A))),
+                  child: Center(
+                    child: Text(
+                      chips[i],
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Color(0xFF1E3A8A),
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 14, // Ukuran font yang sesuai
+                      ),
+                    ),
                   ),
                 ),
               ),

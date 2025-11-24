@@ -191,59 +191,71 @@ class _ArtikelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: Colors.grey.shade300, width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Gambar Artikel
-          ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16.0)),
-            child: Image.asset(
-              article['image']!,
-              height: 150, // Tinggi gambar (bagian dari total 258)
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
+    return InkWell(
+      onTap: () {
+        Navigator.pushNamed(context, '/notification-detail');
+      },
+      borderRadius: BorderRadius.circular(16.0),
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.0),
+          border: Border.all(color: Colors.grey.shade300, width: 1.0),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Gambar Artikel
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16.0)),
+              child: SizedBox(
+                width: double.infinity,
+                height: 150, // Tinggi gambar (bagian dari total 258)
+                child: Image.asset(
+                  article['image']!,
+                  width: double.infinity,
                   height: 150,
-                  color: Colors.grey.shade200,
-                  child: const Icon(Icons.image_not_supported)),
-            ),
-          ),
-          // Konten Teks
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8.0,
-                  runSpacing: 4.0,
-                  children: (article['tags'] as List<String>)
-                      .map((tag) => _ArticleTagChip(label: tag))
-                      .toList(),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  article['title']!,
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: double.infinity,
+                    height: 150,
+                    color: Colors.grey.shade200,
+                    child: const Icon(Icons.image_not_supported),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+            // Konten Teks
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8.0,
+                    runSpacing: 4.0,
+                    children: (article['tags'] as List<String>)
+                        .map((tag) => _ArticleTagChip(label: tag))
+                        .toList(),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    article['title']!,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -438,15 +450,21 @@ class _VideoCard extends StatelessWidget {
               ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16.0)),
-                child: Image.asset(
-                  video['image']!,
-                  height: 140, // Tinggi gambar (bagian dari total 191)
+                child: SizedBox(
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                  height: 140, // Tinggi gambar (bagian dari total 191)
+                  child: Image.asset(
+                    video['image']!,
+                    width: double.infinity,
+                    height: 140,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: double.infinity,
                       height: 140,
                       color: Colors.grey.shade200,
-                      child: const Icon(Icons.videocam_off_outlined)),
+                      child: const Icon(Icons.videocam_off_outlined),
+                    ),
+                  ),
                 ),
               ),
               // Ikon Play
@@ -571,7 +589,7 @@ class _HeaderContent extends StatelessWidget {
               const Spacer(), // Mendorong ikon ke kanan
               IconButton(
                 onPressed: () {
-                  // TODO: Navigasi ke halaman notifikasi
+                  Navigator.pushNamed(context, '/notifications');
                 },
                 icon: const Icon(
                   Icons.notifications_outlined,

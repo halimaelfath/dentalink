@@ -7,7 +7,9 @@ import '../education/presentation/pages/edukasi_general.dart';
 import '../profile/presentation/pages/profile_screen.dart';
 
 class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+  final int initialIndex;
+
+  const MainPage({super.key, this.initialIndex = 0});
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -15,7 +17,13 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   // Variabel ini untuk melacak tab mana yang sedang aktif
-  int _selectedIndex = 0;
+  late int _selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
   // Daftar halaman/widget yang akan ditampilkan sesuai tab.
   // Dibuat sebagai instance variable (bukan static) untuk menghindari masalah state.
@@ -31,12 +39,13 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     // Pindahkan deklarasi daftar widget ke dalam build method.
     // Ini adalah perbaikan kunci untuk masalah 'Duplicate GlobalKey'.
+    // Index mapping: 0=Home, 1=Konsultasi, 2=Booking, 3=Edukasi, 4=Profil
     final List<Widget> widgetOptions = <Widget>[
-      const PatientHomeScreen(),
-      const ConsultationScreen(),
-      const JadwalBookingScreen(),
-      const EdukasiGeneralPage(),
-      const ProfileScreen(),
+      const PatientHomeScreen(), // Index 0: Home
+      const ConsultationScreen(), // Index 1: Konsultasi
+      const JadwalBookingScreen(), // Index 2: Booking
+      const EdukasiGeneralPage(), // Index 3: Edukasi (menggunakan EdukasiGeneralPage)
+      const ProfileScreen(), // Index 4: Profil
     ];
 
     return Scaffold(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../diagnosis/data/services/gemini_service.dart';
+import '../../../diagnosis/data/services/openrouter_service.dart';
 
 class ChatMessage {
   final String text;
@@ -31,6 +31,13 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
   bool _isSending = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Clear conversation history when starting a new diagnosis session
+    OpenRouterService.clearConversationHistory();
+  }
+
+  @override
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
@@ -55,7 +62,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
 
     try {
       // Get AI response
-      final response = await GeminiService.chatWithContext(
+      final response = await OpenRouterService.chatWithContext(
         messageText,
         widget.diagnosisResult,
       );

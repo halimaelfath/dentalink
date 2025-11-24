@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'education_layout.dart';
-import 'education_widgets.dart';
-import 'education_models.dart';
-import 'package:dentalink/core/services/education_api_service.dart';
+import '../../../education/presentation/pages/education_layout.dart';
+import 'package:dentalink/core/widgets/article_card.dart';
+import 'package:dentalink/core/widgets/section_header.dart';
+import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/services/article_api_service.dart';
 
 class ArtikelPage extends StatefulWidget {
   @override
@@ -17,7 +18,7 @@ class _ArtikelPageState extends State<ArtikelPage> {
   void initState() {
     super.initState();
     // Panggil API fetchArticles() saat halaman pertama kali dibuat
-    _articlesFuture = ApiService().fetchArticles();
+    _articlesFuture = ArticleApiService().fetchArticles();
   }
 
   @override
@@ -47,7 +48,7 @@ class _ArtikelPageState extends State<ArtikelPage> {
                     ElevatedButton(
                       onPressed: () {
                         setState(() {
-                          _articlesFuture = ApiService().fetchArticles();
+                          _articlesFuture = ArticleApiService().fetchArticles();
                         });
                       },
                       child: Text("Coba Lagi"),

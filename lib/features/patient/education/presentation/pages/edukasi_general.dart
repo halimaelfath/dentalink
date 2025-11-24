@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'education_layout.dart';
-import 'education_widgets.dart';
-import 'education_models.dart';
-import 'package:dentalink/core/services/education_api_service.dart';
+import 'package:dentalink/core/widgets/section_header.dart';
+import 'package:dentalink/core/widgets/article_card.dart';
+import 'package:dentalink/core/widgets/video_card.dart';
+import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/models/video_model.dart';
+import 'package:dentalink/core/services/article_api_service.dart';
+import 'package:dentalink/core/services/video_api_service.dart';
 
 class EdukasiGeneralPage extends StatefulWidget {
   const EdukasiGeneralPage({super.key});
@@ -19,8 +23,8 @@ class _EdukasiGeneralPageState extends State<EdukasiGeneralPage> {
   void initState() {
     super.initState();
     // Panggil API saat halaman dibuka
-    _articlesFuture = ApiService().fetchArticles();
-    _videosFuture = ApiService().fetchVideos();
+    _articlesFuture = ArticleApiService().fetchArticles();
+    _videosFuture = VideoApiService().fetchVideos();
   }
 
   @override
