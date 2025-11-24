@@ -148,29 +148,42 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Colors.white,
-      child: Column(
-        children: [
-          _buildHeaderWithSearch(context),
-          const SizedBox(height: 16),
-          _buildTabBar(),
-          const SizedBox(height: 8),
-          _buildTabContent(),
-        ],
+    return SafeArea(
+      child: Container(
+        color: Colors.white,
+        child: Column(
+          children: [
+            _buildHeaderWithSearch(context),
+            const SizedBox(height: 16),
+            _buildTabBar(),
+            const SizedBox(height: 8),
+            _buildTabContent(),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHeaderWithSearch(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final horizontalPadding = screenWidth * 0.08;
+    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0);//diedit aja 
+    final bottomPadding = (screenHeight * 0.01).clamp(8.0, 10.0);//diedit aja
+
     return Container(
       height: 199,
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(32, 35, 32, 16),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding, // kiri
+        topPadding,                // atas
+        horizontalPadding, // kanan
+        bottomPadding,                // bawah
+      ),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(50),
-          bottomRight: Radius.circular(50),
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
         ),
         image: DecorationImage(
           image: AssetImage('assets/images/Gradient_Dot.png'),
@@ -220,11 +233,23 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                           _searchQuery = value;
                         });
                       },
+                      style: GoogleFonts.instrumentSans(
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.black,
+                        ),
+                      ),
                       decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                         hintText: "Search",
+                        hintStyle: GoogleFonts.instrumentSans(
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
                         prefixIcon: Padding(
-                          padding: const EdgeInsets.only(left: 8, right: 4),
+                          padding: const EdgeInsets.only(left: 4, right: 2),
                           child: Icon(Icons.search, color: Colors.grey[400], size: 20),
                         ),
                         border: InputBorder.none,
@@ -242,7 +267,13 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                     border: Border.all(color: Colors.grey[300]!),
                   ),
                   child: PopupMenuButton<int>(
-                    icon: Icon(Icons.filter_list, color: blueDark, size: 20),
+                    child: Center(
+                      child: Icon(
+                        Icons.filter_list,
+                        color: blueDark,
+                        size: 20,
+                      ),
+                    ),
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -298,7 +329,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
   Widget _buildTabBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 0),
-      width: 350,
+      width: 300,
       decoration: BoxDecoration(
         color: greyBackground,
         borderRadius: BorderRadius.circular(20),
@@ -313,8 +344,8 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                 ? Alignment.centerLeft
                 : Alignment.centerRight,
             child: Container(
-              width: 175,
-              height: 44,
+              width: 150,
+              height: 36,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [blueLight, blueDark],
@@ -331,14 +362,14 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: 175,
-                height: 44,
+                width: 150,
+                height: 36,
                 child: Center(
                   child: Text(
                     "Buat Jadwal Booking",
                     style: GoogleFonts.instrumentSans(
                       textStyle: TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: _currentPageIndex == 0 ? Colors.white : blueDark,
                       ),
@@ -347,14 +378,14 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                 ),
               ),
               SizedBox(
-                width: 175,
-                height: 44,
+                width: 150,
+                height: 36,
                 child: Center(
                   child: Text(
                     "Booking Terjadwal",
                     style: GoogleFonts.instrumentSans(
                       textStyle: TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: _currentPageIndex == 1 ? Colors.white : blueDark,
                       ),
@@ -448,7 +479,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
     Color statusColor = _getStatusColor(booking.status);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: InkWell(
         onTap: () {
           if (booking.status == BookingStatus.selesai) {
@@ -497,23 +528,28 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  // 🔹 Nama klinik + status dalam satu baris
                                   Row(
                                     children: [
                                       Icon(Icons.local_hospital, color: Colors.black, size: 14),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        booking.clinicName,
-                                        style: GoogleFonts.instrumentSans(
-                                          textStyle: const TextStyle(
-                                            color: Colors.black,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
+                                      Expanded(
+                                        child: Text(
+                                          booking.clinicName,
+                                          style: GoogleFonts.instrumentSans(
+                                            textStyle: const TextStyle(
+                                              color: Colors.black,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
+                                      _getStatusChip(booking.status),
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 6),
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -529,7 +565,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                               fontSize: 10,
                                             ),
                                           ),
-                                          overflow: TextOverflow.ellipsis,
                                           maxLines: 2,
                                         ),
                                       )
@@ -538,7 +573,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                 ],
                               ),
                             ),
-                            _getStatusChip(booking.status)
                           ],
                         ),
                         const Divider(height: 24),
