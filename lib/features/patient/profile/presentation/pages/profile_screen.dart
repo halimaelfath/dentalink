@@ -53,7 +53,7 @@ class ProfileScreen extends StatelessWidget {
             style: TextStyle(
               fontFamily: "Instrument Sans",
               fontSize: 16,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           actionsAlignment: MainAxisAlignment.center,
@@ -62,68 +62,67 @@ class ProfileScreen extends StatelessWidget {
             right: 15,
             bottom: 20,
           ),
-          actions: <Widget>[
-            // Tombol "Tidak, kembali"
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF2158A1),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20.0),
-                  side: const BorderSide(color: Colors.black12, width: 1.0),
+          actions: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Color(0xFF2158A1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20.0),
+                        side: BorderSide(color: Colors.black12, width: 1.0),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      'Tidak, kembali',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontFamily: "Instrument Sans",
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                    },
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-              ),
-              child: const Text(
-                'Tidak, kembali',
-                style: TextStyle(
-                  color: Colors.black,
-                  fontFamily: "Instrument Sans",
-                  fontWeight: FontWeight.w400,
-                  fontSize: 15,
-                ),
-              ),
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            ),
+                SizedBox(width: 10),
 
-            const SizedBox(width: 10), // Jarak antar tombol
-            // Tombol "Iya, lanjutkan"
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2158A1), // Warna biru
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20.0),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Color(0xFF2158A1),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20.0),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      'Iya, lanjutkan',
+                      style: TextStyle(
+                        fontFamily: "Instrument Sans",
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      await AuthService().logout();
+                      if (!context.mounted) return;
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        '/login',
+                        (Route<dynamic> route) => false,
+                      );
+                    },
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-              ),
-              child: const Text(
-                'Iya, lanjutkan',
-                style: TextStyle(
-                  fontFamily: "Instrument Sans",
-                  fontWeight: FontWeight.w400,
-                  fontSize: 15,
-                ),
-              ),
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                // Logout dari AuthService
-                await AuthService().logout();
-                // Navigasi ke login page dan hapus semua route sebelumnya
-                if (!context.mounted) return;
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/login',
-                  (Route<dynamic> route) => false,
-                );
-              },
+              ],
             ),
           ],
         );

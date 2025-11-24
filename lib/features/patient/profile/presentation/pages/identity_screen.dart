@@ -14,7 +14,7 @@ class UserIdentityScreen extends StatelessWidget {
     return PreferredSize(
       preferredSize: const Size.fromHeight(60.0),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
+        padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
