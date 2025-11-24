@@ -11,22 +11,22 @@ class RekamanUlasanPage extends StatelessWidget {
       {
         'name': 'dr. Bagas',
         'rating': '5/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter1.png',
       },
       {
         'name': 'dr. Amelia',
         'rating': '4.5/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter2.png',
       },
       {
         'name': 'dr. Fadli',
         'rating': '4/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter2.png',
       },
       {
         'name': 'dr. Rani',
         'rating': '5/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter2.png',
       },
     ];
 
@@ -47,8 +47,9 @@ class RekamanUlasanPage extends StatelessWidget {
                       height: 29,
                       width: 29,
                       decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF84BCEA), // ✅ Background biru muda
+                        color: const Color(
+                          0xFF84BCEA,
+                        ), // ✅ Background biru muda
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: const Icon(
@@ -96,7 +97,9 @@ class RekamanUlasanPage extends StatelessWidget {
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.blue.shade200),
                         borderRadius: BorderRadius.circular(30),
