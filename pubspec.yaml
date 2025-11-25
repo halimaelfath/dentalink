@@ -37,7 +37,7 @@ dependencies:
   font_awesome_flutter: ^10.8.0
   http: ^1.2.2
   shared_preferences: ^2.3.2
-  uni_links: ^0.5.1
+  app_links: ^6.3.0
   
 
 dev_dependencies:

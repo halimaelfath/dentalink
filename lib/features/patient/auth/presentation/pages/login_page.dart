@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/services/auth_service.dart';
-import 'forgot_password_page.dart';
+import 'reset_password_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -200,7 +200,7 @@ class _LoginPageState extends State<LoginPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const LupaPasswordPage()),
+                          builder: (context) => const ResetPasswordPage()),
                     );
                   },
                   child: const Text(

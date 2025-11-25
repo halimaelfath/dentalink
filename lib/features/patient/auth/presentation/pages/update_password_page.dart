@@ -1,6 +1,7 @@
-//! import 'dart:ffi';
 import 'package:dentalink/core/services/api_service.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/login_page.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class UpdatePasswordPage extends StatefulWidget {
   final String? token;
@@ -19,18 +20,19 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
 
   bool hidePassword = true;
   bool hideConfirmPassword = true;
+  bool isLoading = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /// 🔹 LOGO + TITLE (seperti di halaman reset password)
               Row(
                 children: [
                   Image.asset("assets/images/logo.png", height: 35),
@@ -41,17 +43,19 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                       Text(
                         "Graha Dental App",
                         style: TextStyle(
-                          fontSize: 13,
+                          fontFamily: 'instrumentSans',
+                          fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: Colors.black87,
+                          color: const Color(0xFF2158A1),
                         ),
                       ),
                       Text(
                         "DentaLink",
                         style: TextStyle(
-                          fontSize: 18,
+                          fontFamily: 'Poppins',
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2F57DA),
+                          color: const Color(0xFF2158A1),
                         ),
                       ),
                     ],
@@ -73,16 +77,20 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
               const Text(
                 "Buat Ulang Password",
                 style: TextStyle(
-                  fontSize: 28,
+                  fontFamily: 'Poppins',
+                  fontSize: 29,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xff2E3A59),
+                  color: Color(0xff2158A1),
                 ),
               ),
 
-              const SizedBox(height: 8),
               const Text(
                 "Buat ulang password anda",
-                style: TextStyle(fontSize: 14, color: Colors.grey),
+                style: TextStyle(
+                  fontFamily: 'instrumentSans',
+                  fontSize: 15,
+                  color: Color(0xff515978),
+                ),
               ),
 
               const SizedBox(height: 30),
@@ -90,6 +98,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
               /// 🔹 PASSWORD FIELD
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
+
                 decoration: BoxDecoration(
                   color: const Color(0xffF2F2F2),
                   borderRadius: BorderRadius.circular(12),
@@ -97,7 +106,12 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                 child: TextField(
                   controller: passwordController,
                   obscureText: hidePassword,
+                  style: GoogleFonts.instrumentSans(),
                   decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 15,
+                    ),
                     border: InputBorder.none,
                     hintText: "Password",
                     suffixIcon: IconButton(
@@ -116,13 +130,17 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               const Text(
                 "Password Minimal 8 Karakter",
-                style: TextStyle(color: Colors.grey, fontSize: 12),
+                style: TextStyle(
+                  fontFamily: 'InstrumentSans',
+                  color: Colors.black54,
+                  fontSize: 12,
+                ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
 
               /// 🔹 CONFIRM PASSWORD FIELD
               Container(
@@ -134,7 +152,12 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                 child: TextField(
                   controller: confirmPasswordController,
                   obscureText: hideConfirmPassword,
+                  style: GoogleFonts.instrumentSans(),
                   decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 15,
+                    ),
                     border: InputBorder.none,
                     hintText: "Konfirmasi Password",
                     suffixIcon: IconButton(
@@ -155,70 +178,90 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
 
               const SizedBox(height: 40),
 
+              const Spacer(), // Push button to bottom
+
               /// 🔹 GRADIENT BUTTON (sama seperti halaman Reset Password)
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () async {
-                    final pass = passwordController.text.trim();
-                    final confirm = confirmPasswordController.text.trim();
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          final pass = passwordController.text.trim();
+                          final confirm = confirmPasswordController.text.trim();
 
-                    if (pass.isEmpty || confirm.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Password tidak boleh kosong"),
-                        ),
-                      );
-                      return;
-                    }
+                          if (pass.isEmpty || confirm.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Password tidak boleh kosong"),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (pass != confirm) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("Password tidak sama")),
-                      );
-                      return;
-                    }
+                          if (pass.length < 8) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Password minimal 8 karakter"),
+                              ),
+                            );
+                            return;
+                          }
 
-                    //? Token Password
-                    final token = widget.token;
-                    final email = widget.email;
+                          if (pass != confirm) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Password tidak sama"),
+                              ),
+                            );
+                            return;
+                          }
 
-                    if (token == null || email == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Link Reset Telah Kadaluarsa"),
-                        ),
-                      );
-                      return;
-                    }
+                          //? Token Password
+                          final token = widget.token;
+                          final email = widget.email;
 
-                    try {
-                      final result = await ApiService().resetPassword(
-                        email: email,
-                        token: token,
-                        password: pass,
-                        passwordConfirmation: confirm,
-                      );
+                          if (token == null || email == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Link Reset Telah Kadaluarsa"),
+                              ),
+                            );
+                            return;
+                          }
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            result['message'] ?? "Password berhasil di ubah!",
-                          ),
-                        ),
-                      );
+                          setState(() => isLoading = true);
 
-                      //? Navigasi Login
-                      Navigator.of(
-                        context,
-                      ).pushNamedAndRemoveUntil('/login', (route) => false);
-                    } catch (e) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(e.toString())));
-                    }
-                  },
+                          try {
+                            final result = await ApiService().resetPassword(
+                              email: email,
+                              token: token,
+                              password: pass,
+                              passwordConfirmation: confirm,
+                            );
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  result['message'] ??
+                                      "Password berhasil di ubah!",
+                                ),
+                              ),
+                            );
+
+                            //? Navigasi Login
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (context) => const LoginPage(),
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.toString())),
+                            );
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     elevation: 3,
                     shape: RoundedRectangleBorder(
@@ -239,14 +282,25 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                     ),
                     child: Container(
                       alignment: Alignment.center,
-                      child: const Text(
-                        "Reset Password",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              "Reset Password",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ),

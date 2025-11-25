@@ -5,7 +5,6 @@ import '../booking_klinik.dart';
 import '../detail_booking.dart';
 import '../layouts/navbar.dart';
 import '../articles/presentation/pages/artikel_screen.dart';
-import '../auth/presentation/pages/forgot_password_page.dart';
 import '../auth/presentation/pages/login_page.dart';
 import '../auth/presentation/pages/register_page.dart';
 import '../auth/presentation/pages/reset_password_page.dart';
@@ -64,7 +63,7 @@ class PatientRoutes {
         '/all-screens': (context) => const AllScreensPage(),
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),
-        '/forgot-password': (context) => const LupaPasswordPage(),
+        '/forgot-password': (context) => const ResetPasswordPage(),
         '/reset-password': (context) => ResetPasswordPage(),
         '/update-password': (context) => const UpdatePasswordPage(),
       };
