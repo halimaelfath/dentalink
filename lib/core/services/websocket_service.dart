@@ -11,6 +11,7 @@ class WebSocketService {
   static IO.Socket? _socket;
   static bool _isConnected = false;
   static List<Function(Map<String, dynamic>)> _messageListeners = [];
+  static List<Function(Map<String, dynamic>)> _statusUpdateListeners = [];
   static StreamController<Message>? _messageStreamController;
   static Stream<Message>? _messageStream;
 
@@ -115,6 +116,16 @@ class WebSocketService {
         }
       });
 
+      // Tambahkan listener untuk status update
+      _socket!.on('status_update', (data) {
+        print('Status update received: $data');
+        // Panggil semua listener status update jika ada
+        // Misalnya listener untuk update status dokter di sisi pasien
+        for (var listener in _statusUpdateListeners) {
+          listener(data);
+        }
+      });
+
     } catch (e) {
       print('WebSocket connection error: $e');
       _isConnected = false;
@@ -134,9 +145,21 @@ class WebSocketService {
   static void sendMessage(int? senderId, int? receiverId, String message, String type) {
     if (_socket != null && _isConnected) {
       _socket!.emit('send_message', {
+        'sender_id': senderId, // Tambahkan sender_id untuk kejelasan
         'receiver_id': receiverId,
         'message': message,
         'type': type
+      });
+    }
+  }
+
+  // Kirim update status ke semua pengguna
+  static void sendStatusUpdate(int userId, String userName, bool isOnline) {
+    if (_socket != null && _isConnected) {
+      _socket!.emit('status_update', {
+        'user_id': userId,
+        'user_name': userName,
+        'is_online': isOnline
       });
     }
   }
@@ -197,6 +220,16 @@ class WebSocketService {
   // Fungsi untuk menghapus listener pesan
   static void removeMessageListener(Function(Map<String, dynamic>) listener) {
     _messageListeners.remove(listener);
+  }
+
+  // Fungsi untuk menambahkan listener status update
+  static void addStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    _statusUpdateListeners.add(listener);
+  }
+
+  // Fungsi untuk menghapus listener status update
+  static void removeStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    _statusUpdateListeners.remove(listener);
   }
 
   // Kirim pesan offline yang tertunda

@@ -52,12 +52,30 @@ class PatientRoutes {
         '/vouchers': (context) => const VoucherPage(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),
-        '/chat': (context) => const ChatScreen(),
+        '/chat': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          return ChatScreen(
+            doctorId: args?['doctorId'],
+            doctorName: args?['doctorName'],
+            doctorRole: args?['doctorRole'] ?? 'Spesialis',
+            doctorAvatar: args?['doctorAvatar'] ?? 'assets/images/ava.jpg',
+            isOnline: args?['isOnline'] ?? false,
+          );
+        },
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
         '/review': (context) => const ReviewDokterPage(),
         '/review-form': (context) => const ReviewPage(),
         '/review-berhasil': (context) => const ReviewBerhasilPage(),
-        '/profil-dokter': (context) => const ProfilDokterPage(),
+        '/profil-dokter': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          return ProfilDokterPage(
+            doctorName: args?['doctorName'],
+            doctorRole: args?['doctorRole'],
+            doctorAvatar: args?['doctorAvatar'],
+            isOnline: args?['isOnline'] ?? false,
+            doctorSchedules: args?['doctorSchedules'], // Jadwal dokter bisa null
+          );
+        },
         '/consultation': (context) => const ConsultationScreen(),
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/konfirmasi': (context) => const KonfirmasiPage(),

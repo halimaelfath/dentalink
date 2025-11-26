@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
+
+// --- IMPORT FILE CHAT ---
+import 'chat.dart'; 
+
+// Sesuaikan import halaman lain
 import 'home_screen.dart';
 import 'notification.dart';
 import 'profil_dokter.dart';
 import 'dokter_artikel.dart';
-import 'chat.dart';
 
 class Konsultasi extends StatefulWidget {
   const Konsultasi({super.key});
@@ -16,22 +21,74 @@ class Konsultasi extends StatefulWidget {
   State<Konsultasi> createState() => _KonsultasiState();
 }
 
-class _KonsultasiState extends State<Konsultasi> {
+class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateMixin {
+  bool isConsultationOnline = true;
+  late AnimationController _animationController;
+  late Animation<double> _opacityAnimation;
+  Timer? _hideTimer;
+  bool _showNotification = false;
+
   List<User> _allPatients = [];
   List<User> _filteredPatients = [];
   String _searchQuery = "";
   bool _isLoading = true;
+  Timer? _refreshTimer; // Timer for auto-refresh
 
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+    _opacityAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
     _loadPatients();
+
+    // Start auto-refresh timer every 5 seconds
+    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (Timer timer) {
+      _loadPatients();
+    });
+
+    // Listen for new messages via WebSocket
+    ChatService.addMessageListener(_handleNewMessage);
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _hideTimer?.cancel();
+    _refreshTimer?.cancel(); // Cancel the auto-refresh timer
+    ChatService.removeMessageListener(_handleNewMessage); // Remove message listener
+    super.dispose();
+  }
+
+  // Handle new incoming messages via WebSocket
+  void _handleNewMessage(Map<String, dynamic> messageData) {
+    // Refresh the patient list when a new message arrives
+    // This will help show new patients who start chatting
+    if (mounted) {
+      // Use a small delay to ensure the message is properly processed in the DB first
+      Future.delayed(const Duration(milliseconds: 500), () {
+        _loadPatients();
+      });
+    }
   }
 
   Future<void> _loadPatients() async {
     try {
-      // Load patients from API - this will get all users that have sent messages to this doctor
-      final patients = await ChatService.getContacts();
+      List<User> patients = [];
+
+      // Try multiple approaches to get patients
+      // 1. First try to get contacts (users who have messaged this doctor)
+      patients = await ChatService.getContacts();
+
+      // 2. If contacts are empty, try getting all patients
+      if (patients.isEmpty) {
+        patients = await ChatService.getAllPatients();
+      }
+
+      // 3. If still empty, try alternative method
+      if (patients.isEmpty) {
+        patients = await ChatService.getAllContactsByMessages();
+      }
+
       setState(() {
         _allPatients = patients;
         _filteredPatients = patients;
@@ -45,280 +102,307 @@ class _KonsultasiState extends State<Konsultasi> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final filteredPatients = _searchQuery.isEmpty
-        ? _filteredPatients
-        : _filteredPatients
+  void _toggleStatus(bool value) async {
+    setState(() {
+      isConsultationOnline = value;
+      _showNotification = true;
+    });
+    _hideTimer?.cancel();
+    _animationController.forward();
+    _hideTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) {
+        _animationController.reverse().then((_) => setState(() => _showNotification = false));
+      }
+    });
+
+    // Update status ke database
+    try {
+      await ChatService.updateUserOnlineStatus(value);
+    } catch (e) {
+      print('Gagal mengupdate status online ke database: $e');
+      // Jika gagal, kembalikan status ke sebelumnya
+      if (mounted) {
+        setState(() {
+          isConsultationOnline = !value; // Kembalikan status
+        });
+      }
+    }
+  }
+
+  void _filterPatients(String query) {
+    setState(() {
+      _searchQuery = query;
+      if (query.isEmpty) {
+        _filteredPatients = _allPatients;
+      } else {
+        _filteredPatients = _allPatients
             .where((patient) => patient.name!
                 .toLowerCase()
-                .contains(_searchQuery.toLowerCase()))
+                .contains(query.toLowerCase()))
             .toList();
+      }
+    });
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF6F6F6),
       bottomNavigationBar: CustomBottomNavigationBar(
         currentIndex: 2,
         onTap: (index) {
-          if (index == 2) return;
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const DoctorHomeScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const ArticleListScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const NotificationScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const ProfilDokterScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-          }
+            if (index == 2) return;
+             switch (index) {
+              case 0: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const DoctorHomeScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
+              case 1: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const ArticleListScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
+              case 3: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const NotificationScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
+              case 4: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const ProfilDokterScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
+            }
         },
         items: [
           CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(
-            icon: Icons.query_stats,
-            label: 'Statistik',
+          CustomBottomNavigationBarItem(icon: Icons.article, label: 'Artikel'),
+          CustomBottomNavigationBarItem(icon: Icons.local_hospital, label: 'Konsultasi', customIcon: Image.asset('assets/navbar/tooth.png', width: 20, height: 20)),
+          CustomBottomNavigationBarItem(icon: Icons.notifications_none, label: 'Notifikasi'),
+          CustomBottomNavigationBarItem(icon: Icons.account_circle, label: 'Profil'),
+        ],
+      ),
+      body: Column(
+        children: [
+          // --- HEADER AREA ---
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              // 1. Background & Konten Header
+              Container(
+                width: double.infinity,
+                height: 200,
+                margin: const EdgeInsets.only(bottom: 25),
+                decoration: const BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage('assets/images/Gradient_Dot.png'),
+                    fit: BoxFit.cover,
+                  ),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(35)),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
+                    child: Column(
+                      // --- UPDATE 1: ALIGN START (Rata Kiri) ---
+                      crossAxisAlignment: CrossAxisAlignment.start, 
+                      children: [
+                        
+                        // --- NOTIFIKASI STATUS (Tetap di Tengah biar rapi) ---
+                        Center(
+                          child: SizedBox(
+                            height: 36,
+                            child: _showNotification
+                                ? FadeTransition(
+                                    opacity: _opacityAnimation,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 2))],
+                                      ),
+                                      child: RichText(
+                                        text: TextSpan(children: [
+                                          TextSpan(text: 'Status Konsultasi ', style: GoogleFonts.instrumentSans(color: const Color(0xFF2158A1), fontWeight: FontWeight.bold, fontSize: 12)),
+                                          TextSpan(text: isConsultationOnline ? 'ONLINE' : 'OFFLINE', style: GoogleFonts.instrumentSans(color: isConsultationOnline ? const Color(0xFF4DAFFF) : Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
+                                        ]),
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 20),
+
+                        // --- JUDUL & TOGGLE ---
+                        // --- UPDATE 2: Rata Kiri (Start) ---
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.start, 
+                          children: [
+                            Text(
+                              'Konsultasi',
+                              style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            const SizedBox(width: 12),
+                            
+                            // Toggle Switch
+                            Transform.scale(
+                              scale: 0.9,
+                              child: Switch(
+                                value: isConsultationOnline,
+                                onChanged: _toggleStatus,
+                                activeColor: const Color(0xFF4DAFFF),
+                                activeTrackColor: Colors.white,
+                                inactiveThumbColor: Colors.red,
+                                inactiveTrackColor: Colors.white.withOpacity(0.9),
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // 2. Search Bar (Posisi tetap)
+              Positioned(
+                bottom: 45,
+                left: 20,
+                right: 20,
+                child: Container(
+                  height: 35,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 15, offset: const Offset(0, 5))],
+                  ),
+                  child: TextField(
+                    onChanged: _filterPatients,
+                    decoration: InputDecoration(
+                      hintText: 'Search',
+                      hintStyle: GoogleFonts.instrumentSans(color: Colors.grey, fontSize: 15),
+                      prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.local_hospital,
-            label: 'Konsultasi',
-            customIcon: Image.asset(
-              'assets/navbar/tooth.png',
-              width: 20.0,
-              height: 20.0,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, size: 20.0);
-              },
-            ),
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.notifications_none,
-            label: 'Notifikasi',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.account_circle,
-            label: 'Profil',
+
+          // --- LIST PASIEN ---
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: () async {
+                      setState(() {
+                        _isLoading = true;
+                      });
+                      await _loadPatients();
+                    },
+                    child: ListView.builder(
+                      padding: const EdgeInsets.only(top: 30, left: 20, right: 20, bottom: 20),
+                      itemCount: _filteredPatients.length,
+                      itemBuilder: (context, index) {
+                        final patient = _filteredPatients[index];
+                        return _buildPatientCard(patient);
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // 🟦 Header biru dengan teks & search di dalamnya
-            Container(
-              width: double.infinity,
-              height: 230,
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('component/bg.png'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(25),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 45, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 🔹 "Konsultasi" tetap di kiri, agak turun
-                    Padding(
-                      padding: const EdgeInsets.only(top: 20, bottom: 25),
-                      child: Text(
-                        "Konsultasi",
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+    );
+  }
 
-                    // 🔍 Search bar di dalam area biru (nempel lengkung bawah)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Material(
-                        elevation: 4,
-                        borderRadius: BorderRadius.circular(30),
-                        child: Container(
-                          height: 45,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: TextField(
-                            onChanged: (value) {
-                              setState(() {
-                                _searchQuery = value;
-                              });
-                            },
-                            decoration: InputDecoration(
-                              hintText: 'Cari nama pasien...',
-                              hintStyle: GoogleFonts.instrumentSans(
-                                color: Colors.black54,
-                                fontSize: 14,
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: Colors.grey,
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.only(top: 8),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+  Widget _buildPatientCard(User patient) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ChatScreen(
+                doctorId: patient.id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                doctorName: patient.name,
               ),
             ),
-
-            // 💬 List chat
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
+          );
+        },
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: patient.avatar != null
+                  ? Image.network(
+                      patient.avatar!,
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx, err, st) => Container(
+                        width: 60,
+                        height: 60,
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.person, color: Colors.grey),
                       ),
-                      itemCount: filteredPatients.length,
-                      itemBuilder: (context, index) {
-                        final patient = filteredPatients[index];
-                        return InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              PageRouteBuilder(
-                                pageBuilder: (context, animation1, animation2) =>
-                                    ChatScreen(
-                                      doctorId: patient.id, // NOTE: For doctor view, this is patient ID
-                                      doctorName: patient.name, // NOTE: For doctor view, this is patient name
-                                    ),
-                                transitionDuration: Duration.zero,
-                                reverseTransitionDuration: Duration.zero,
+                    )
+                  : Container(
+                      width: 60,
+                      height: 60,
+                      color: Colors.grey[300],
+                      child: const Icon(Icons.person, color: Colors.grey),
+                    ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        patient.name ?? 'Pasien',
+                        style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                      ),
+                      Text('Baru Saja', style: GoogleFonts.instrumentSans(fontSize: 12, color: Colors.grey)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Pesan terakhir dari pasien...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.instrumentSans(fontSize: 14, color: Colors.black87),
+                        ),
+                      ),
+                      if (0 > 0) // Replace with actual unread count when available
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF4CD964),
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                          child: Center(
+                            child: Text(
+                              '0', // Replace with actual unread count
+                              style: GoogleFonts.poppins(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
                               ),
-                            );
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 25,
-                                  backgroundImage: patient.avatar != null
-                                      ? NetworkImage(patient.avatar!)
-                                      : null,
-                                  backgroundColor: patient.avatar == null
-                                      ? Colors.grey[300]
-                                      : null,
-                                  child: patient.avatar == null
-                                      ? Icon(Icons.person, color: Colors.grey[600])
-                                      : null,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        patient.name ?? 'Pasien',
-                                        style: GoogleFonts.poppins(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Pesan terakhir dari pasien...',
-                                        style: GoogleFonts.instrumentSans(
-                                          fontSize: 14,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'Baru Saja',
-                                      style: GoogleFonts.instrumentSans(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                    // Uncomment and implement unread count when available
-                                    // Container(
-                                    //   margin: const EdgeInsets.only(top: 5),
-                                    //   padding: const EdgeInsets.all(6),
-                                    //   decoration: const BoxDecoration(
-                                    //     color: Colors.lightBlue,
-                                    //     shape: BoxShape.circle,
-                                    //   ),
-                                    //   child: Text(
-                                    //     '1',
-                                    //     style: GoogleFonts.poppins(
-                                    //       color: Colors.white,
-                                    //       fontSize: 10,
-                                    //       fontWeight: FontWeight.bold,
-                                    //     ),
-                                    //   ),
-                                    // ),
-                                  ],
-                                ),
-                              ],
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),

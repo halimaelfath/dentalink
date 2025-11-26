@@ -20,14 +20,30 @@ class ChatService {
     return await MessageService.getMessages(userId);
   }
 
-  // Method untuk mendapatkan kontak
+  // Method untuk mendapatkan kontak (pengguna yang pernah berinteraksi)
   static Future<List<User>> getContacts() async {
+    return await MessageService.getContacts();
+  }
+
+  // Method untuk mendapatkan semua pasien (jika diperlukan untuk dokter)
+  static Future<List<User>> getAllPatients() async {
+    return await MessageService.getUsersByRole('pasien');
+  }
+
+  // Method untuk mendapatkan semua kontak berdasarkan riwayat pesan
+  static Future<List<User>> getAllContactsByMessages() async {
+    // Get all user IDs from messages where current user is involved
     return await MessageService.getContacts();
   }
 
   // Method untuk mendapatkan dokter
   static Future<List<User>> getDoctors() async {
     return await MessageService.getDoctors();
+  }
+
+  // Method untuk mendapatkan status dokter secara spesifik
+  static Future<User?> getDoctorById(int doctorId) async {
+    return await MessageService.getDoctorById(doctorId);
   }
 
   // Method untuk mencari pengguna
@@ -219,6 +235,16 @@ class ChatService {
     WebSocketService.removeMessageListener(listener);
   }
 
+  // Method untuk menambahkan listener status update
+  static void addStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    WebSocketService.addStatusUpdateListener(listener);
+  }
+
+  // Method untuk menghapus listener status update
+  static void removeStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    WebSocketService.removeStatusUpdateListener(listener);
+  }
+
   // Method untuk menghubungkan WebSocket setelah login
   static Future<void> connectWebSocket() async {
     await WebSocketService.connect();
@@ -227,5 +253,10 @@ class ChatService {
     if (isConnected) {
       await sendOfflineMessages();
     }
+  }
+
+  // Method untuk mengupdate status online pengguna
+  static Future<void> updateUserOnlineStatus(bool isOnline) async {
+    await MessageService.updateUserOnlineStatus(isOnline);
   }
 }
