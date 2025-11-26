@@ -1,7 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/constants/resep_model.dart';
+import 'package:dentalink/core/services/resep_service.dart';
+import 'package:dentalink/core/services/auth_service.dart';
+import 'resep_detail_screen.dart';
 
-class ResepDokterPage extends StatelessWidget {
+class ResepDokterPage extends StatefulWidget {
   const ResepDokterPage({super.key});
+
+  @override
+  State<ResepDokterPage> createState() => _ResepDokterPageState();
+}
+
+class _ResepDokterPageState extends State<ResepDokterPage> {
+  late Future<List<Resep>> _resepListFuture;
+  final AuthService _authService = AuthService();
+  final ResepService _resepService = ResepService();
+
+  @override
+  void initState() {
+    super.initState();
+    _resepListFuture = _fetchResepData();
+  }
+
+  Future<List<Resep>> _fetchResepData() async {
+    try {
+      final token = _authService.getAccessToken();
+      final resepList = await _resepService.getAllResep(token: token);
+      return resepList;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memuat data resep: $e')),
+        );
+      }
+      // Kembalikan list kosong agar aplikasi tidak crash
+      return [];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +69,13 @@ class ResepDokterPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.arrow_back_ios_new,
-                        color: Colors.white,
-                        size: 20,
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Icon(
+                          Icons.arrow_back_ios_new,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 6),
                       const Text(
@@ -78,9 +116,68 @@ class ResepDokterPage extends StatelessWidget {
 
             // ---------------- LIST ----------------
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: List.generate(4, (index) => buildResepCard()),
+              child: FutureBuilder<List<Resep>>(
+                future: _resepListFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 60,
+                            color: Colors.red,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Terjadi kesalahan: ${snapshot.error}',
+                            style: const TextStyle(fontSize: 16),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _resepListFuture = _fetchResepData();
+                              });
+                            },
+                            child: const Text('Coba Lagi'),
+                          ),
+                        ],
+                      ),
+                    );
+                  } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                    final resepList = snapshot.data!;
+                    return ListView.builder(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: resepList.length,
+                      itemBuilder: (context, index) {
+                        return _buildResepCard(resepList[index], context);
+                      },
+                    );
+                  } else {
+                    return const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 60,
+                            color: Colors.grey,
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'Tidak ada resep ditemukan',
+                            style: TextStyle(fontSize: 16, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                },
               ),
             ),
           ],
@@ -89,108 +186,117 @@ class ResepDokterPage extends StatelessWidget {
     );
   }
 
-  Widget buildResepCard() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFF3092E9).withOpacity(0.5),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+  Widget _buildResepCard(Resep resep, BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ResepDetailPage(resep: resep),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  width: 45,
-                  height: 45,
-                  color: Colors.blue[100],
-                  child: Center(
-                    child: Icon(
-                      Icons.person,
-                      color: Colors.blue[800],
-                      size: 24,
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFF3092E9).withOpacity(0.5),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 45,
+                    height: 45,
+                    color: Colors.blue[100],
+                    child: Center(
+                      child: Icon(
+                        Icons.person,
+                        color: Colors.blue[800],
+                        size: 24,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "dr. Bagas Sumanto",
-                      style: TextStyle(
-                        fontFamily: "InstrumentSans",
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        resep.namaDokter,
+                        style: const TextStyle(
+                          fontFamily: "InstrumentSans",
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    // ✅ 1. SPESIALIS — UKURAN FONT DIPERKECIL & WARNA HITAM
-                    Text(
-                      "Spesialis Konservasi Gigi",
-                      style: TextStyle(
-                        fontFamily: "IstokWeb",
-                        fontSize: 14, // <-- INI YANG DIUBAH (dari 16)
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black,
+                      const SizedBox(height: 3),
+                      Text(
+                        resep.spesialisasi,
+                        style: const TextStyle(
+                          fontFamily: "IstokWeb",
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.black,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                Text(
+                  resep.tanggal,
+                  style: const TextStyle(
+                    fontFamily: "InstrumentSans",
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.black54,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1F74D9), Color(0xFF5AAFF7)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
               ),
-              const Text(
-                "21/10/2025",
-                style: TextStyle(
+              alignment: Alignment.center,
+              child: Text(
+                resep.judulResep,
+                style: const TextStyle(
                   fontFamily: "InstrumentSans",
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: Colors.black54,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1F74D9), Color(0xFF5AAFF7)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
             ),
-            alignment: Alignment.center,
-            child: const Text(
-              "Resep Digital untuk Gigi Berlubang",
-              style: TextStyle(
-                fontFamily: "InstrumentSans",
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -2,18 +2,15 @@ import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:dentalink/core/constants/resep_model.dart';
 import 'package:dentalink/core/utils/resep_saver.dart';
 
 class ResepDetailPage extends StatefulWidget {
-  final String nama;
-  final String spesialis;
-  final String judul;
+  final Resep resep;
 
   const ResepDetailPage({
     super.key,
-    required this.nama,
-    required this.spesialis,
-    required this.judul,
+    required this.resep,
   });
 
   @override
@@ -97,7 +94,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.nama,
+                        widget.resep.namaDokter,
                         style: const TextStyle(
                           fontFamily: 'InstrumentSans',
                           fontSize: 15,
@@ -105,7 +102,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                         ),
                       ),
                       Text(
-                        widget.spesialis,
+                        widget.resep.spesialisasi,
                         style: const TextStyle(
                           fontFamily: 'IstokWeb',
                           color: Colors.black54,
@@ -131,7 +128,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                 ),
                 onPressed: () {},
                 child: Text(
-                  widget.judul,
+                  widget.resep.judulResep,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -232,28 +229,23 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("Tanggal : 14 Oktober 2025"),
-                            const Text("Dokter  : drg. Bagas Sumanto"),
-                            const Text("SIP     : 4412/123/KES/2025"),
+                            Text("Tanggal : ${widget.resep.tanggal}"),
+                            Text("Dokter  : ${widget.resep.namaDokter}"),
+                            const Text("SIP     : 4412/123/KES/2025"), // SIP mungkin juga perlu dari database
                             const SizedBox(height: 15),
                             const Text(
                               "R/",
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 5),
-                            const Text(
-                              "Amoxicillin 500 mg      #10   S 3 dd 1",
-                            ),
-                            const Text("Asam Mefenamat 500 mg  #9    S 3 dd 1"),
-                            const Text("Paracetamol 500 mg     #9    S 3 dd 1"),
-                            const Text(
-                              "Chlorhexidine mouthwash      S kumur 2x sehari",
-                            ),
+                            // Menampilkan isi resep (obat-obatan) - dipecah per baris jika perlu
+                            ...widget.resep.isiResep.split('\n').map((line) => Text(line)).toList(),
                             const SizedBox(height: 15),
-                            const Text("Nama   : [Nama Pasien]"),
-                            const Text("Usia   : [Umur Pasien] tahun"),
-                            const Text("Alamat : [Alamat Lengkap]"),
+                            Text("Nama   : ${widget.resep.namaPasien}"),
+                            Text("Usia   : ${widget.resep.usiaPasien} tahun"),
+                            Text("Alamat : ${widget.resep.alamatPasien}"),
                             const SizedBox(height: 25),
+                            // Tanggal di bawah tanda tangan mungkin juga perlu dari database
                             const Align(
                               alignment: Alignment.centerRight,
                               child: Text("Semarang, 5 Mei 2025"),
@@ -264,6 +256,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
+                                  // Tanda tangan dokter - mungkin akan dari URL jika disimpan sebagai gambar
                                   Image.asset(
                                     'assets/images/Rectangle_64.png',
                                     width: 100,
@@ -271,9 +264,9 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                                     fit: BoxFit.cover,
                                   ),
                                   const SizedBox(height: 5),
-                                  const Text(
-                                    "drg. Bagas Sumanto",
-                                    style: TextStyle(
+                                  Text(
+                                    widget.resep.namaDokter,
+                                    style: const TextStyle(
                                       fontFamily: 'InstrumentSans',
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
