@@ -2,9 +2,10 @@ class ApiConstants {
   static const String baseUrl = 'http://127.0.0.1:8000/api';
 
   // imageUrl
-  static const String articleBaseUrl = '$baseUrl/images/articles/';// ubah ip-nya sesuai yang kalian pakai
+  static const String articleBaseUrl =
+      '$baseUrl/images/articles/'; // ubah ip-nya sesuai yang kalian pakai
 
-  // Auth endpoints
+  // Authentication Endpoints
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String logoutEndpoint = '/logout';
