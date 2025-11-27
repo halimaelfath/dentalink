@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -19,6 +20,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
   StreamSubscription<Position>? _positionStream;
+  bool _isMapReady = false;
 
   /// Fungsi untuk menentukan status Buka/Tutup berdasarkan jam sekarang
   Map<String, dynamic> _getRealTimeStatus(String jamOperasional) {
@@ -67,7 +69,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.180000,
       'lng': 106.826666,
       'jam': '07:00-19:00',
-      'image': 'assets/images/30.png',
+      'image': 'assets/images/logo.png',
     },
     {
       'nama': 'Bahlil',
@@ -75,7 +77,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.234567,
       'lng': 106.832109,
       'jam': '07:00-14:00',
-      'image': 'assets/images/30.png',
+      'image': 'assets/images/logo.png',
     },
     {
       'nama': 'Nama klinik Dentalink',
@@ -83,7 +85,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       'lat': -6.179876,
       'lng': 106.812345,
       'jam': '07:00-15:30',
-      'image': 'assets/images/30.png',
+      'image': 'assets/images/logo.png',
     },
   ];
 
@@ -157,15 +159,16 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             _isLoading = false; // Stop loading
           });
           _applyFilter();
-          _moveCameraToUser();
+          // Hanya pindahkan kamera jika map sudah siap
+          if (_isMapReady) {
+            _moveCameraToUser();
+          }
         }
       } else {
         throw Exception('Gagal mendapatkan posisi (null)');
       }
     } catch (e) {
       // 3. JIKA GAGAL/ERROR/TIMEOUT: Tampilkan Data Default
-      print("Error Lokasi: $e. Menggunakan data default.");
-
       if (mounted) {
         setState(() {
           // Tetap isi list dengan data klinik (tanpa sorting jarak akurat)
@@ -186,7 +189,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
       if (lastKnownPosition != null) {
         // Jika ada, langsung pakai ini dulu biar map muncul
-        print("Menggunakan Last Known Position");
         return lastKnownPosition;
       }
 
@@ -197,17 +199,31 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         timeLimit: const Duration(seconds: 5), // Batasi maksimal 5 detik
       );
     } catch (e) {
-      print("Gagal mendapatkan lokasi: $e");
       return null;
     }
   }
 
   void _moveCameraToUser() {
-    if (_currentPosition != null) {
-      _mapController.move(
-        LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
-        15.0,
-      );
+    if (_currentPosition != null && _isMapReady) {
+      try {
+        _mapController.move(
+          LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+          15.0,
+        );
+      } catch (e) {
+        // Map belum siap, coba lagi setelah delay
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted && _isMapReady && _currentPosition != null) {
+            try {
+              _mapController.move(
+                LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+                15.0,
+              );
+            } catch (e2) {
+            }
+          }
+        });
+      }
     }
   }
 
@@ -246,7 +262,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           _isLoading = false;
         });
         _applyFilter();
-        _moveCameraToUser();
+        // Hanya pindahkan kamera jika map sudah siap
+        if (_isMapReady) {
+          _moveCameraToUser();
+        }
       } else {
         setState(() {
           _isLoading = false;
@@ -258,7 +277,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         _isLoading = false;
       });
       _applyFilter();
-      print("Error refreshing location: $e");
     }
   }
 
@@ -310,14 +328,18 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             calculatedList.sort(
               (a, b) => a['distance'].compareTo(b['distance']),
             );
-            setState(() {
-              _sortedKlinikList = calculatedList;
-            });
-            _applyFilter();
-            _moveCameraToUser();
+            if (mounted) {
+              setState(() {
+                _sortedKlinikList = calculatedList;
+              });
+              _applyFilter();
+              // Hanya pindahkan kamera jika map sudah siap
+              if (_isMapReady) {
+                _moveCameraToUser();
+              }
+            }
           },
           onError: (error) {
-            print('Error dalam stream lokasi: $error');
           },
         );
   }
@@ -488,6 +510,18 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                             )
                           : const LatLng(-6.200000, 106.816666),
                       initialZoom: 12,
+                      onMapReady: () {
+                        // Set flag bahwa map sudah siap
+                        _isMapReady = true;
+                        // Pindahkan kamera ke lokasi user jika ada
+                        if (_currentPosition != null) {
+                          Future.delayed(const Duration(milliseconds: 100), () {
+                            if (mounted) {
+                              _moveCameraToUser();
+                            }
+                          });
+                        }
+                      },
                     ),
                     children: [
                       TileLayer(
@@ -506,58 +540,63 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
   }
 
   List<Marker> _buildMarkers() {
+    // Return empty list jika map belum siap untuk menghindari error di web
+    if (!_isMapReady) {
+      return [];
+    }
+
     List<Marker> markers = [];
 
     if (_currentPosition != null) {
       try {
-        markers.add(
-          Marker(
-            point: LatLng(
-              _currentPosition!.latitude,
-              _currentPosition!.longitude,
-            ),
-            width: 30,
-            height: 30,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.blue,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
+        final userMarker = Marker(
+          point: LatLng(
+            _currentPosition!.latitude,
+            _currentPosition!.longitude,
+          ),
+          width: 30,
+          height: 30,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.blue,
+              shape: BoxShape.circle,
+              border: Border.fromBorderSide(
+                BorderSide(color: Colors.white, width: 2),
               ),
-              child: Icon(Icons.location_pin, color: Colors.white, size: 20),
             ),
+            child: const Icon(Icons.location_pin, color: Colors.white, size: 20),
           ),
         );
+        markers.add(userMarker);
       } catch (e) {
-        print('Error saat membuat marker pengguna: $e');
+        // Silently fail untuk web compatibility
       }
     }
 
     for (var clinic in _sortedKlinikList) {
       try {
-        markers.add(
-          Marker(
-            point: LatLng(clinic['lat'], clinic['lng']),
+        final clinicMarker = Marker(
+          point: LatLng(clinic['lat'] as double, clinic['lng'] as double),
+          width: 35,
+          height: 35,
+          child: Container(
             width: 35,
             height: 35,
-            child: Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.8),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-              child: const Icon(
-                Icons.local_hospital,
-                color: Colors.white,
-                size: 18,
-              ),
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.8),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: const Icon(
+              Icons.local_hospital,
+              color: Colors.white,
+              size: 18,
             ),
           ),
         );
+        markers.add(clinicMarker);
       } catch (e) {
-        print('Error saat membuat marker klinik: $e');
+        // Silently fail untuk web compatibility
       }
     }
 

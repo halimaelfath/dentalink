@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:dentalink/core/services/auth_service.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/forgot_password_page.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -9,7 +11,73 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _authService = AuthService();
   bool _obscurePassword = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email dan password harus diisi')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _authService.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final user = _authService.getCurrentUser()!;
+      
+      // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
+      // Role sudah dinormalisasi di User.fromJson: "pasien" -> "patient", "dokter" -> "doctor"
+      if (user.role == 'doctor' || user.roleName == 'dokter') {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/doctor-home',
+          (route) => false,
+        );
+      } else {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/main',
+          (route) => false,
+        );
+      }
+      
+      // Tampilkan pesan sukses
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Login berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Email atau password salah'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +157,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 /// EMAIL FIELD
                 TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: "Email",
                     labelStyle: const TextStyle(color: Color(0xFFA0A0A0)),
@@ -107,6 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 /// PASSWORD FIELD
                 TextField(
+                  controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     labelText: "Password",
@@ -141,7 +212,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: GestureDetector(
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LupaPasswordPage(),
+                        ),
+                      );
+                    },
                     child: const Text(
                       "Lupa Password?",
                       style: TextStyle(
@@ -179,21 +257,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        Navigator.pushReplacementNamed(
-                            context, '/patient_home');
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
+                      onTap: _isLoading ? null : _handleLogin,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         child: Center(
-                          child: Text(
-                            "Login",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontFamily: 'InstrumentSans',
-                            ),
-                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              : const Text(
+                                  "Login",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontFamily: 'InstrumentSans',
+                                  ),
+                                ),
                         ),
                       ),
                     ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../diagnosis/data/services/openrouter_service.dart';
+import '../../../diagnosis/data/services/gemini_service.dart';
 
 class ChatMessage {
   final String text;
@@ -29,12 +29,12 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
   final List<ChatMessage> _chatMessages = [];
   bool _isChatExpanded = false;
   bool _isSending = false;
+  DateTime? _lastRequestTime; // Untuk mencegah multiple requests dalam waktu singkat
 
   @override
   void initState() {
     super.initState();
-    // Clear conversation history when starting a new diagnosis session
-    OpenRouterService.clearConversationHistory();
+    // GeminiService doesn't maintain conversation history, so no need to clear
   }
 
   @override
@@ -47,6 +47,25 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
   Future<void> _sendMessage() async {
     final messageText = _messageController.text.trim();
     if (messageText.isEmpty || _isSending) return;
+
+    // Prevent multiple requests dalam waktu singkat (debouncing)
+    final now = DateTime.now();
+    if (_lastRequestTime != null) {
+      final timeSinceLastRequest = now.difference(_lastRequestTime!);
+      if (timeSinceLastRequest.inSeconds < 3) {
+        // Jika request terakhir kurang dari 3 detik yang lalu, abaikan
+        final waitTime = 3 - timeSinceLastRequest.inSeconds;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tunggu $waitTime detik lagi sebelum mengirim pesan berikutnya'),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+    }
+    _lastRequestTime = now;
 
     // Add user message
     setState(() {
@@ -62,7 +81,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
 
     try {
       // Get AI response
-      final response = await OpenRouterService.chatWithContext(
+      final response = await GeminiService.chatWithContext(
         messageText,
         widget.diagnosisResult,
       );
@@ -675,7 +694,11 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       style: GoogleFonts.poppins(fontSize: 14),
                       maxLines: null,
                       textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendMessage(),
+                      onSubmitted: (_) {
+                        if (!_isSending) {
+                          _sendMessage();
+                        }
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),

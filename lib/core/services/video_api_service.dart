@@ -8,11 +8,10 @@ class VideoApiService {
   // Ambil video
   Future<List<VideoModel>> fetchVideos() async {
     final url = Uri.parse('${ApiConstants.baseUrl}/videos');
-    print("DEBUG: Requesting Video -> $url");
 
-    // AMBIL TOKEN DARI HP
+    // AMBIL TOKEN DARI SharedPreferences
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('auth_token');
+    String? token = prefs.getString('access_token');
 
     try {
       final response = await http.get(
@@ -23,9 +22,6 @@ class VideoApiService {
           if (token != null) 'Authorization': 'Bearer $token', // Kirim token jika ada
         },
       );
-      
-      print("DEBUG: Video Status Code -> ${response.statusCode}");
-      print("DEBUG: Video Body -> ${response.body}");
 
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
@@ -39,7 +35,6 @@ class VideoApiService {
         throw Exception('Server Error ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print("DEBUG: Error di fetchVideos -> $e");
       throw Exception('Gagal memuat video: $e');
     }
   }

@@ -111,7 +111,6 @@ class _ChatScreenState extends State<ChatScreen> {
         _scrollToBottom();
       }
     } catch (e) {
-      print("Error picking image: $e");
     }
   }
 

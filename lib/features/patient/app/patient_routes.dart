@@ -5,8 +5,8 @@ import '../all_screens_page.dart';
 import '../detail_booking.dart';
 import '../layouts/navbar.dart';
 import '../auth/presentation/pages/forgot_password_page.dart';
-import '../auth/presentation/pages/login_page.dart';
-import '../auth/presentation/pages/register_page.dart';
+import '../../../../screens/login_screen.dart';
+import '../../../../screens/register_screen.dart';
 import '../auth/presentation/pages/reset_password_page.dart';
 import '../auth/presentation/pages/update_password_page.dart';
 import '../booking/presentation/pages/list_klinik.dart';
@@ -73,8 +73,8 @@ class PatientRoutes {
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/konfirmasi': (context) => const KonfirmasiPage(),
         '/all-screens': (context) => const AllScreensPage(),
-        '/login': (context) => const LoginPage(),
-        '/register': (context) => const RegisterPage(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
         '/forgot-password': (context) => const LupaPasswordPage(),
         '/reset-password': (context) => const ResetPasswordPage(),
         '/update-password': (context) => const UpdatePasswordPage(),

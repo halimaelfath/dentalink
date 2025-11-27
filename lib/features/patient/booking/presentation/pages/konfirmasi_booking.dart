@@ -132,7 +132,7 @@ class KonfirmasiPage extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
-                          clinicData?['image'] ?? 'assets/images/30.png',
+                          clinicData?['image'] ?? 'assets/images/logo.png',
                           width: double.infinity,
                           height: 150,
                           fit: BoxFit.cover,

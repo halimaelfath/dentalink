@@ -266,7 +266,7 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Image.asset(
-              widget.clinicData['image'] ?? 'assets/images/30.png',
+              widget.clinicData['image'] ?? 'assets/images/logo.png',
               width: 80,
               height: 80,
               fit: BoxFit.cover,

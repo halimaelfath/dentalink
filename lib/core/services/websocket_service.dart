@@ -22,7 +22,6 @@ class WebSocketService {
   
   static void _connect() {
     if (_authToken == null) {
-      print('No auth token available');
       return;
     }
     
@@ -36,11 +35,9 @@ class WebSocketService {
     );
     
     _socket!.onConnect((data) {
-      print('Connected to WebSocket server');
     });
     
     _socket!.onDisconnect((data) {
-      print('Disconnected from WebSocket server');
     });
     
     _socket!.on('receive_message', (data) {
@@ -70,8 +67,6 @@ class WebSocketService {
       };
       
       _socket!.emit('send_message', payload);
-    } else {
-      print('Socket not connected');
     }
   }
   

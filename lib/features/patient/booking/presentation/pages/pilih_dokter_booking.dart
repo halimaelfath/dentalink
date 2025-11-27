@@ -302,7 +302,7 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
             borderRadius: BorderRadius.circular(12),
             child: Image.asset(
               widget.clinicData['image'] ??
-                  'assets/images/30.png', // Fallback image
+                  'assets/images/logo.png', // Fallback image
               width: 80,
               height: 80,
               fit: BoxFit.cover,

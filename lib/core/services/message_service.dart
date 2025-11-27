@@ -71,7 +71,6 @@ class MessageService {
           return [];
         }
       } catch (e) {
-        print('Error saat mengambil daftar kontak: $e');
         return [];
       }
     }
@@ -165,10 +164,5 @@ class MessageService {
         'Content-Type': 'application/json',
       },
     );
-
-    if (response.statusCode != 200) {
-      // Tidak melempar exception karena ini bukan operasi kritis
-      print('Gagal menandai pesan sebagai dibaca: ${response.statusCode}');
-    }
   }
 }

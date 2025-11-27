@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Import screens
 import 'screens/splash_screen.dart';
@@ -21,8 +22,14 @@ import 'package:dentalink/features/patient/auth/presentation/pages/reset_passwor
 // Import home pasien (class = PatientHomeScreen)
 import 'package:dentalink/features/patient/layouts/navbar.dart';
 import 'features/patient/education/presentation/pages/edukasi_general.dart';
+import 'package:dentalink/features/patient/app/patient_routes.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Load .env file
+  await dotenv.load(fileName: ".env");
+
   runApp(const MyApp());
 }
 
@@ -48,6 +55,7 @@ class MyApp extends StatelessWidget {
         '/register': (context) => const RegisterScreen(),
 
         // patient/home routes used by the UI
+        '/main': (context) => const MainPage(),
         '/patient_home': (context) => const MainPage(),
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/booking-klinik': (context) => const MainPage(initialIndex: 2),
@@ -61,6 +69,44 @@ class MyApp extends StatelessWidget {
         '/vouchers': (context) => const VoucherPage(),
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
         '/reset-password': (context) => const ResetPasswordPage(),
+      },
+      onGenerateRoute: (settings) {
+        // Fallback ke PatientRoutes jika route tidak ditemukan di routes map
+        final routeBuilder = PatientRoutes.routes[settings.name];
+        if (routeBuilder != null) {
+          return MaterialPageRoute(builder: routeBuilder, settings: settings);
+        }
+        return null;
+      },
+      onUnknownRoute: (settings) {
+        // Fallback untuk route yang tidak ditemukan
+        return MaterialPageRoute(
+          builder: (context) => Scaffold(
+            appBar: AppBar(title: const Text('Halaman Tidak Ditemukan')),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Route "${settings.name}" tidak ditemukan',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/',
+                      (route) => false,
+                    ),
+                    child: const Text('Kembali ke Home'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
       },
     );
   }

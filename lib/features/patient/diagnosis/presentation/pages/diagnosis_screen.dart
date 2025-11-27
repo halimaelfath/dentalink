@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../diagnosis/data/services/openrouter_service.dart';
+import '../../../diagnosis/data/services/gemini_service.dart';
 import 'diagnosis_result_screen.dart';
 
 // Conditional import untuk File (hanya untuk non-web)
@@ -21,6 +21,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   dynamic _selectedImage; // File untuk mobile, null untuk web
   Uint8List? _selectedImageBytes;
   bool _isLoading = false;
+  DateTime? _lastDiagnosisTime; // Untuk mencegah multiple requests dalam waktu singkat
 
   // Helper untuk membuat File (hanya untuk non-web)
   dynamic _createFile(String path) {
@@ -114,6 +115,27 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
 
   // Method untuk melakukan diagnosa
   Future<void> _performDiagnosis() async {
+    // Prevent multiple requests dalam waktu singkat (debouncing)
+    if (_isLoading) return;
+    
+    final now = DateTime.now();
+    if (_lastDiagnosisTime != null) {
+      final timeSinceLastRequest = now.difference(_lastDiagnosisTime!);
+      if (timeSinceLastRequest.inSeconds < 5) {
+        // Jika request terakhir kurang dari 5 detik yang lalu, abaikan
+        final waitTime = 5 - timeSinceLastRequest.inSeconds;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tunggu $waitTime detik lagi sebelum melakukan diagnosa lagi'),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+    }
+    _lastDiagnosisTime = now;
+
     // Cek apakah ada gambar atau gejala yang dipilih
     List<String> selectedSymptoms = _symptoms.entries
         .where((entry) => entry.value)
@@ -139,7 +161,7 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
     });
 
     try {
-      final result = await OpenRouterService.diagnoseFromImage(
+      final result = await GeminiService.diagnoseFromImage(
         kIsWeb ? _selectedImageBytes : _selectedImage,
         selectedSymptoms,
       );

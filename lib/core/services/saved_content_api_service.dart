@@ -9,7 +9,7 @@ class SavedContentApiService {
   // Helper untuk header token
   Future<Map<String, String>> _getHeaders() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('auth_token'); 
+    String? token = prefs.getString('access_token'); 
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',

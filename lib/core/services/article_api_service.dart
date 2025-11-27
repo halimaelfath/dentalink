@@ -8,14 +8,10 @@ class ArticleApiService {
   // Ambil semua artikel
   Future<List<ArticleModel>> fetchArticles() async {
     final url = Uri.parse('${ApiConstants.baseUrl}/articles');
-    print("DEBUG: Requesting -> $url");
 
-    // AMBIL TOKEN DARI HP
+    // AMBIL TOKEN DARI SharedPreferences
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('auth_token');
-
-    // DEBUG: Cek apakah token ada
-    print("DEBUG TOKEN ARTIKEL: ${token != null ? 'Ada Token' : 'Token Kosong!'}");
+    String? token = prefs.getString('access_token');
 
     try {
       // Tambahkan headers Accept: application/json
@@ -27,20 +23,11 @@ class ArticleApiService {
           if (token != null) 'Authorization': 'Bearer $token', // Kirim token jika ada
         },
       );
-      
-      print("DEBUG: Status Code -> ${response.statusCode}");
-      print("DEBUG: Body -> ${response.body}");
 
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         if (jsonResponse['success'] == true) {
           List data = jsonResponse['data'];
-
-          // DEBUG: Cek data artikel pertama (jika ada)
-          if (data.isNotEmpty) {
-            print("DEBUG SAMPLE ARTICLE [0]: ID=${data[0]['id']} -> IS_SAVED=${data[0]['is_saved']}");
-          }
-          
           return data.map((item) => ArticleModel.fromJson(item)).toList();
         } else {
           throw Exception('API Success is false: ${jsonResponse['message']}');
@@ -50,7 +37,6 @@ class ArticleApiService {
         throw Exception('Server Error ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
-      print("DEBUG: Error di fetchArticles -> $e");
       throw Exception('Gagal memuat artikel: $e');
     }
   }
@@ -58,9 +44,9 @@ class ArticleApiService {
   // Ambil detail artikel
   Future<ArticleModel> fetchArticleDetail(int id) async {
     final url = Uri.parse('${ApiConstants.baseUrl}/articles/$id');
-    // AMBIL TOKEN DARI HP
+    // AMBIL TOKEN DARI SharedPreferences
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('auth_token');
+    String? token = prefs.getString('access_token');
     try {
       final response = await http.get(
         url,
@@ -79,7 +65,6 @@ class ArticleApiService {
       }
       throw Exception('API Success is false');
     } catch (e) {
-      print("DEBUG: Error di fetchArticleDetail -> $e");
       throw Exception('Gagal memuat detail: $e');
     }
   }

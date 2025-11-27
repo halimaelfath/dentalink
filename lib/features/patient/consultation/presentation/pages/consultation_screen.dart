@@ -69,7 +69,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
           id: 5,
           name: 'dr. Javes Saint Claire',
           email: 'Spesialis Ligma',
-          avatar: 'assets/images/ava_javes.jpg',
+          avatar: 'assets/images/ava.jpg',
           isOnline: true,
         ),
         User(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:dentalink/core/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -8,8 +10,179 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _fullNameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  String? selectedGender;
+  DateTime? selectedDate;
+  bool _isLoading = false;
+  final _authService = AuthService();
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRegister() async {
+    // Validasi
+    if (_fullNameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nama lengkap harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nomor telepon harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password minimal 8 karakter'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Konfirmasi password tidak sesuai'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gender harus dipilih'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tanggal lahir harus diisi'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    // Konversi gender ke format API: 'Laki-Laki' -> 'L', 'Perempuan' -> 'P'
+    final genderCode = selectedGender == 'Laki-Laki' ? 'L' : 'P';
+
+    // Format birth_date ke YYYY-MM-DD
+    final birthDateString = DateFormat('yyyy-MM-dd').format(selectedDate!);
+
+    final result = await _authService.register(
+      fullName: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phone: _phoneController.text.trim(),
+      password: _passwordController.text,
+      passwordConfirmation: _confirmPasswordController.text,
+      gender: genderCode,
+      birthDate: birthDateString,
+    );
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      // Register selalu untuk pasien, jadi selalu navigate ke /main
+      Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+
+      // Tampilkan pesan sukses
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Registrasi berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Registrasi gagal'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate ?? DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF2158A1),
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != selectedDate) {
+      setState(() {
+        selectedDate = picked;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,14 +267,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 20),
 
               // FULL NAME
-              buildField("Nama Lengkap"),
+              buildField("Nama Lengkap", controller: _fullNameController),
 
               // EMAIL
-              buildField("Email"),
+              buildField("Email", controller: _emailController, keyboardType: TextInputType.emailAddress),
+
+              // PHONE
+              buildField("Nomor Telepon", controller: _phoneController, keyboardType: TextInputType.phone),
 
               // PASSWORD
               buildField(
                 "Password",
+                controller: _passwordController,
                 obscure: _obscurePassword,
                 toggle: () {
                   setState(() => _obscurePassword = !_obscurePassword);
@@ -124,6 +301,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // CONFIRM PASSWORD
               buildField(
                 "Konfirmasi Password",
+                controller: _confirmPasswordController,
                 obscure: _obscureConfirmPassword,
                 toggle: () {
                   setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
@@ -137,6 +315,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Stack(
                   children: [
                     TextField(
+                      readOnly: true,
+                      controller: TextEditingController(
+                        text: selectedDate != null
+                            ? DateFormat('dd/MM/yyyy').format(selectedDate!)
+                            : 'Tanggal Lahir',
+                      ),
+                      style: TextStyle(
+                        color: selectedDate != null
+                            ? Colors.black
+                            : const Color(0xFFA0A0A0),
+                        fontFamily: "InstrumentSans",
+                      ),
                       decoration: InputDecoration(
                         hintText: "Tanggal Lahir",
                         hintStyle: const TextStyle(
@@ -155,6 +345,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderSide: const BorderSide(color: Color(0xFF2158A1)),
                         ),
                       ),
+                      onTap: _selectDate,
                     ),
 
                     // ICON KALENDER KOTAK BIRU — PERSIS FIGMA
@@ -162,16 +353,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       right: 0,
                       top: 0,
                       bottom: 0,
-                      child: Container(
-                        width: 52,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2158A1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.calendar_month,
-                          color: Colors.white,
-                          size: 22,
+                      child: GestureDetector(
+                        onTap: _selectDate,
+                        child: Container(
+                          width: 52,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2158A1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.calendar_month,
+                            color: Colors.white,
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
@@ -190,6 +384,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
+                    value: selectedGender,
                     isExpanded: true,
                     hint: const Text(
                       "Gender",
@@ -208,7 +403,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Text("Perempuan"),
                       ),
                     ],
-                    onChanged: (value) {},
+                    onChanged: (value) {
+                      setState(() {
+                        selectedGender = value;
+                      });
+                    },
                     icon: const Icon(
                       Icons.keyboard_arrow_down,
                       color: Color(0xFF4DAFFF), // sesuai figma
@@ -243,7 +442,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ],
                   ),
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _handleRegister,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
@@ -251,15 +450,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
-                      "Register",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontFamily: "InstrumentSans",
-                        fontWeight: FontWeight.w400,
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text(
+                            "Register",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontFamily: "InstrumentSans",
+                              fontWeight: FontWeight.w400,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -301,11 +509,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   // INPUT FIELD REUSABLE
-  Widget buildField(String label, {bool obscure = false, VoidCallback? toggle}) {
+  Widget buildField(
+    String label, {
+    TextEditingController? controller,
+    bool obscure = false,
+    VoidCallback? toggle,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       child: TextField(
+        controller: controller,
         obscureText: obscure,
+        keyboardType: keyboardType,
         decoration: InputDecoration(
           hintText: label,
           hintStyle: const TextStyle(
