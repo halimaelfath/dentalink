@@ -22,13 +22,13 @@ class VoucherDetailScreen extends StatelessWidget {
         );
       case 'Diskon Rupiah':
         return const LinearGradient(
-          colors: [Color(0xFF123800), Color(0xFF57BE57)], 
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], 
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
       case 'Cashback':
         return const LinearGradient(
-          colors: [Color(0xFF6E7200), Color(0xFFDFE364)], 
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], 
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );

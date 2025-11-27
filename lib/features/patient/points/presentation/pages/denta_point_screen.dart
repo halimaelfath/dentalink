@@ -50,13 +50,13 @@ class VoucherCard extends StatelessWidget {
         );
       case 'Diskon Rupiah':
         return const LinearGradient(
-          colors: [Color(0xFF123800), Color(0xFF57BE57)], // darkGreen to lightGreen
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], // darkGreen to lightGreen
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
       case 'Cashback':
         return const LinearGradient(
-          colors: [Color(0xFF6E7200), Color(0xFFDFE364)], // darkOlive to lightOlive
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)],// darkOlive to lightOlive
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );

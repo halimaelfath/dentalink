@@ -72,13 +72,13 @@ class VoucherCard extends StatelessWidget {
         );
       case 'Diskon Rupiah':
         return const LinearGradient(
-          colors: [darkGreen, lightGreen],
+          colors: [darkBlue, lightBlue],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
       case 'Cashback':
         return const LinearGradient(
-          colors: [darkOlive, lightOlive],
+          colors: [darkBlue, lightBlue],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
@@ -321,17 +321,18 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
             // Daftar Kategori Voucher
             Expanded(
               child: _filteredVouchers.isEmpty
-                  ? const Center(
-                      child: Text('Tidak ada voucher yang ditemukan'),
-                    )
-                  : ListView.builder(
-                      itemCount: _filteredVouchers.length,
-                      itemBuilder: (context, index) {
-                        final voucher = _filteredVouchers[index];
-                        return VoucherCard(voucher: voucher, isCategoryCard: true);
-                      },
-                    ),
-            ),
+                ? const Center(
+          child: Text('Tidak ada voucher yang ditemukan'),
+              )
+             : ListView.builder(
+          itemCount: _filteredVouchers.length,
+          itemBuilder: (context, index) {
+            final voucher = _filteredVouchers[index];
+            // --- PERBAIKAN: Ubah isCategoryCard menjadi false agar navigasi ke VoucherDetailScreen ---
+            return VoucherCard(voucher: voucher, isCategoryCard: false); //
+          },
+        ),
+),
           ],
         ),
       ),
