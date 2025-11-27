@@ -12,32 +12,26 @@ class NotificationDetail extends StatelessWidget {
         elevation: 0.5,
         toolbarHeight: 60.0,
         leading: Center(
-          child: Container(
-            width: 29,
-            height: 29,
-            margin: const EdgeInsets.only(left: 16),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5.0)),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Color(0xFF2158A1),
-              ),
-              onPressed: () => Navigator.pop(context),
-              iconSize: 18.0,
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Color(0xFF2158A1),
             ),
+            onPressed: () => Navigator.pop(context),
+            iconSize: 18.0,
           ),
         ),
         title: const Text(
-          'Kembali',
+          'Booking Berhasil',
           style: TextStyle(
             color: Color(0xFF2158A1),
             fontSize: 20,
-            fontWeight: FontWeight.w400,
-            fontFamily: 'Istok Web',
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
           ),
         ),
-        titleSpacing: 7.0,
+        titleSpacing: -10.0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

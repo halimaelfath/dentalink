@@ -565,14 +565,18 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                                         size: 14,
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        booking.clinicName,
-                                        style: GoogleFonts.instrumentSans(
-                                          textStyle: const TextStyle(
-                                            color: Colors.black,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
+                                      Expanded(
+                                        child: Text(
+                                          booking.clinicName,
+                                          style: GoogleFonts.instrumentSans(
+                                            textStyle: const TextStyle(
+                                              color: Colors.black,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                            ),
                                           ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],

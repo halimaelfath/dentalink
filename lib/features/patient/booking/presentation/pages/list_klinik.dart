@@ -385,10 +385,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
-            children: [
-              _buildMapSection(),
-              _buildBuatJadwalContent(),
-            ],
+            children: [_buildMapSection(), _buildBuatJadwalContent()],
           ),
         ),
       ),
@@ -655,10 +652,13 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    "~$distance km • $jam • ",
+                    "~$distance km • $jam",
                     style: TextStyle(
                       fontFamily: 'Istok Web',
                       fontWeight: FontWeight.w400,
@@ -666,13 +666,23 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                       color: Colors.black,
                     ),
                   ),
-                  Text(
-                    statusText,
-                    style: TextStyle(
-                      fontFamily: 'Istok Web',
-                      fontSize: 13,
-                      color: statusColor,
-                      fontWeight: FontWeight.w400,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      statusText,
+                      style: TextStyle(
+                        fontFamily: 'Istok Web',
+                        fontSize: 12,
+                        color: statusColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

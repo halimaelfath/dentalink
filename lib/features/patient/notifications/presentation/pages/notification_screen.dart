@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'notification_detail_screen.dart';
 
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
 
   // Warna utama
-  // Warna utama dipindah ke tema global; konstanta khusus tidak diperlukan di sini
+  static const Color _primaryBlue = Color(0xFF2158A1);
+  static const Color _accentBlue = Color(0xFF4DAFFF);
+  static const Color _backgroundColor = Color(0xFFF5F5F5);
 
   @override
   Widget build(BuildContext context) {
@@ -21,17 +24,12 @@ class NotificationScreen extends StatelessWidget {
               width: double.infinity,
               height: 180,
               decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(25),
-                  bottomRight: Radius.circular(25),
+                borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(40),
                 ),
-                image: DecorationImage(
-                  image: const AssetImage('assets/images/gradient_design.png'),
-                  fit: BoxFit.cover,
-                  colorFilter: ColorFilter.mode(
-                    Colors.black.withOpacity(0.18),
-                    BlendMode.darken,
-                  ),
+                image: const DecorationImage(
+                image: AssetImage('assets/images/frame.png'),
+                fit: BoxFit.cover,
                 ),
               ),
             ),
@@ -41,7 +39,7 @@ class NotificationScreen extends StatelessWidget {
           SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(context),
                 const SizedBox(height: 55),
                 _buildNotificationList(context),
               ],
@@ -51,54 +49,50 @@ class NotificationScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildHeader() {
+
+  Widget _buildHeader(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24.0, 40.0, 24.0, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Container(
+        margin: const EdgeInsets.only(top: 10), 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Button kembali
-          Builder(
-            builder: (context) => GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 29,
-                    height: 29,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.arrow_back_ios_new,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                    ),
+          // Tombol Kembali
+          GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+            },
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.arrow_back_ios,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                const Text(
+                  'Kembali',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'Kembali',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
+          // Header Notifikasi
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+      
                 children: [
                   const Text(
                     'Notifikasi',
@@ -137,7 +131,7 @@ class NotificationScreen extends StatelessWidget {
                         TextSpan(
                           text: 'hari ini',
                           style: TextStyle(
-                            color: Colors.white, // balik ke putih biasa
+                            color: Colors.white,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
@@ -162,6 +156,7 @@ class NotificationScreen extends StatelessWidget {
           ),
         ],
       ),
+      ), 
     );
   }
 
@@ -180,7 +175,7 @@ class NotificationScreen extends StatelessWidget {
               hasRedDot: true,
             ),
             Center(
-              child: SizedBox(
+              child: Container(
                 width: 300,
                 child: const Divider(
                   height: 1,
@@ -197,7 +192,7 @@ class NotificationScreen extends StatelessWidget {
               hasRedDot: true,
             ),
             Center(
-              child: SizedBox(
+              child: Container(
                 width: 300,
                 child: const Divider(
                   height: 1,
@@ -213,74 +208,92 @@ class NotificationScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationItem({
-    required BuildContext context,
-    required String title,
-    required String subtitle,
-    required String time,
-    required bool hasRedDot,
-  }) {
-    return InkWell(
-      onTap: () {
-        Navigator.pushNamed(context, '/notification-detail');
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Row(
-          children: [
-            Container(
-              height: 56,
-              width: 56,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(
-                Icons.notifications_active_outlined,
-                color: Color(0xFF2158A1),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    time,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+  required BuildContext context,
+  required String title,
+  required String subtitle,
+  required String time,
+  required bool hasRedDot,
+}) {
+  return GestureDetector(
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const NotificationDetail(),
         ),
+      );
+    },
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Row(
+        children: [
+          Image.asset(
+            'assets/images/Btn-back.png',
+            height: 60,
+            width: 60,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  time,
+                  style: const TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontSize: 14,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
+    ),
+  );
+}
+
+// 🎨 Pola titik seperti pada gambar biru kiri
+class DotPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.25)
+      ..style = PaintingStyle.fill;
+
+    const double dotRadius = 2.0;
+    const double spacing = 28.0;
+
+    for (double x = 0; x < size.width; x += spacing) {
+      for (double y = 0; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), dotRadius, paint);
+      }
+    }
   }
 
-  // Bottom navigation dihapus; navigasi global disediakan oleh MainPage
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
