@@ -51,8 +51,8 @@ class PatientRoutes {
         '/booking-berhasil': (context) => const BookingBerhasilPage(),
         '/detail-booking': (context) => const DetailBookingScreen(),
         '/resep': (context) => const ResepDokterPage(),
-        '/denta-points': (context) => const DentaPointPage(),
-        '/vouchers': (context) => const VoucherPage(),
+        '/denta-points': (context) => const DentaPointScreen(),
+        '/vouchers': (context) => const VoucherPenggunaPage(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),
         '/chat': (context) {
