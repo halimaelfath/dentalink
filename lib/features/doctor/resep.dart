@@ -331,7 +331,6 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       }
     } catch (e) {
       // Tangani error jika controller belum siap (jarang terjadi)
-      // debugPrint("Error getting selection style: $e");
     }
     return null; // Default
   }

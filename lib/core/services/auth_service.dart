@@ -205,7 +205,6 @@ class AuthService {
       }
     } catch (e) {
       // Handle error saving
-      print('Error saving auth data: $e');
     }
   }
 
@@ -218,7 +217,6 @@ class AuthService {
           await _apiService.logout(_accessToken!);
         } catch (e) {
           // Even if API logout fails, continue with local logout
-          print('Error logging out from API: $e');
         }
       }
     } catch (e) {
@@ -235,7 +233,6 @@ class AuthService {
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
     } catch (e) {
-      print('Error clearing auth data: $e');
     }
   }
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'package:dentalink/features/patient/booking/presentation/pages/berhasil_booking.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../booking/presentation/pages/booking_berhasil_screen.dart';
 
 /// =========================================
 /// KONFIRMASI PAGE
@@ -253,11 +253,12 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                                               Expanded(
                                                 child: Text(
                                                   s,
-                                                  style: GoogleFonts
-                                                      .instrumentSans(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
+                                                  style:
+                                                      GoogleFonts.instrumentSans(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
                                                 ),
                                               ),
                                             ],
@@ -290,12 +291,12 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                                                 Expanded(
                                                   child: Text(
                                                     s,
-                                                    style: GoogleFonts
-                                                        .instrumentSans(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
+                                                    style:
+                                                        GoogleFonts.instrumentSans(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
                                                   ),
                                                 ),
                                               ],
@@ -449,9 +450,7 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => BookingBerhasilPage(),
-                  ),
+                  MaterialPageRoute(builder: (_) => BookingBerhasilPage()),
                 );
               },
               style: ElevatedButton.styleFrom(

@@ -241,7 +241,6 @@ class NotificationDetailScreen extends StatelessWidget {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-               debugPrint('Tombol Lihat diklik!');
             },
             child: Text('Lihat'),
             style: ElevatedButton.styleFrom(
