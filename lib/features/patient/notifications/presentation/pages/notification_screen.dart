@@ -117,14 +117,14 @@ class NotificationScreen extends StatelessWidget {
                         TextSpan(
                           text: '2 ',
                           style: TextStyle(
-                            color: Color(0xFF2158A1),
+                            color: Color(0xFFFFFFFF),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         TextSpan(
                           text: 'notifikasi ',
                           style: TextStyle(
-                            color: Color(0xFF2158A1),
+                            color: Color(0xFFFFFFFF),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -188,10 +188,11 @@ class NotificationScreen extends StatelessWidget {
             ),
             _buildNotificationItem(
               context: context,
-              title: 'Rangkuman Pemesanan',
-              subtitle: 'Laporan Pemesanan',
-              time: '3 Jam yang lalu',
+              title: 'Detail Booking',
+              subtitle: 'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
+              time: '15 Menit yang lalu',
               hasRedDot: true,
+              iconPath: 'assets/images/detail_booking.png', 
             ),
             Center(
               child: Container(
@@ -215,6 +216,7 @@ class NotificationScreen extends StatelessWidget {
   required String subtitle,
   required String time,
   required bool hasRedDot,
+  String iconPath = 'assets/images/Btn-back.png',
 }) {
   return GestureDetector(
     onTap: () {
@@ -230,7 +232,7 @@ class NotificationScreen extends StatelessWidget {
       child: Row(
         children: [
           Image.asset(
-            'assets/images/Btn-back.png',
+            iconPath,
             height: 60,
             width: 60,
             fit: BoxFit.contain,
