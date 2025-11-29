@@ -4,9 +4,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 
 // --- IMPORT FILE CHAT ---
-import 'chat.dart'; 
+import 'chat.dart';
+import 'history_consultation.dart'; // Import halaman riwayat konsultasi
 
 // Sesuaikan import halaman lain
 import 'home_screen.dart';
@@ -30,6 +32,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   List<User> _allPatients = [];
   List<User> _filteredPatients = [];
+  List<User> _activeSessionPatients = [];  // List pasien dengan session aktif
   String _searchQuery = "";
   bool _isLoading = true;
   Timer? _refreshTimer; // Timer for auto-refresh
@@ -61,44 +64,108 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   // Handle new incoming messages via WebSocket
   void _handleNewMessage(Map<String, dynamic> messageData) {
-    // Refresh the patient list when a new message arrives
-    // This will help show new patients who start chatting
+    print('MENERIMA PESAN BARU: $messageData');
+
+    // Ambil informasi dari pesan
+    final senderId = messageData['sender_id'];
+    final receiverId = messageData['receiver_id'];
+
+    print('Pesanan dari sender ID: $senderId ke receiver ID: $receiverId');
+
+    // Hanya refresh jika pesan berasal dari pasien yang sedang tidak aktif dalam daftar (potensi konsultasi baru)
     if (mounted) {
-      // Use a small delay to ensure the message is properly processed in the DB first
+      // Fokus pada refresh daftar konsultasi aktif untuk memastikan pesan dari pasien baru terlihat
+      // Gunakan pendekatan berjenjang untuk memastikan akurasi:
+
+      // 1. Refresh langsung (paling cepat)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Future.delayed(const Duration(milliseconds: 100), () {
+            print('Force refresh daftar pasien setelah menerima pesan baru (100ms delay)');
+            _loadPatients();
+          });
+        }
+      });
+
+      // 2. Refresh sedikit lebih lambat untuk memberikan waktu DB commit
       Future.delayed(const Duration(milliseconds: 500), () {
-        _loadPatients();
+        if (mounted) {
+          print('Force refresh daftar pasien setelah menerima pesan baru (500ms delay)');
+          _loadPatients();
+        }
+      });
+
+      // 3. Refresh lebih lama sebagai backup
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) {
+          print('Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)');
+          _loadPatients();
+        }
       });
     }
   }
 
   Future<void> _loadPatients() async {
     try {
-      List<User> patients = [];
+      print('MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF');
 
-      // Try multiple approaches to get patients
-      // 1. First try to get contacts (users who have messaged this doctor)
-      patients = await ChatService.getContacts();
+      // Ambil daftar konsultasi aktif dari backend
+      List<ConsultationModel.Consultation> activeConsultations = await ChatService.getActiveConsultations();
 
-      // 2. If contacts are empty, try getting all patients
-      if (patients.isEmpty) {
-        patients = await ChatService.getAllPatients();
+      print('Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}');
+
+      // Konversi ke format User untuk keperluan UI
+      List<User> activePatients = [];
+      for (var consultation in activeConsultations) {
+        print('Memproses konsultasi: ${consultation.consultationId}, Status: ${consultation.status}');
+
+        if (consultation.patient?.user != null) {
+          print('Pasien ditemukan: ID=${consultation.patient!.user!.id}, Nama=${consultation.patient!.user!.name}');
+
+          // Ensure all required fields are properly set
+          User user = User(
+            id: consultation.patient!.user!.id,
+            name: consultation.patient!.user!.name?.isNotEmpty == true
+                ? consultation.patient!.user!.name
+                : 'Pasien',
+            email: consultation.patient!.user!.email,
+            avatar: consultation.patient!.user!.avatar,
+            role: consultation.patient!.user!.role,
+            isOnline: consultation.patient!.user!.isOnline, // Online status bisa diambil dari API terpisah
+          );
+
+          // Only add user if we have both ID and a valid name
+          if (user.id != null && user.name != null && user.name!.isNotEmpty) {
+            print('Menambahkan pasien ke daftar: ${user.name}');
+            activePatients.add(user);
+          } else {
+            print('Pengguna dilewati karena informasi tidak lengkap - ID: ${user.id}, Nama: ${user.name}');
+          }
+        } else {
+          print('Konsultasi tidak memiliki pasien valid: ${consultation.consultationId}');
+        }
       }
 
-      // 3. If still empty, try alternative method
-      if (patients.isEmpty) {
-        patients = await ChatService.getAllContactsByMessages();
+      print('TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}');
+      for (var patient in activePatients) {
+        print('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
 
-      setState(() {
-        _allPatients = patients;
-        _filteredPatients = patients;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _activeSessionPatients = activePatients;
+          _allPatients = activePatients;
+          _filteredPatients = activePatients;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       print('Gagal memuat daftar pasien: $e');
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -133,9 +200,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     setState(() {
       _searchQuery = query;
       if (query.isEmpty) {
-        _filteredPatients = _allPatients;
+        _filteredPatients = _activeSessionPatients;
       } else {
-        _filteredPatients = _allPatients
+        _filteredPatients = _activeSessionPatients
             .where((patient) => patient.name!
                 .toLowerCase()
                 .contains(query.toLowerCase()))
@@ -191,9 +258,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                     padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
                     child: Column(
                       // --- UPDATE 1: ALIGN START (Rata Kiri) ---
-                      crossAxisAlignment: CrossAxisAlignment.start, 
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        
+
                         // --- NOTIFIKASI STATUS (Tetap di Tengah biar rapi) ---
                         Center(
                           child: SizedBox(
@@ -219,20 +286,20 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                                 : const SizedBox.shrink(),
                           ),
                         ),
-                        
+
                         const SizedBox(height: 20),
 
                         // --- JUDUL & TOGGLE ---
                         // --- UPDATE 2: Rata Kiri (Start) ---
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.start, 
+                          mainAxisAlignment: MainAxisAlignment.start,
                           children: [
                             Text(
                               'Konsultasi',
                               style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                             const SizedBox(width: 12),
-                            
+
                             // Toggle Switch
                             Transform.scale(
                               scale: 0.9,
@@ -254,7 +321,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                 ),
               ),
 
-              // 2. Search Bar (Posisi tetap)
+              // 2. Search Bar dan Riwayat Button
               Positioned(
                 bottom: 45,
                 left: 20,
@@ -266,15 +333,39 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 15, offset: const Offset(0, 5))],
                   ),
-                  child: TextField(
-                    onChanged: _filterPatients,
-                    decoration: InputDecoration(
-                      hintText: 'Search',
-                      hintStyle: GoogleFonts.instrumentSans(color: Colors.grey, fontSize: 15),
-                      prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          onChanged: _filterPatients,
+                          decoration: InputDecoration(
+                            hintText: 'Search',
+                            hintStyle: GoogleFonts.instrumentSans(color: Colors.grey, fontSize: 15),
+                            prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                        ),
+                      ),
+                      // Tambahkan tombol untuk melihat riwayat konsultasi
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const HistoryConsultationScreen(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Icon(
+                            Icons.history,
+                            color: Color(0xFF4DAFFF),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -308,6 +399,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
   }
 
   Widget _buildPatientCard(User patient) {
+    // Enhanced check for completeness of patient information before allowing navigation
+    bool isPatientInfoComplete = patient.id != null && patient.name != null && patient.name!.isNotEmpty;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -318,21 +412,35 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       ),
       child: InkWell(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ChatScreen(
-                doctorId: patient.id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
-                doctorName: patient.name,
+          if (isPatientInfoComplete) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ChatScreen(
+                  doctorId: patient.id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                  doctorName: patient.name,
+                  partnerName: patient.name, // Pass the patient's name as partnerName
+                  partnerRole: patient.role, // Pass the patient's role
+                  partnerAvatar: patient.avatar, // Pass the patient's avatar
+                  isOnline: patient.isOnline, // Pass the patient's online status
+                ),
               ),
-            ),
-          );
+            );
+          } else {
+            // Show toast or snackbar about incomplete patient information
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Informasi pasien tidak lengkap - Tidak dapat membuka chat karena data pasien tidak lengkap'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
         },
         child: Row(
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(30),
-              child: patient.avatar != null
+              child: patient.avatar != null && patient.avatar!.isNotEmpty
                   ? Image.network(
                       patient.avatar!,
                       width: 60,

@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
 import 'package:dentalink/core/services/message_service.dart';
 import 'package:dentalink/core/services/local_chat_service.dart';
 import 'package:dentalink/core/services/chat_session_service.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/models/user.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/constants/api_constants.dart';
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -258,5 +263,132 @@ class ChatService {
   // Method untuk mengupdate status online pengguna
   static Future<void> updateUserOnlineStatus(bool isOnline) async {
     await MessageService.updateUserOnlineStatus(isOnline);
+  }
+
+  // Fungsi baru untuk mengelola konsultasi - mulai konsultasi
+  static Future<ConsultationModel.Consultation> startConsultation(int patientId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: json.encode({
+          'patient_id': patientId,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        return ConsultationModel.Consultation.fromJson(json.decode(response.body)['data']);
+      } else {
+        throw Exception('Failed to start consultation: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print('Error starting consultation: $e');
+      throw e;
+    }
+  }
+
+  // Fungsi baru untuk mengakhiri konsultasi
+  static Future<ConsultationModel.Consultation> endConsultation(int consultationId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/$consultationId/end'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return ConsultationModel.Consultation.fromJson(json.decode(response.body)['data']);
+      } else {
+        throw Exception('Failed to end consultation: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print('Error ending consultation: $e');
+      throw e;
+    }
+  }
+
+  // Fungsi baru untuk mendapatkan konsultasi aktif
+  static Future<List<ConsultationModel.Consultation>> getActiveConsultations() async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa mengambil konsultasi aktif');
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        return data.map((json) => ConsultationModel.Consultation.fromJson(json)).toList();
+      } else {
+        print('Gagal mengambil konsultasi aktif: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error mengambil konsultasi aktif: $e');
+      return [];
+    }
+  }
+
+  // Fungsi baru untuk mendapatkan konsultasi yang telah diakhiri
+  static Future<List<ConsultationModel.Consultation>> getEndedConsultations() async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa mengambil konsultasi yang diakhiri');
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/ended'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        return data.map((json) => ConsultationModel.Consultation.fromJson(json)).toList();
+      } else {
+        print('Gagal mengambil konsultasi yang diakhiri: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error mengambil konsultasi yang diakhiri: $e');
+      return [];
+    }
+  }
+
+  // Fungsi pembantu untuk mengambil token
+  static Future<String?> _getToken() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token');
   }
 }

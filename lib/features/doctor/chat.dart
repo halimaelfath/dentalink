@@ -1,5 +1,6 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/services/chat_service.dart';
@@ -7,6 +8,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'resep.dart'; // Impor file resep Anda
 import 'confirmation_end.dart'; // Import the confirmation file
 
@@ -14,8 +17,20 @@ import 'confirmation_end.dart'; // Import the confirmation file
 class ChatScreen extends StatefulWidget {
   final int? doctorId; // NOTE: For doctor view, this is the PATIENT's ID that doctor is chatting with
   final String? doctorName; // NOTE: For doctor view, this is the PATIENT's name
+  final String? partnerName;
+  final String? partnerRole;
+  final String? partnerAvatar;
+  final bool? isOnline;
 
-  const ChatScreen({super.key, this.doctorId, this.doctorName});
+  const ChatScreen({
+    super.key,
+    this.doctorId,
+    this.doctorName,
+    this.partnerName,
+    this.partnerRole,
+    this.partnerAvatar,
+    this.isOnline,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -72,15 +87,46 @@ class _ChatScreenState extends State<ChatScreen> {
             _currentUserId = userData['id'];
             // Simpan ke shared preferences untuk digunakan nanti
             await prefs.setString('user', json.encode(userData));
+          } else {
+            // Jika gagal mendapatkan user, tampilkan error
+            print('Gagal mendapatkan data pengguna: ${response.statusCode}');
+            if (mounted) {
+              setState(() {
+                _isLoading = false;
+              });
+            }
+            // Tidak lanjutkan inisialisasi jika tidak bisa mendapatkan user ID
+            return;
           }
+        } else {
+          // Jika tidak ada token auth, tampilkan error
+          print('Tidak ada token auth, tidak bisa mendapatkan data pengguna');
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+            });
+          }
+          return;
         }
       } catch (e) {
         print('Error getting user data: $e');
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+        return;
       }
 
       // Jika tetap tidak bisa mendapatkan user ID, set ke null dan tampilkan error
       if (_currentUserId == null) {
         print('Error: Tidak bisa mendapatkan ID user saat ini');
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+        return;
       }
     }
 
@@ -176,20 +222,22 @@ class _ChatScreenState extends State<ChatScreen> {
         // Ini adalah pesan yang dikirim dari dokter ke pasien dan di-echo oleh server WebSocket
         // Di sini kita bisa memperbarui status pesan lokal yang sudah dikirim sebelumnya
         final sentMessageId = messageData['id'];
-        final messageIndex = _messages.indexWhere((msg) =>
-          msg.senderId == _currentUserId &&
-          msg.receiverId == widget.doctorId &&
-          msg.message == content &&
-          msg.status != 'sent' // Hanya update jika belum dalam status 'sent'
-        );
+        if (sentMessageId != null) {  // Pastikan ID pesan tidak null
+          final messageIndex = _messages.indexWhere((msg) =>
+            msg.senderId == _currentUserId &&
+            msg.receiverId == widget.doctorId &&
+            msg.message == content &&
+            msg.status != 'sent' // Hanya update jika belum dalam status 'sent'
+          );
 
-        if (messageIndex != -1 && mounted && !_isSessionEnded) {
-          setState(() {
-            _messages[messageIndex] = _messages[messageIndex].copyWith(
-              id: sentMessageId,
-              status: 'sent' // Perbarui status menjadi 'sent'
-            );
-          });
+          if (messageIndex != -1 && mounted && !_isSessionEnded) {
+            setState(() {
+              _messages[messageIndex] = _messages[messageIndex].copyWith(
+                id: sentMessageId,
+                status: 'sent' // Perbarui status menjadi 'sent'
+              );
+            });
+          }
         }
       }
     } catch (e) {
@@ -253,7 +301,7 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
 
-    // Kirim melalui WebSocket untuk real-time delivery dan penyimpanan otomatis
+    // Kirim melalui WebSocket untuk real-time delivery
     if (ChatService.isConnected && widget.doctorId != null) {
       ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
 
@@ -278,7 +326,58 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
 
-    // TIDAK MENYIMPAN KE API LAGI KARENA SUDAH DITANGANI OLEH SOCKET.IO SERVER
+    // PASTIKAN KONSULTASI DIBUAT TERLEBIH DAHULU SEBELUM MENGIRIM PESAN
+    try {
+      // Kirim pesan ke API terlebih dahulu untuk memastikan konsultasi dibuat
+      final apiResponse = await ChatService.sendMessage(widget.doctorId!, text, 'text');
+      print('Pesan berhasil dikirim ke API, konsultasi dipastikan telah dibuat');
+
+      // Kirim juga melalui WebSocket untuk real-time delivery
+      if (ChatService.isConnected && widget.doctorId != null) {
+        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+
+        // Update status pesan setelah dikirim melalui WebSocket
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == localMessage.senderId &&
+          msg.timestamp == localMessage.timestamp &&
+          msg.message == localMessage.message
+        );
+        if (index != -1 && mounted && !_isSessionEnded) {
+          setState(() {
+            _messages[index] = localMessage.copyWith(status: 'sent');
+          });
+        }
+      } else {
+        // Jika WebSocket tidak terhubung, update status sebagai terkirim via API
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == localMessage.senderId &&
+          msg.timestamp == localMessage.timestamp &&
+          msg.message == localMessage.message
+        );
+        if (index != -1 && mounted && !_isSessionEnded) {
+          setState(() {
+            _messages[index] = localMessage.copyWith(status: 'sent');
+          });
+        }
+      }
+    } catch (e) {
+      print('Gagal mengirim pesan melalui API: $e');
+
+      // Jika API gagal, tetap kirim via WebSocket dan simpan sebagai offline
+      if (ChatService.isConnected && widget.doctorId != null) {
+        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+      }
+
+      // Simpan sebagai offline message
+      if (widget.doctorId != null) {
+        await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'failed'));
+        if (mounted && !_isSessionEnded) {
+          setState(() {
+            _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
+          });
+        }
+      }
+    }
   }
 
   // Fungsi untuk menangani perubahan teks (mengetik)
@@ -287,13 +386,92 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   // --- FUNGSI AKHIRI SESI ---
-  void _endSession() {
+  void _endSession() async {
+    if (widget.doctorId != null) {
+      try {
+        // Cari consultation_id berdasarkan pasien ini
+        // Dalam implementasi nyata, Anda mungkin ingin menyimpan consultation_id di state
+        // Untuk sekarang, kita asumsikan kita mencari pasien yang sedang aktif
+
+        // Ambil semua konsultasi aktif
+        List<ConsultationModel.Consultation> activeConsultations = await ChatService.getActiveConsultations();
+
+        // Cari konsultasi yang terkait dengan pasien ini
+        ConsultationModel.Consultation? targetConsultation;
+        for (var consultation in activeConsultations) {
+          if (consultation.patient?.user?.id == widget.doctorId) {
+            targetConsultation = consultation;
+            break;
+          }
+        }
+
+        if (targetConsultation != null) {
+          // Akhiri konsultasi di backend
+          await ChatService.endConsultation(targetConsultation.consultationId!);
+        } else {
+          // Jika tidak ditemukan konsultasi aktif, buat konsultasi baru lalu akhiri
+          // Ini untuk kasus dimana dokter dan pasien sudah berkomunikasi tapi belum ada entry di consultations
+          ConsultationModel.Consultation consultation = await ChatService.startConsultation(widget.doctorId!);
+          await ChatService.endConsultation(consultation.consultationId!);
+        }
+
+        // Pindahkan pasien dari session aktif ke session yang sudah diakhiri (untuk kompatibilitas dengan sistem lama)
+        await ConsultationSessionService.removeActiveSession(widget.doctorId!);
+        await ConsultationSessionService.addEndedSession(
+          widget.doctorId!,
+          widget.partnerName ?? widget.doctorName ?? 'Pasien'
+        );
+      } catch (e) {
+        print('Gagal mengakhiri konsultasi: $e');
+        // Jika gagal di backend, tetap lakukan secara lokal
+        await ConsultationSessionService.removeActiveSession(widget.doctorId!);
+        await ConsultationSessionService.addEndedSession(
+          widget.doctorId!,
+          widget.partnerName ?? widget.doctorName ?? 'Pasien'
+        );
+      }
+    }
+
     setState(() {
       _isSessionEnded = true;
     });
+
+    // Tampilkan dialog notifikasi bahwa sesi telah diakhiri
+    _showSessionEndedDialog(context);
   }
 
-  // --- FUNGSI BUILD ---
+  // Fungsi untuk menampilkan dialog setelah sesi diakhiri
+  void _showSessionEndedDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Sesi Berhasil Diakhiri'),
+          content: const Text('Anda telah mengakhiri sesi konsultasi. Apakah Anda ingin kembali ke halaman konsultasi?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Tutup dialog
+              },
+              child: const Text('Nanti Saja'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Tutup dialog
+                Navigator.pop(context); // Kembali ke halaman sebelumnya (halaman konsultasi)
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF3B30),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Kembali'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +490,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return SafeArea(
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F6F6),
-        appBar: _buildAppBar(context),
+        appBar: _buildCustomAppBar(),
         body: Column(
           children: [
             // 1. Area List Chat
@@ -344,11 +522,12 @@ class _ChatScreenState extends State<ChatScreen> {
                               time: message.timestamp ?? '',
                               isMe: isMe,
                               isSeen: message.isRead ?? false,
+                              type: message.type, // Pass message type to handle images properly
                             );
                           },
                         ),
                         // --- BANNER NOTIFIKASI SESI BERAKHIR ---
-                        if (_isSessionEnded)
+                        ..._isSessionEnded ? [
                           Positioned(
                             bottom: 0,
                             left: 0,
@@ -416,27 +595,24 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                           ),
+                        ] : [],
                       ],
                     ),
-            ),
-            // 2. Area Input Teks
-            _buildTextComposer(),
+                ),
+
+            // Area Input (Disabled jika sesi berakhir, opsional)
+            _buildInputArea(),
           ],
         ),
       ),
     );
   }
 
-  // --- WIDGET HELPER ---
-
-  AppBar _buildAppBar(BuildContext context) {
+  PreferredSizeWidget _buildCustomAppBar() {
     return AppBar(
       backgroundColor: Colors.white,
-      elevation: 1.0,
-      scrolledUnderElevation: 1.0,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarIconBrightness: Brightness.dark,
-      ),
+      elevation: 1,
+      toolbarHeight: 70,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Color(0xFF555555), size: 24),
         onPressed: () {
@@ -446,45 +622,62 @@ class _ChatScreenState extends State<ChatScreen> {
       titleSpacing: 0,
       title: Row(
         children: [
-          const CircleAvatar(
-            radius: 20,
-            backgroundColor: Color(0xFFE0E0E0),
-            child: Icon(Icons.person, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Stack(
             children: [
-              Text(
-                widget.doctorName ?? 'Pasien',
-                style: GoogleFonts.poppins(
-                  textStyle: const TextStyle(
-                    // Perbaikan GoogleFonts
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2158A1),
-                  ),
-                ),
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: Colors.grey,
+                backgroundImage: (widget.partnerAvatar != null && widget.partnerAvatar!.isNotEmpty)
+                    ? AssetImage(widget.partnerAvatar!)
+                    : null,
+                onBackgroundImageError: (widget.partnerAvatar != null && widget.partnerAvatar!.isNotEmpty)
+                    ? (_, __) {}
+                    : null,
+                child: (widget.partnerAvatar == null || widget.partnerAvatar!.isEmpty)
+                    ? const Icon(Icons.person, color: Colors.white)
+                    : null,
               ),
-              const SizedBox(height: 2),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4DAFFF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  "Online",
-                  style: GoogleFonts.poppins(
-                    textStyle: const TextStyle(
-                      // Perbaikan GoogleFonts
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: (widget.isOnline ?? false) == true ? Colors.green : Colors.grey,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(width: 12),
+          Expanded( // Gunakan Expanded agar teks tidak menabrak tombol
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.partnerName ?? widget.doctorName ?? 'Pasien',
+                  style: const TextStyle(
+                    color: Color(0xFF1A237E),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.partnerRole ?? 'Pasien',
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -532,13 +725,12 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildTextComposer() {
+  Widget _buildInputArea() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       color: Colors.white,
       child: Row(
         children: [
-          // 'Pill' with black border
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -548,9 +740,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               child: Row(
                 children: [
-                  // --- PERBAIKAN TOMBOL KIRIM ---
                   Expanded(
-                    // 1. PASTIKAN TIDAK ADA 'const' DI SINI
                     child: TextField(
                       controller:
                           _textController, // 2. PASTIKAN CONTROLLER TERHUBUNG
@@ -560,16 +750,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         hintText: _isSessionEnded ? "Sesi berakhir" : "Tulis pesan",
                         hintStyle: TextStyle(color: Colors.grey, fontFamily: 'InstrumentSans'), // Use consistent font
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       ),
                       // Opsional: Kirim pesan saat menekan Enter/Done di keyboard
                       onSubmitted: (_) => _isSessionEnded ? null : _handleSendMessage(),
                     ),
                   ),
-                  // Tombol Paperclip (ikon standar)
                   IconButton(
                     icon: Icon(Icons.medical_services, color: _isSessionEnded ? Colors.grey : Colors.grey[600]),
                     onPressed: _isSessionEnded ? null : () {
@@ -599,54 +785,39 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  // --- POPUP AlertDialog SESUAI GAMBAR TERAKHIR ---
   void _showAksiDokterPopup(BuildContext context) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          backgroundColor: Colors.white,
-          contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 15),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context); // Tutup popup
-                  Navigator.push(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation1, animation2) =>
-                          const PrescriptionScreen(),
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
+        return SafeArea(
+          child: Wrap(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.medical_services),
+                title: const Text('Buat Resep'),
+                onTap: () {
+                  Navigator.pop(context);
+                  // Navigasi ke halaman pembuatan resep
+                  // Kita hanya menampilkan pesan karena ResepScreen mungkin belum diimplementasikan
+                  // atau tidak ditemukan di project ini
+                  if (widget.doctorId != null) {
+                    // Navigator.push(
+                    //   context,
+                    //   MaterialPageRoute(
+                    //     builder: (context) => ResepScreen(patientId: widget.doctorId),
+                    //   ),
+                    // );
+                    // Sementara menampilkan snackbar untuk menunjukkan bahwa fitur ini akan datang
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Fitur pembuatan resep akan segera hadir'),
+                        backgroundColor: Colors.blue,
+                      ),
+                    );
+                  }
                 },
-                icon: Icon(Icons.medical_services, color: Colors.white),
-                label: Text(
-                  "Buat Resep",
-                  style: GoogleFonts.poppins(
-                    // Perbaikan GoogleFonts
-                    textStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4DAFFF),
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  elevation: 0,
-                ),
               ),
+              // Tambahkan opsi lain jika diperlukan
             ],
           ),
         );
@@ -655,13 +826,12 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-// --- WIDGET KUSTOM UNTUK GELEMBUNG CHAT ---
-// (Menggunakan struktur asli Anda + perbaikan GoogleFonts)
 class ChatBubble extends StatelessWidget {
   final String text;
   final String time;
   final bool isMe;
   final bool isSeen;
+  final String? type;  // Add type parameter to handle different message types
 
   const ChatBubble({
     super.key,
@@ -669,11 +839,12 @@ class ChatBubble extends StatelessWidget {
     required this.time,
     required this.isMe,
     this.isSeen = false,
+    this.type,  // Add type parameter
   });
 
   @override
   Widget build(BuildContext context) {
-    DateTime timestamp;
+    DateTime? timestamp;
     if (time != null && time.isNotEmpty) {
       // Parse the ISO 8601 timestamp string - it should handle timezone offset (+07:00) correctly
       try {
@@ -690,7 +861,7 @@ class ChatBubble extends StatelessWidget {
     }
 
     // Format the time - DateTime.parse with timezone info should handle conversion automatically
-    final timeString = "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
+    final timeString = "${timestamp!.hour.toString().padLeft(2, '0')}:${timestamp!.minute.toString().padLeft(2, '0')}";
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -720,13 +891,49 @@ class ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
-              child: Text(
-                text,
-                style: const TextStyle(color: Colors.black87, fontSize: 15),
+            if (type == 'image')
+              // Display image if message type is image
+              Container(
+                constraints: BoxConstraints(
+                  maxWidth: 200, // Max width of image
+                  maxHeight: 200, // Max height of image
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.network(
+                    text, // URL of the image is in text field
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.broken_image, color: Colors.grey),
+                      );
+                    },
+                  ),
+                ),
+              )
+            else
+              // Display text if message type is not image
+              Padding(
+                padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
+                child: Text(
+                  text,
+                  style: const TextStyle(color: Colors.black87, fontSize: 15),
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
               child: Row(

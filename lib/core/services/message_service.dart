@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/models/user.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/models/schedule.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
@@ -243,6 +244,9 @@ class MessageService {
     }
 
     try {
+      print('Mengirim pesan ke server untuk receiver_id: $receiverId');
+      print('Token digunakan: ${token.substring(0, (token.length < 10) ? token.length : 10)}...');
+
       final response = await http.post(
         Uri.parse('$baseUrl/messages'),
         headers: {
@@ -252,13 +256,34 @@ class MessageService {
         },
         body: json.encode({
           'receiver_id': receiverId,
-          'message': message,
+          'content': message,  // Gunakan 'content' karena endpoint mengharapkan field ini
           'type': type,
         }),
       );
 
+      print('Status kode: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
+        print('Pesan berhasil dikirim ke server, konsultasi otomatis dibuat jika belum ada');
         return Message.fromJson(json.decode(response.body)['data']);
+      } else if (response.statusCode == 401) {
+        print('Unauthorized - token mungkin tidak valid atau telah kadaluarsa');
+        // Mungkin perlu refresh token di sini
+        return Message(
+          message: message,
+          type: type,
+          timestamp: DateTime.now().toIso8601String(),
+          isRead: false,
+        );
+      } else if (response.statusCode == 403) {
+        print('Forbidden - tidak diotorisasi mengirim pesan ini: ${response.body}');
+        return Message(
+          message: message,
+          type: type,
+          timestamp: DateTime.now().toIso8601String(),
+          isRead: false,
+        );
       } else {
         print('Gagal mengirim pesan: ${response.statusCode} - ${response.body}');
         return Message(
@@ -483,7 +508,7 @@ class MessageService {
     return schedules;
   }
 
-  // Function to update user's online status using the user profile update endpoint
+  // Function to update doctor's online status using the doctor profile update endpoint
   static Future<void> updateUserOnlineStatus(bool isOnline) async {
     final String? token = await _getToken();
 
@@ -493,9 +518,9 @@ class MessageService {
     }
 
     try {
-      // Update using the profile endpoint which might handle online status
+      // Update using the doctor profile endpoint which handles online status
       final response = await http.put(
-        Uri.parse('$baseUrl/user'),
+        Uri.parse('$baseUrl/doctor/profile'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',

@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:dentalink/features/patient/doctors/presentation/pages/doctor_profile_screen.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -615,7 +616,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 CircleAvatar(
                   radius: 22,
                   backgroundColor: Colors.grey,
-                  backgroundImage: AssetImage(widget.doctorAvatar),
+                  backgroundImage: widget.doctorAvatar.isNotEmpty ? AssetImage(widget.doctorAvatar) : null,
+                  onBackgroundImageError: widget.doctorAvatar.isNotEmpty ? (_, __) {} : null,
                   child: widget.doctorAvatar.isEmpty ? const Icon(Icons.person, color: Colors.white) : null,
                 ),
                 Positioned(
@@ -716,7 +718,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  // Fungsi untuk menangani pengiriman pesan - sekarang hanya fokus ke WebSocket
+  // Fungsi untuk menangani pengiriman pesan
   Future<void> _handleSendMessage() async {
     if (_textController.text.trim().isEmpty || _currentUserId == null || widget.doctorId == null) return;
 
@@ -749,32 +751,58 @@ class _ChatScreenState extends State<ChatScreen> {
     // Scroll ke pesan terbaru
     _scrollToBottom();
 
-    // Kirim melalui WebSocket untuk real-time delivery dan penyimpanan otomatis
-    if (ChatService.isConnected && widget.doctorId != null) {
-      ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+    // PASTIKAN KONSULTASI DIBUAT TERLEBIH DAHULU SEBELUM MENGIRIM PESAN
+    try {
+      // Kirim pesan ke API terlebih dahulu untuk memastikan konsultasi dibuat
+      final apiResponse = await ChatService.sendMessage(widget.doctorId!, text, 'text');
+      print('Pesan berhasil dikirim ke API, konsultasi dipastikan telah dibuat');
 
-      // Update status pesan setelah dikirim melalui WebSocket
-      final index = _messages.indexWhere((msg) =>
-        msg.senderId == localMessage.senderId &&
-        msg.timestamp == localMessage.timestamp &&
-        msg.message == localMessage.message
-      );
-      if (index != -1 && mounted) {
-        setState(() {
-          _messages[index] = localMessage.copyWith(status: 'sent');
-        });
+      // Kirim juga melalui WebSocket untuk real-time delivery
+      if (ChatService.isConnected && widget.doctorId != null) {
+        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+
+        // Update status pesan setelah dikirim melalui WebSocket
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == localMessage.senderId &&
+          msg.timestamp == localMessage.timestamp &&
+          msg.message == localMessage.message
+        );
+        if (index != -1 && mounted) {
+          setState(() {
+            _messages[index] = localMessage.copyWith(status: 'sent');
+          });
+        }
+      } else {
+        // Jika WebSocket tidak terhubung, update status sebagai terkirim via API
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == localMessage.senderId &&
+          msg.timestamp == localMessage.timestamp &&
+          msg.message == localMessage.message
+        );
+        if (index != -1 && mounted) {
+          setState(() {
+            _messages[index] = localMessage.copyWith(status: 'sent');
+          });
+        }
       }
-    } else if (widget.doctorId != null) {
-      // Jika WebSocket tidak terhubung, simpan sebagai pesan offline
-      await ChatService.saveOfflineMessage(widget.doctorId!, localMessage);
-      if (mounted) {
-        setState(() {
-          _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
-        });
+    } catch (e) {
+      print('Gagal mengirim pesan melalui API: $e');
+
+      // Jika API gagal, tetap kirim via WebSocket dan simpan sebagai offline
+      if (ChatService.isConnected && widget.doctorId != null) {
+        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+      }
+
+      // Simpan sebagai offline message
+      if (widget.doctorId != null) {
+        await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'failed'));
+        if (mounted) {
+          setState(() {
+            _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
+          });
+        }
       }
     }
-
-    // TIDAK MENYIMPAN KE API LAGI KARENA SUDAH DITANGANI OLEH SOCKET.IO SERVER
   }
 }
 
