@@ -13,10 +13,8 @@ class PrescriptionItem {
     required this.duration,
   });
 
-  // Factory method untuk mengubah JSON dari API menjadi Object Dart
   factory PrescriptionItem.fromJson(Map<String, dynamic> json) {
     return PrescriptionItem(
-      // Menggunakan '??' untuk mencegah error jika data null
       itemId: json['item_id'] is int ? json['item_id'] : int.tryParse(json['item_id'].toString()) ?? 0,
       medicationName: json['medication_name'] ?? '',
       dosage: json['dosage'] ?? '',
@@ -25,7 +23,6 @@ class PrescriptionItem {
     );
   }
 
-  // Method untuk mengubah Object Dart kembali menjadi JSON
   Map<String, dynamic> toJson() {
     return {
       'item_id': itemId,
@@ -40,6 +37,7 @@ class PrescriptionItem {
 class Resep {
   final int id;
   final String namaDokter;
+  final String? fotoDokter; // <--- BARU: Variabel Foto
   final String spesialisasi;
   final String judulResep;
   final String tanggal;
@@ -48,12 +46,13 @@ class Resep {
   final String usiaPasien;
   final String alamatPasien;
   final String tandaTanganDokter;
-  final String notes;     // catatan dokter
-  final List<PrescriptionItem> items; // list obat
+  final String? notes;
+  final List<PrescriptionItem> items;
 
   Resep({
     required this.id,
     required this.namaDokter,
+    this.fotoDokter, // <--- BARU: Constructor
     required this.spesialisasi,
     required this.judulResep,
     required this.tanggal,
@@ -62,15 +61,12 @@ class Resep {
     required this.usiaPasien,
     required this.alamatPasien,
     required this.tandaTanganDokter,
-    this.notes = '',
+    this.notes,
     this.items = const [],
   });
 
-  // Factory method untuk mengubah JSON dari API menjadi Object Resep
   factory Resep.fromJson(Map<String, dynamic> json) {
-    // Cek apakah data memiliki format dengan items atau tidak
     bool hasItems = json.containsKey('items') && (json['items'] is List) && (json['items'] as List).isNotEmpty;
-    bool hasPrescriptionId = json.containsKey('prescription_id');
 
     List<PrescriptionItem> itemsList = [];
     if (hasItems) {
@@ -78,82 +74,60 @@ class Resep {
       itemsList = list.map((i) => PrescriptionItem.fromJson(i)).toList();
     }
 
-    // Siapkan isi resep - jika format dengan items, maka gabungkan itemnya
-    String prescriptionContent = '';
-    if (hasItems && itemsList.isNotEmpty) {
-      prescriptionContent = itemsList.map((item) =>
-        "${item.medicationName} - ${item.dosage} - ${item.frequency} - ${item.duration}"
-      ).join('\n');
-    } else {
-      // Gunakan isi resep dari field yang tersedia
-      prescriptionContent = json['notes']?.toString() ??
-                           json['isi_resep']?.toString() ??
-                           json['prescription_content']?.toString() ??
-                           '';
-    }
+    String prescriptionContent = json['isi_resep']?.toString() ??
+        json['notes']?.toString() ??
+        '';
 
-    // Ambil ID resep - coba beberapa kemungkinan nama field
-    int prescriptionId = 0;
-    if (hasPrescriptionId) {
-      prescriptionId = json['prescription_id'] is int
-          ? json['prescription_id']
-          : int.tryParse(json['prescription_id'].toString()) ?? 0;
-    } else {
-      prescriptionId = json['id'] is int
-          ? json['id']
-          : int.tryParse(json['id'].toString()) ?? 0;
-    }
+    int prescriptionId = json['id'] is int
+        ? json['id']
+        : int.tryParse(json['id'].toString()) ?? 0;
 
-    // Ambil tanggal - coba beberapa kemungkinan nama field
-    String prescriptionDate = json['issued_at']?.toString() ??
-                             json['tanggal']?.toString() ??
-                             json['created_at']?.toString() ??
-                             json['date']?.toString() ??
-                             '';
+    String prescriptionDate = json['tanggal']?.toString() ??
+        json['issued_at']?.toString() ??
+        '';
 
-    // Ambil nama dokter - coba beberapa kemungkinan nama field
-    String doctorName = json['doctor_name']?.toString() ??
-                       json['nama_dokter']?.toString() ??
-                       'Dokter Tidak Dikenal';
+    String doctorName = json['nama_dokter']?.toString() ??
+        json['doctor_name']?.toString() ??
+        'Dokter Tidak Diketahui';
 
-    // Ambil nama pasien - coba beberapa kemungkinan nama field
-    String patientName = json['patient_name']?.toString() ??
-                        json['nama_pasien']?.toString() ??
-                        'Pasien Tidak Dikenal';
+    String patientName = json['nama_pasien']?.toString() ??
+        json['patient_name']?.toString() ??
+        'Pasien Tidak Diketahui';
 
     return Resep(
       id: prescriptionId,
       namaDokter: doctorName,
+      // <--- BARU: Mapping dari JSON Laravel
+      fotoDokter: json['foto_dokter']?.toString(), 
+      
       spesialisasi: json['spesialisasi']?.toString() ??
-                   json['specialization']?.toString() ??
-                   'Dokter Gigi',
+          json['specialization']?.toString() ??
+          '-',
       judulResep: json['judul_resep']?.toString() ??
-                 json['title']?.toString() ??
-                 'Resep No: $prescriptionId',
+          json['title']?.toString() ??
+          'Resep #' + prescriptionId.toString(),
       tanggal: prescriptionDate,
       isiResep: prescriptionContent,
       namaPasien: patientName,
       usiaPasien: json['usia_pasien']?.toString() ??
-                 json['patient_age']?.toString() ??
-                 'Tidak Tersedia',
+          json['patient_age']?.toString() ??
+          '-',
       alamatPasien: json['alamat_pasien']?.toString() ??
-                   json['patient_address']?.toString() ??
-                   'Tidak Tersedia',
+          json['patient_address']?.toString() ??
+          '-',
       tandaTanganDokter: json['tanda_tangan_dokter']?.toString() ??
-                       json['doctor_signature']?.toString() ??
-                       '',
-      notes: json['notes']?.toString() ??
-             json['isi_resep']?.toString() ??
-             prescriptionContent,
+          json['doctor_signature']?.toString() ??
+          '',
+      notes: json['notes']?.toString(),
       items: itemsList,
     );
   }
 
-  // Method untuk mengubah Object Resep kembali menjadi JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'nama_dokter': namaDokter,
+      'foto_dokter': fotoDokter, // <--- BARU: Simpan balik ke JSON
       'spesialisasi': spesialisasi,
       'judul_resep': judulResep,
       'tanggal': tanggal,
@@ -167,7 +141,6 @@ class Resep {
       'patient_name': namaPasien,
       'issued_at': tanggal,
       'notes': notes,
-      // Mengubah list object obat menjadi list JSON
       'items': items.map((item) => item.toJson()).toList(),
     };
   }

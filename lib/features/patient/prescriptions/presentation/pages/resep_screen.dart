@@ -33,7 +33,6 @@ class _ResepDokterPageState extends State<ResepDokterPage> {
           SnackBar(content: Text('Gagal memuat data resep: $e')),
         );
       }
-      // Kembalikan list kosong agar aplikasi tidak crash
       return [];
     }
   }
@@ -220,21 +219,47 @@ class _ResepDokterPageState extends State<ResepDokterPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // ---------------------------------------------
+                // BAGIAN FOTO DOKTER (DIPERBAIKI)
+                // ---------------------------------------------
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    width: 45,
-                    height: 45,
-                    color: Colors.blue[100],
-                    child: Center(
-                      child: Icon(
-                        Icons.person,
-                        color: Colors.blue[800],
-                        size: 24,
-                      ),
+                    width: 55,
+                    height: 55,
+                    decoration: BoxDecoration(
+                      color: Colors.blue[50], // Background biru muda biar cantik
+                    ),
+                    child: Image.network(
+                      // LOGIKA: Jika fotoDokter null, pakai link Flaticon
+                      resep.fotoDokter ?? 'https://cdn-icons-png.flaticon.com/512/3774/3774299.png',
+                      fit: BoxFit.cover,
+                      
+                      // Loading State
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const Center(
+                          child: SizedBox(
+                            width: 20, 
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      },
+
+                      // Error State (Jika link gambar rusak/tidak ada internet)
+                      errorBuilder: (context, error, stackTrace) {
+                         // Fallback terakhir jika gambar internet pun gagal loading
+                        return const Icon(
+                          Icons.person,
+                          color: Color(0xFF1F74D9), 
+                        );
+                      },
                     ),
                   ),
                 ),
+                // ---------------------------------------------
+                
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

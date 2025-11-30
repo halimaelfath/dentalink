@@ -20,7 +20,7 @@ class ResepService {
       );
 
       final responseBody = _apiService.handleResponse(response);
-      
+
       if (responseBody['data'] != null && responseBody['data'] is List) {
         final List<dynamic> resepList = responseBody['data'];
         return resepList.map((json) => Resep.fromJson(json)).toList();
@@ -47,7 +47,7 @@ class ResepService {
       );
 
       final responseBody = _apiService.handleResponse(response);
-      
+
       if (responseBody['data'] != null && responseBody['data'] is Map<String, dynamic>) {
         return Resep.fromJson(responseBody['data']);
       } else {
@@ -59,68 +59,6 @@ class ResepService {
       }
       throw ApiException(
         'Gagal mengambil detail resep. Periksa koneksi internet Anda.',
-        0,
-      );
-    }
-  }
-
-  // Tambah resep baru
-  Future<Map<String, dynamic>> createResep(Resep resep, {String? token}) async {
-    try {
-      final response = await http.post(
-        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.resepEndpoint}'),
-        headers: _apiService.getHeaders(token: token),
-        body: json.encode(resep.toJson()),
-      );
-
-      return _apiService.handleResponse(response);
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw ApiException(
-        'Gagal menambahkan resep. Periksa koneksi internet Anda.',
-        0,
-      );
-    }
-  }
-
-  // Update resep
-  Future<Map<String, dynamic>> updateResep(Resep resep, {String? token}) async {
-    try {
-      final response = await http.put(
-        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.resepEndpoint}/${resep.id}'),
-        headers: _apiService.getHeaders(token: token),
-        body: json.encode(resep.toJson()),
-      );
-
-      return _apiService.handleResponse(response);
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw ApiException(
-        'Gagal memperbarui resep. Periksa koneksi internet Anda.',
-        0,
-      );
-    }
-  }
-
-  // Hapus resep
-  Future<void> deleteResep(int id, {String? token}) async {
-    try {
-      final response = await http.delete(
-        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.resepEndpoint}/$id'),
-        headers: _apiService.getHeaders(token: token),
-      );
-
-      _apiService.handleResponse(response);
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw ApiException(
-        'Gagal menghapus resep. Periksa koneksi internet Anda.',
         0,
       );
     }
