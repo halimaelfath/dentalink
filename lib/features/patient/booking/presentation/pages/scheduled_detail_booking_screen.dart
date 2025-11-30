@@ -1,14 +1,15 @@
-import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'booking_schedule.dart';
+// 🔹 Import Model & Service (Pastikan path sesuai)
+import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
+import '/core/services/booking_schedule_service.dart';
 
-// 🔹 Warna tema — sesuai style sebelumnya
+// 🔹 Warna tema
 const Color blueDark = Color(0xFF2158A1);
 const Color blueLight = Color(0xFF4DAFFF);
 const Color redCancel = Color.fromARGB(255, 209, 27, 27);
-const Color redmuda = Color(0xFFE94242); // warna tombol batalkan
+const Color redmuda = Color(0xFFE94242);
 
 class ScheduledDetailBookingScreen extends StatelessWidget {
   final Booking booking;
@@ -22,16 +23,16 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // 🔹 HEADER GRADIEN (atas → bawah, tinggi 66, rounded bawah)
+            // 🔹 HEADER GRADIEN
             Container(
               height: 66,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [blueDark, blueLight],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                borderRadius: const BorderRadius.only(
+                borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(24),
                   bottomRight: Radius.circular(24),
                 ),
@@ -43,10 +44,9 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                     InkWell(
                       onTap: () => Navigator.of(context).pop(),
                       borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        child: const Center(
+                      child: const SizedBox(
+                        width: 36, height: 36,
+                        child: Center(
                           child: Icon(Icons.chevron_left, color: Colors.white, size: 30),
                         ),
                       ),
@@ -67,10 +67,9 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
               ),
             ),
 
-            // 🔹 JARAK ANTARA HEADER DAN KARTU
             const SizedBox(height: 16),
 
-            // 🔹 KONTEN UTAMA — BISA DI-SCROLL
+            // 🔹 KONTEN UTAMA
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16.0),
@@ -93,7 +92,15 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(16),
                               child: AspectRatio(
                                 aspectRatio: 16 / 9,
-                                child: Image.asset(booking.imageUrl, fit: BoxFit.cover),
+                                // Menggunakan asset dengan handling error
+                                child: Image.asset(
+                                  booking.imageUrl, 
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (ctx, err, stack) => Container(
+                                    color: Colors.grey[200],
+                                    child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -109,73 +116,53 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                                   subtitle: booking.clinicName,
                                 ),
                                 const SizedBox(height: 16),
-
                                 _buildDetailRow(
                                   icon: Icons.location_on_outlined,
                                   title: "Alamat Klinik",
-                                  subtitle: booking.address,
+                                  subtitle: booking.clinicAddress,
                                 ),
                                 const SizedBox(height: 16),
-
                                 _buildDetailRow(
                                   icon: Icons.calendar_today_outlined,
                                   title: "Tanggal Reservasi",
                                   subtitle: '${booking.date} - ${booking.time}',
                                 ),
                                 const SizedBox(height: 16),
-
                                 _buildDoctorRow(
                                   title: "Dokter",
                                   doctorName: booking.doctorName,
                                 ),
                                 const SizedBox(height: 16),
-
                                 _buildDetailRow(
                                   icon: Icons.healing,
                                   title: "Rencana Perawatan",
                                   subtitle: booking.treatmentPlan,
                                 ),
                                 const SizedBox(height: 16),
-
                                 _buildDetailRow(
                                   icon: Icons.note_add_outlined,
                                   title: "Keluhan",
                                   subtitle: booking.complaint,
                                 ),
                                 const SizedBox(height: 16),
-
-                                // Status Booking
                                 Text(
                                   "Status Booking",
                                   style: GoogleFonts.instrumentSans(
-                                    textStyle: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    textStyle: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.bold),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: blueDark,
-                                    ),
+                                    border: Border.all(color: blueDark),
                                   ),
                                   child: Text(
                                     _capitalizeFirstLetter(booking.status.name),
                                     style: GoogleFonts.instrumentSans(
-                                      textStyle: const TextStyle(
-                                        fontSize: 10,
-                                        color: blueDark,
-                                        fontWeight: FontWeight.w400,
-                                      ),
+                                      textStyle: const TextStyle(fontSize: 10, color: blueDark, fontWeight: FontWeight.w400),
                                     ),
                                   ),
                                 ),
@@ -190,7 +177,7 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
               ),
             ),
 
-            // 🔹 TOMBOL BATALKAN RESERVASI — DI BAWAH, TIDAK SCROLL
+            // 🔹 TOMBOL BATALKAN
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
               child: SizedBox(
@@ -198,12 +185,13 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                 width: double.infinity,
                 child: InkWell(
                   onTap: () {
+                    // Panggil fungsi dialog dengan Context Halaman ini
                     _showCancelConfirmationDialog(context);
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         colors: [redCancel, redmuda],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -214,11 +202,7 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                       child: Text(
                         "Batalkan",
                         style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                     ),
@@ -232,136 +216,107 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
     );
   }
 
-  // 🔹 SAMA PERSIS DENGAN STYLE SEBELUMNYA
-  Widget _buildDetailRow({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(icon, color: Colors.black),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                subtitle,
-                style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  String _capitalizeFirstLetter(String text) {
-    if (text.isEmpty) return text;
-    return text[0].toUpperCase() + text.substring(1);
-  }
-
-  // 🔹 POPUP KONFIRMASI PEMBATALAN — DENGAN FOTO (BUKAN IKON)
-  void _showCancelConfirmationDialog(BuildContext context) {
+  // 🔹 LOGIC POPUP KONFIRMASI BATAL
+  void _showCancelConfirmationDialog(BuildContext parentContext) {
     showModalBottomSheet(
-      context: context,
+      context: parentContext,
       isScrollControlled: true,
-      useRootNavigator: false,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (BuildContext dialogContext) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 0,
-            right: 0,
-            top: 0,
+            bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
           ),
           child: SizedBox(
-            height: 426,
+            height: 430,
             child: Container(
-              width: double.infinity,
               padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   Image.asset(
                     'assets/images/cancel_booking.png',
                     height: 149,
                     fit: BoxFit.contain,
+                    errorBuilder: (ctx, err, _) => const Icon(Icons.cancel, size: 80, color: Colors.red),
                   ),
                   const SizedBox(height: 20),
-
-                  // 🔹 TEKS KONFIRMASI
                   Text(
                     "Apakah Anda Yakin Ingin\nMembatalkan Booking Ini?",
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
-                      textStyle: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
+                      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
                     ),
                   ),
                   const SizedBox(height: 32),
 
-                  // 🔹 TOMBOL "IYA, BATALKAN"
+                  // --- TOMBOL "IYA, BATALKAN" ---
                   SizedBox(
-                    height: 42,
+                    height: 45,
                     width: double.infinity,
-                    child: InkWell( // Mengganti ElevatedButton dengan InkWell
-                      onTap: () {
-                        Navigator.pop(context); // tutup popup
-                        // TODO: Tambahkan logika pembatalan (API, navigasi, dll)
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Booking berhasil dibatalkan")),
+                    child: InkWell(
+                      onTap: () async {
+                        // 1. Tangkap 'Tools' Navigasi SEBELUM proses async
+                        // Ini trik agar tidak kehilangan jejak halaman saat proses berjalan
+                        final navigator = Navigator.of(parentContext);
+                        final messenger = ScaffoldMessenger.of(parentContext);
+
+                        // 2. Tutup Popup Dialog dulu (Gunakan context dialog)
+                        Navigator.pop(dialogContext);
+
+                        // 3. Tampilkan Pesan Loading
+                        messenger.showSnackBar(
+                          const SnackBar(content: Text("Memproses pembatalan...")),
                         );
+
+                        // 4. Panggil API
+                        try {
+                          final success = await BookingService().cancelBooking(booking.id);
+
+                          if (success) {
+                            // 5. API Sukses -> Tutup Halaman Detail
+                            // Kirim 'true' agar halaman list me-refresh diri
+                            print("✅ Sukses Cancel! Menutup halaman detail...");
+                            navigator.pop(true); 
+                            
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text("Booking berhasil dibatalkan"), backgroundColor: Colors.green),
+                            );
+                          } else {
+                            print("❌ Gagal Cancel: API return false");
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text("Gagal membatalkan booking"), backgroundColor: Colors.red),
+                            );
+                          }
+                        } catch (e) {
+                          print("❌ Error Exception: $e");
+                          messenger.showSnackBar(
+                            SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+                          );
+                        }
                       },
-                      borderRadius: BorderRadius.circular(10), // Radius sudut untuk efek klik
-                      child: Container( // Wadah untuk menerapkan Gradien
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
                         alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(vertical: 8), // Padding disesuaikan agar tinggi 42
                         decoration: BoxDecoration(
-                          gradient: LinearGradient( // GRADIENT DITEMPATKAN DI SINI
+                          gradient: const LinearGradient(
                             colors: [redCancel, redmuda],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(10), // Bentuk/radius sudut
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           "Iya, batalkan",
                           style: GoogleFonts.instrumentSans(
-                            textStyle: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white,
-                            ),
+                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white),
                           ),
                         ),
                       ),
@@ -369,11 +324,11 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // 🔹 TOMBOL "TIDAK, TETAP BOOKING" — HANYA TEKS
+                  // --- TOMBOL "TIDAK" ---
                   SizedBox(
                     width: double.infinity,
                     child: TextButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(dialogContext),
                       style: TextButton.styleFrom(
                         foregroundColor: redCancel,
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -381,10 +336,7 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                       child: Text(
                         "Tidak, tetap booking",
                         style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ),
@@ -398,47 +350,44 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDoctorRow({
-    required String title,
-    required String doctorName,
-  }) {
+  // --- HELPER WIDGETS ---
+  
+  Widget _buildDetailRow({required IconData icon, required String title, required String subtitle}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-          ),
-        ),
+        Text(title, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12))),
         const SizedBox(height: 8),
         Row(
           children: [
-            CircleAvatar(
-              radius: 12,
-              backgroundColor: blueLight.withOpacity(0.3),
-              child: Icon(Icons.person, color: blueDark, size: 20),
-            ),
+            Icon(icon, color: Colors.black),
             const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                doctorName,
-                style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: Text(subtitle, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black)))),
           ],
         ),
       ],
     );
+  }
+
+  Widget _buildDoctorRow({required String title, required String doctorName}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12))),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            CircleAvatar(radius: 12, backgroundColor: blueLight.withOpacity(0.3), child: const Icon(Icons.person, color: blueDark, size: 20)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(doctorName, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black)))),
+          ],
+        ),
+      ],
+    );
+  }
+
+  String _capitalizeFirstLetter(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1);
   }
 }

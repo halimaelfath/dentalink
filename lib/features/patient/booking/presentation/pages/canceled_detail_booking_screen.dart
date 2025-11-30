@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'booking_schedule.dart';
+// 🔹 Import Model Data yang Benar
+import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 
-// 🔹 Warna tema — sesuai style sebelumnya
-const Color blueDark = Color(0xFF2158A1);   // Biru tua
-const Color blueLight = Color(0xFF4DAFFF);  // Biru muda
-const Color redStatus = Color.fromARGB(255, 209, 27, 27);  // Merah untuk status & tombol
+// 🔹 Warna tema
+const Color blueDark = Color(0xFF2158A1);
+const Color blueLight = Color(0xFF4DAFFF);
+const Color redStatus = Color.fromARGB(255, 209, 27, 27);
 
 class CanceledDetailBookingScreen extends StatelessWidget {
   final Booking booking;
@@ -20,38 +21,32 @@ class CanceledDetailBookingScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // 🔹 HEADER GRADIEN (atas → bawah, tinggi 66, rounded bawah)
+            // 🔹 HEADER GRADIEN
             Container(
               height: 66,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [blueDark, blueLight],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Row(
                   children: [
-                    // 🔘 IKON KEMBALI — DENGAN BACKGROUND PUTIH TRANSPARAN
                     InkWell(
                       onTap: () => Navigator.of(context).pop(),
                       borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        child: const Center(
+                      child: const SizedBox(
+                        width: 36, height: 36,
+                        child: Center(
                           child: Icon(Icons.chevron_left, color: Colors.white, size: 30),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // 📝 JUDUL — PUTIH
                     Text(
                       "Detail Booking",
                       style: GoogleFonts.poppins(
@@ -68,7 +63,8 @@ class CanceledDetailBookingScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
-            // 🔹 KONTEN UTAMA — BISA DI-SCROLL
+            
+            // 🔹 KONTEN UTAMA
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16.0),
@@ -111,7 +107,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                                 _buildDetailRow(
                                   icon: Icons.location_on_outlined,
                                   title: "Alamat Klinik",
-                                  subtitle: booking.address,
+                                  subtitle: booking.clinicAddress, // Update field name
                                 ),
                                 const SizedBox(height: 16),
 
@@ -155,10 +151,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
@@ -185,14 +178,12 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
           ],
         ),
       ),
     );
   }
 
-  // 🔹 SAMA PERSIS DENGAN STYLE SEBELUMNYA
   Widget _buildDetailRow({
     required IconData icon,
     required String title,
@@ -204,11 +195,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
+            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
           ),
         ),
         const SizedBox(height: 8),
@@ -220,11 +207,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
               child: Text(
                 subtitle,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
                 ),
               ),
             ),
@@ -244,11 +227,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
+            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
           ),
         ),
         const SizedBox(height: 8),
@@ -257,18 +236,14 @@ class CanceledDetailBookingScreen extends StatelessWidget {
             CircleAvatar(
               radius: 12,
               backgroundColor: blueLight.withOpacity(0.3),
-              child: Icon(Icons.person, color: blueDark, size: 20),
+              child: const Icon(Icons.person, color: blueDark, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 doctorName,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
                 ),
               ),
             ),
