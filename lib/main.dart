@@ -21,7 +21,6 @@ import 'package:dentalink/features/patient/auth/presentation/pages/reset_passwor
 
 // Import home pasien (class = PatientHomeScreen)
 import 'package:dentalink/features/patient/layouts/navbar.dart';
-import 'features/patient/education/presentation/pages/edukasi_general.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
 
 void main() async {
@@ -61,7 +60,7 @@ class MyApp extends StatelessWidget {
         '/booking-klinik': (context) => const MainPage(initialIndex: 2),
         '/booking-screen': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
-        '/education': (context) => const EdukasiGeneralPage(),
+        '/education': (context) => const MainPage(initialIndex: 3),
         '/denta-points': (context) => const DentaPointScreen(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),

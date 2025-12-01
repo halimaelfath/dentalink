@@ -838,7 +838,7 @@ class _MenuButtons extends StatelessWidget {
                 ),
                 text: "Edukasi",
                 onTap: () {
-                  Navigator.pushNamed(context, '/artikel');
+                  Navigator.pushNamed(context, '/education');
                 },
               ),
             ),
