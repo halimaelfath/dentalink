@@ -10,23 +10,23 @@ class RekamanUlasanPage extends StatelessWidget {
     final doctors = [
       {
         'name': 'dr. Bagas',
-        'rating': '5/5',
-        'image': 'assets/images/ava.jpg'
-      },
-      {
-        'name': 'dr. Amelia',
-        'rating': '4.5/5',
-        'image': 'assets/images/ava.jpg'
-      },
-      {
-        'name': 'dr. Fadli',
         'rating': '4/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter1.png',
       },
       {
-        'name': 'dr. Rani',
+        'name': 'dr. Citra',
         'rating': '5/5',
-        'image': 'assets/images/ava.jpg'
+        'image': 'assets/images/dokter2.png',
+      },
+      {
+        'name': 'dr. Rendi',
+        'rating': '5/5',
+        'image': 'assets/images/dokter2.png',
+      },
+      {
+        'name': 'dr. Bunga',
+        'rating': '5/5',
+        'image': 'assets/images/dokter2.png',
       },
     ];
 
@@ -34,59 +34,31 @@ class RekamanUlasanPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 🔙 Tombol kembali (keyboard_arrow_left)
+              // 🔙 Tombol kembali (hanya ikon)
               Row(
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: Container(
-                      height: 29,
-                      width: 29,
-                      decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF84BCEA), // ✅ Background biru muda
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Icon(
-                        Icons.keyboard_arrow_left,
-                        color: Color(0xFF2158A1), // ✅ Ikon biru tua
-                        size: 22,
-                      ),
+                    child: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Color(0xFF2158A1),
+                      size: 20,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    "Kembali",
-                    style: GoogleFonts.istokWeb(
-                      color: const Color(0xFF2158A1), // ✅ Warna teks biru tua
-                      fontSize: 20,
-                      fontWeight: FontWeight.w400,
+                    "Rekaman Ulasan",
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF2158A1),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
-
-              // 🏷️ Judul halaman
-              Text(
-                "Rekaman Ulasan",
-                style: GoogleFonts.poppins(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.indigo,
-                ),
-              ),
-              Text(
-                "Rekaman ulasan anda ke Dokter",
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black54,
-                ),
               ),
               const SizedBox(height: 20),
 
@@ -96,20 +68,27 @@ class RekamanUlasanPage extends StatelessWidget {
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.blue.shade200),
+                        border: Border.all(color: const Color(0xFF4DAFFF)),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.search, color: Colors.grey),
+                          Icon(Icons.search, color: Colors.grey.shade400),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: TextField(
                               decoration: InputDecoration(
                                 hintText: "Search",
+                                hintStyle: TextStyle(
+                                  color: Colors.grey.shade400,
+                                ),
                                 border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
                               ),
                             ),
                           ),
@@ -117,22 +96,25 @@ class RekamanUlasanPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Container(
                     height: 45,
                     width: 45,
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade100,
+                      color: const Color(0xFFE3F2FD),
                       borderRadius: BorderRadius.circular(50),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.filter_list, color: Colors.blue),
+                      icon: const Icon(
+                        Icons.filter_list,
+                        color: Color(0xFF2158A1),
+                      ),
                       onPressed: () {},
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 25),
+              const SizedBox(height: 20),
 
               // 🧑‍⚕️ List Dokter
               Expanded(
@@ -184,25 +166,32 @@ class _DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 18),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F6F6),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 7,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          // Foto dokter persegi dengan radius 25
+          // Foto dokter rounded square
           ClipRRect(
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: BorderRadius.circular(15),
             child: Image.asset(
               imagePath,
-              height: 84,
-              width: 84,
+              height: 60,
+              width: 60,
               fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
 
           // Info dokter
           Expanded(
@@ -212,27 +201,27 @@ class _DoctorCard extends StatelessWidget {
                 Text(
                   name,
                   style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xDD000000),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 RichText(
                   text: TextSpan(
                     text: "Rating anda : ",
                     style: GoogleFonts.instrumentSans(
                       fontSize: 15,
                       fontWeight: FontWeight.w400,
-                      color: Colors.black87,
+                      color: const Color(0xDD000000),
                     ),
                     children: [
                       TextSpan(
                         text: rating,
                         style: GoogleFonts.instrumentSans(
                           fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2158A1),
                         ),
                       ),
                     ],
@@ -242,21 +231,13 @@ class _DoctorCard extends StatelessWidget {
             ),
           ),
 
-          // Tombol panah kanan — persegi panjang vertikal (43x84)
+          // Tombol panah kanan
           GestureDetector(
             onTap: onTap,
-            child: Container(
-              width: 43,
-              height: 84,
-              decoration: BoxDecoration(
-                color: Colors.blue.shade200,
-                borderRadius: BorderRadius.circular(25),
-              ),
-              child: const Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
+            child: const Icon(
+              Icons.chevron_right,
+              color: Color(0xFF2158A1),
+              size: 28,
             ),
           ),
         ],
