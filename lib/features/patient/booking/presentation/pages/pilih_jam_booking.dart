@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // Untuk format tanggal
+import 'package:dentalink/core/models/doctor_schedule.dart';
+import 'package:dentalink/core/services/doctor_schedule_service.dart';
 import 'pilih_pelayanan_booking.dart'; // Pastikan import halaman selanjutnya benar
 
 class PilihJamBookingScreen extends StatefulWidget {
@@ -19,17 +21,74 @@ class PilihJamBookingScreen extends StatefulWidget {
 }
 
 class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
-  // Variabel untuk menyimpan jam yang dipilih
-  String? _selectedTimeSlot;
+  // Variabel untuk menyimpan jadwal dari API
+  List<DoctorSchedule> _schedules = [];
+  bool _isLoading = true;
+  String? _error;
+  DoctorSchedule? _selectedSchedule;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchedules();
+  }
+
+  /// Fetch jadwal dari API berdasarkan clinic dan date, lalu filter berdasarkan doctor_id
+  Future<void> _loadSchedules() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _selectedSchedule = null;
+    });
+
+    try {
+      final clinicId =
+          widget.clinicData['id'] as int? ??
+          widget.clinicData['clinic_id'] as int?;
+
+      if (clinicId == null) {
+        throw Exception('Clinic ID tidak ditemukan');
+      }
+
+      final dateString = DateFormat('yyyy-MM-dd').format(widget.selectedDate);
+      final doctorId =
+          widget.doctorData['doctorId'] as int? ??
+          widget.doctorData['doctor_id'] as int?;
+
+      if (doctorId == null) {
+        throw Exception('Doctor ID tidak ditemukan');
+      }
+
+      // Fetch semua jadwal untuk klinik dan tanggal tersebut
+      final allSchedules =
+          await DoctorScheduleService.getSchedulesByClinicAndDate(
+            clinicId: clinicId,
+            date: dateString,
+          );
+
+      if (mounted) {
+        setState(() {
+          // Filter berdasarkan dokter yang dipilih
+          _schedules = allSchedules
+              .where((schedule) => schedule.doctorId == doctorId)
+              .toList();
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    // 1. Ambil data 'slots' (Logika dinamis seperti sebelumnya)
-    final List<dynamic> rawSlots = widget.doctorData['slots'] ?? [];
-    final List<String> timeSlots = rawSlots.map((slot) {
-      return slot.toString().replaceAll(' s.d ', '-');
-    }).toList();
-
     return Scaffold(
       backgroundColor: Colors.white,
       // GUNAKAN STACK SEBAGAI ROOT BODY
@@ -156,18 +215,30 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
                       const SizedBox(height: 15),
 
                       // List Tombol Jam
-                      ListView.separated(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true, // Penting agar tidak conflict scroll
-                        physics:
-                            const NeverScrollableScrollPhysics(), // Scroll ikut parent
-                        itemCount: timeSlots.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 15),
-                        itemBuilder: (context, index) {
-                          return _buildTimeSlotCard(timeSlots[index]);
-                        },
-                      ),
+                      _isLoading
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(32.0),
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          : _error != null
+                          ? _buildErrorState()
+                          : _schedules.isEmpty
+                          ? _buildEmptyState()
+                          : ListView.separated(
+                              padding: EdgeInsets.zero,
+                              shrinkWrap:
+                                  true, // Penting agar tidak conflict scroll
+                              physics:
+                                  const NeverScrollableScrollPhysics(), // Scroll ikut parent
+                              itemCount: _schedules.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 15),
+                              itemBuilder: (context, index) {
+                                return _buildTimeSlotCard(_schedules[index]);
+                              },
+                            ),
                     ],
                   ),
                 ),
@@ -195,7 +266,7 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
               ),
               child: InkWell(
                 // Di file pilih_jam_booking.dart
-                onTap: _selectedTimeSlot != null
+                onTap: _selectedSchedule != null
                     ? () {
                         Navigator.push(
                           context,
@@ -203,9 +274,11 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
                             builder: (context) => PilihPelayananScreen(
                               clinicData: widget.clinicData,
                               doctorData: widget.doctorData,
-                              // --- KIRIM TANGGAL & JAM DI SINI ---
+                              // --- KIRIM TANGGAL & SCHEDULE DATA DI SINI ---
                               selectedDate: widget.selectedDate,
-                              selectedTime: _selectedTimeSlot!,
+                              selectedTime:
+                                  '${_selectedSchedule!.startTime} - ${_selectedSchedule!.endTime}',
+                              scheduleData: _selectedSchedule!,
                             ),
                           ),
                         );
@@ -216,14 +289,14 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    gradient: _selectedTimeSlot != null
+                    gradient: _selectedSchedule != null
                         ? const LinearGradient(
                             colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                           )
                         : null,
-                    color: _selectedTimeSlot != null ? null : Colors.grey[400],
+                    color: _selectedSchedule != null ? null : Colors.grey[400],
                   ),
                   child: const Center(
                     child: Text(
@@ -324,52 +397,42 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
 
   // WIDGET: Kartu Dokter (Info Statis untuk Konteks)
   Widget _buildDoctorInfoCard() {
-    // 1. Ambil data slots dari data dokter yang dikirim
-    final List<dynamic> slots = widget.doctorData['slots'] ?? [];
+    // 1. Ambil data slots dari schedules yang sudah di-fetch
+    final List<DoctorSchedule> schedules = _schedules;
 
     // 2. Fungsi helper untuk menyusun teks (Jam Tebal, 's.d' Tipis)
     List<InlineSpan> buildSlotSpans() {
       List<InlineSpan> spans = [];
 
-      for (int i = 0; i < slots.length; i++) {
-        String slot = slots[i].toString();
-        // Kita pecah string "07:00 s.d 10:30" menjadi dua bagian
-        List<String> parts = slot.split(' s.d ');
+      for (int i = 0; i < schedules.length; i++) {
+        final schedule = schedules[i];
+        final start = schedule.startTime.substring(0, 5);
+        final end = schedule.endTime.substring(0, 5);
 
-        if (parts.length >= 2) {
-          // Bagian Jam Awal (Tebal)
-          spans.add(
-            TextSpan(
-              text: parts[0],
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          );
-          // Bagian " s.d " (Tipis)
-          spans.add(
-            const TextSpan(
-              text: " s.d ",
-              style: TextStyle(fontWeight: FontWeight.w400),
-            ),
-          );
-          // Bagian Jam Akhir (Tebal)
-          spans.add(
-            TextSpan(
-              text: parts[1],
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          );
-        } else {
-          // Fallback jika format beda, tampilkan apa adanya (Tebal)
-          spans.add(
-            TextSpan(
-              text: slot,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          );
-        }
+        // Bagian Jam Awal (Tebal)
+        spans.add(
+          TextSpan(
+            text: start,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        );
+        // Bagian " s.d " (Tipis)
+        spans.add(
+          const TextSpan(
+            text: " s.d ",
+            style: TextStyle(fontWeight: FontWeight.w400),
+          ),
+        );
+        // Bagian Jam Akhir (Tebal)
+        spans.add(
+          TextSpan(
+            text: end,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        );
 
         // Tambahkan tanda pemisah "|" jika bukan item terakhir
-        if (i < slots.length - 1) {
+        if (i < schedules.length - 1) {
           spans.add(
             const TextSpan(
               text: " | ",
@@ -459,48 +522,173 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
   }
 
   // WIDGET: Tombol Pilihan Jam
-  Widget _buildTimeSlotCard(String timeSlot) {
-    final bool isSelected = _selectedTimeSlot == timeSlot;
+  Widget _buildTimeSlotCard(DoctorSchedule schedule) {
+    final timeLabel =
+        '${schedule.startTime.substring(0, 5)} - ${schedule.endTime.substring(0, 5)}';
+    final bool isSelected =
+        _selectedSchedule?.scheduleId == schedule.scheduleId;
+    final bool isFull = schedule.remainingQuota <= 0;
 
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedTimeSlot = timeSlot;
-        });
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: isSelected
-              ? Border.all(
-                  color: const Color(0xFF2158A1),
-                  width: 2,
-                ) // Border Biru jika dipilih
-              : Border.all(
-                  color: Colors.grey.shade300,
-                ), // Border abu jika tidak
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.1),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
+      onTap: isFull
+          ? null
+          : () {
+              setState(() {
+                _selectedSchedule = schedule;
+              });
+            },
+      child: Opacity(
+        opacity: isFull ? 0.6 : 1.0,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: isSelected
+                ? Border.all(
+                    color: const Color(0xFF2158A1),
+                    width: 2,
+                  ) // Border Biru jika dipilih
+                : Border.all(
+                    color: Colors.grey.shade300,
+                  ), // Border abu jika tidak
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Text(
+                timeLabel,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 18,
+                  // Jika dipilih: Biru. Jika tidak: Hitam
+                  color: isSelected ? const Color(0xFF2158A1) : Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (isFull)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.red[50],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Penuh',
+                      style: TextStyle(
+                        fontFamily: 'Instrument Sans',
+                        fontSize: 11,
+                        color: Colors.red,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                )
+              else if (schedule.remainingQuota <= 5)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
+                  child: Text(
+                    'Sisa ${schedule.remainingQuota} kuota',
+                    style: TextStyle(
+                      fontFamily: 'Instrument Sans',
+                      fontSize: 12,
+                      color: Colors.orange[700],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // WIDGET: Error State
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            const Text(
+              'Gagal memuat jadwal',
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.red,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _error ?? 'Terjadi kesalahan',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 13,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadSchedules,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2158A1),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Coba Lagi'),
             ),
           ],
         ),
-        child: Center(
-          child: Text(
-            timeSlot,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 18,
-              // Jika dipilih: Biru. Jika tidak: Hitam
-              color: isSelected ? const Color(0xFF2158A1) : Colors.black,
-              fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+
+  // WIDGET: Empty State
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.schedule_outlined, size: 64, color: Colors.grey),
+            const SizedBox(height: 16),
+            const Text(
+              'Tidak ada jadwal tersedia',
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey,
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+            const Text(
+              'Tidak ada jadwal praktik untuk dokter ini pada tanggal yang dipilih.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 13,
+                color: Colors.grey,
+              ),
+            ),
+          ],
         ),
       ),
     );

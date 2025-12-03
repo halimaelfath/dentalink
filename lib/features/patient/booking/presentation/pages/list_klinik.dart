@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'package:dentalink/core/services/clinic_service.dart';
+import 'package:dentalink/core/services/api_service.dart';
+import 'package:dentalink/core/models/clinic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+
 import 'pilih_tanggal_booking.dart'; // Pastikan halaman booking ini ada
 
 class KlinikListScreen extends StatefulWidget {
@@ -15,10 +19,185 @@ class KlinikListScreen extends StatefulWidget {
 class _KlinikListScreenState extends State<KlinikListScreen> {
   Position? _currentPosition;
   bool _isLoading = true;
-  String _loadingMessage = "Mencari lokasi Anda...";
+  String _loadingMessage = "Mencari lokasi dan memuat klinik...";
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
   StreamSubscription<Position>? _positionStream;
+
+  // Filter states
+  String _filterType = 'all';
+
+  /// List utama data klinik (diisi dari API)
+  List<Map<String, dynamic>> _klinikList = [];
+
+  /// Hasil perhitungan jarak & sorting
+  List<Map<String, dynamic>> _sortedKlinikList = [];
+
+  /// List akhir yang sudah difilter (search + filter)
+  List<Map<String, dynamic>> _filteredKlinikList = [];
+
+  int _selectedTabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+
+    // Mulai dengan load data klinik (API) terlebih dahulu
+    Future.delayed(const Duration(milliseconds: 300), () {
+      _loadClinics();
+    });
+  }
+
+  /// =======================
+  ///  BAGIAN API KLINIK
+  /// =======================
+  /// Implementasi sesuai dokumentasi:
+  /// GET /api/clinics
+  /// Menggunakan ClinicService.getClinics()
+
+  Future<void> _loadClinics() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _loadingMessage = "Memuat data klinik...";
+    });
+
+    try {
+      // Ambil data dari backend
+      final List<Clinic> clinics = await ClinicService.getClinics();
+
+      if (!mounted) return;
+
+      // Mapping ke struktur Map<String, dynamic> yang sudah dipakai di UI
+      _klinikList = clinics.map((c) {
+        return {
+          'id': c.clinicId,
+          'nama': c.name ?? 'Klinik',
+          'alamat': c.address ?? '-',
+          'lat': c.latitude ?? -6.200000,
+          'lng': c.longitude ?? 106.816666,
+          'jam': '07:00-19:00', // TODO: ambil dari backend jika sudah ada
+          'image': 'assets/images/30.png',
+        };
+      }).toList();
+
+      // Setelah data klinik ada, hitung jarak & sorting
+      await _getUserLocationAndSortList();
+      _startLocationStream();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _loadingMessage = e.message;
+        _sortedKlinikList = [];
+        _filteredKlinikList = [];
+      });
+
+      // Tampilkan snackbar error
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.message}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _loadingMessage =
+            "Gagal memuat data klinik. Periksa koneksi internet Anda.";
+        _sortedKlinikList = [];
+        _filteredKlinikList = [];
+      });
+
+      // Tampilkan snackbar error
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memuat data klinik: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Refresh data klinik (untuk pull-to-refresh)
+  Future<void> _refreshClinics() async {
+    try {
+      // Ambil data dari backend sesuai dokumentasi
+      final List<Clinic> clinics = await ClinicService.getClinics();
+
+      if (!mounted) return;
+
+      // Mapping ke struktur Map<String, dynamic> yang sudah dipakai di UI
+      _klinikList = clinics.map((c) {
+        return {
+          'id': c.clinicId,
+          'nama': c.name ?? 'Klinik',
+          'alamat': c.address ?? '-',
+          'lat': c.latitude ?? -6.200000, // fallback kalau null
+          'lng': c.longitude ?? 106.816666,
+          'jam':
+              '07:00-19:00', // TODO: ganti jika backend sudah punya jam operasional
+          'image': 'assets/images/30.png',
+        };
+      }).toList();
+
+      // Setelah data klinik ada, baru hitung jarak & sorting
+      await _getUserLocationAndSortList();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _sortedKlinikList = [];
+        _filteredKlinikList = [];
+      });
+
+      // Tampilkan snackbar error
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.message}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _sortedKlinikList = [];
+        _filteredKlinikList = [];
+      });
+
+      // Tampilkan snackbar error
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Gagal memperbarui data klinik. Periksa koneksi internet Anda.',
+            ),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  /// =======================
+  ///  LOGIKA STATUS BUKA
+  /// =======================
 
   /// Fungsi untuk menentukan status Buka/Tutup berdasarkan jam sekarang
   Map<String, dynamic> _getRealTimeStatus(String jamOperasional) {
@@ -42,7 +221,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
       // 4. Logika Perbandingan
       if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
-        // Cek jika mau tutup (misal kurang dari 30 menit lagi)
+        // Cek jika mau tutup (misal kurang dari 60 menit lagi)
         if (closeMinutes - currentMinutes <= 60) {
           return {'text': 'Segera Tutup', 'color': Colors.orange};
         }
@@ -56,60 +235,36 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     }
   }
 
-  // Filter states
-  String _filterType = 'all';
-  List<Map<String, dynamic>> _allKlinikList = [];
-
-  final List<Map<String, dynamic>> _klinikList = [
-    {
-      'nama': 'lmao',
-      'alamat': 'Jl. Disana, belok kiri, belok kanan, lokasi di kanan Jalan',
-      'lat': -6.180000,
-      'lng': 106.826666,
-      'jam': '07:00-19:00',
-      'image': 'assets/images/30.png',
-    },
-    {
-      'nama': 'Bahlil',
-      'alamat': 'Jl. Disana, belok kiri, belok kanan, lokasi di kanan Jalan',
-      'lat': -6.234567,
-      'lng': 106.832109,
-      'jam': '07:00-14:00',
-      'image': 'assets/images/30.png',
-    },
-    {
-      'nama': 'Nama klinik Dentalink',
-      'alamat': 'Jl. Disana, belok kiri, belok kanan, lokasi di kanan Jalan',
-      'lat': -6.179876,
-      'lng': 106.812345,
-      'jam': '07:00-15:30',
-      'image': 'assets/images/30.png',
-    },
-  ];
-
-  List<Map<String, dynamic>> _sortedKlinikList = [];
-  List<Map<String, dynamic>> _filteredKlinikList = [];
-
-  int _selectedTabIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(milliseconds: 500), () {
-      _getUserLocationAndSortList();
-      _startLocationStream();
-    });
-    _searchController.addListener(_onSearchChanged);
-  }
-
   void _onSearchChanged() {
     _applyFilter();
   }
 
+  /// =======================
+  ///  LOKASI & JARAK
+  /// =======================
+
   Future<void> _getUserLocationAndSortList() async {
-    // 1. DEFAULT DATA (Persiapan jika GPS Gagal)
-    // Kita siapkan data default dulu
-    List<Map<String, dynamic>> defaultList = List.from(_klinikList);
+    // jika belum ada data klinik sama sekali
+    if (_klinikList.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _sortedKlinikList = [];
+          _filteredKlinikList = [];
+        });
+      }
+      return;
+    }
+
+    // 1. DEFAULT DATA (kalau GPS gagal, tetap pakai list apa adanya tanpa distance)
+    // Pastikan setiap item punya distance null untuk menghindari error
+    List<Map<String, dynamic>> defaultList = _klinikList.map((clinic) {
+      var newClinic = Map<String, dynamic>.from(clinic);
+      if (!newClinic.containsKey('distance')) {
+        newClinic['distance'] = null; // Tidak ada distance jika GPS gagal
+      }
+      return newClinic;
+    }).toList();
 
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -129,12 +284,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         throw Exception('Izin lokasi ditolak selamanya');
       }
 
-      // 2. COBA DAPATKAN LOKASI (Dengan Timeout)
-      // Kita beri batas waktu 5 detik. Kalau lebih, anggap gagal biar user gk nunggu.
       _currentPosition = await _getAccurateCurrentPosition();
 
       if (_currentPosition != null) {
-        // JIKA SUKSES: Hitung jarak beneran
+        // Hitung jarak tiap klinik
         List<Map<String, dynamic>> calculatedList = [];
         for (var clinic in _klinikList) {
           double distanceInMeters = Geolocator.distanceBetween(
@@ -148,13 +301,17 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           calculatedList.add(newClinic);
         }
 
-        // Sort berdasarkan jarak terdekat
-        calculatedList.sort((a, b) => a['distance'].compareTo(b['distance']));
+        // Sort berdasarkan jarak
+        calculatedList.sort((a, b) {
+          final distA = a['distance'] ?? double.infinity;
+          final distB = b['distance'] ?? double.infinity;
+          return distA.compareTo(distB);
+        });
 
         if (mounted) {
           setState(() {
             _sortedKlinikList = calculatedList;
-            _isLoading = false; // Stop loading
+            _isLoading = false;
           });
           _applyFilter();
           _moveCameraToUser();
@@ -163,41 +320,44 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         throw Exception('Gagal mendapatkan posisi (null)');
       }
     } catch (e) {
-      // 3. JIKA GAGAL/ERROR/TIMEOUT: Tampilkan Data Default
-      print("Error Lokasi: $e. Menggunakan data default.");
+      if (!mounted) return;
 
-      if (mounted) {
-        setState(() {
-          // Tetap isi list dengan data klinik (tanpa sorting jarak akurat)
-          _sortedKlinikList = defaultList;
-          _isLoading = false; // PENTING: Matikan loading agar UI muncul
-        });
-        _applyFilter();
+      // PASTIKAN data tetap tampil meskipun GPS gagal
+      setState(() {
+        _sortedKlinikList = defaultList;
+        _isLoading = false;
+      });
+
+      _applyFilter();
+
+      // Tampilkan pesan info bahwa GPS tidak tersedia (optional)
+      if (mounted && _currentPosition == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Lokasi tidak tersedia. Menampilkan semua klinik.'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ),
+        );
       }
     }
   }
 
-  // GANTI FUNGSI _getAccurateCurrentPosition YANG LAMA DENGAN INI
   Future<Position?> _getAccurateCurrentPosition() async {
     try {
-      // 1. CARA INSTAN: Coba ambil lokasi terakhir yang tersimpan di HP
-      // Ini hampir tidak butuh waktu loading
+      // 1. Coba last known position dulu
       Position? lastKnownPosition = await Geolocator.getLastKnownPosition();
 
       if (lastKnownPosition != null) {
-        // Jika ada, langsung pakai ini dulu biar map muncul
-        print("Menggunakan Last Known Position");
         return lastKnownPosition;
       }
 
-      // 2. CARA FRESH: Jika tidak ada history, baru minta lokasi baru
-      // Ubah 'best' menjadi 'high' agar lebih cepat
+      // 2. Kalau tidak ada, minta lokasi baru (dibatasi 5 detik)
       return await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 5), // Batasi maksimal 5 detik
+        timeLimit: const Duration(seconds: 5),
       );
     } catch (e) {
-      print("Gagal mendapatkan lokasi: $e");
       return null;
     }
   }
@@ -223,9 +383,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       Position? newPosition = await _getAccurateCurrentPosition();
 
       if (newPosition != null) {
-        setState(() {
-          _currentPosition = newPosition;
-        });
+        _currentPosition = newPosition;
 
         List<Map<String, dynamic>> calculatedList = [];
         for (var clinic in _klinikList) {
@@ -241,24 +399,30 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         }
 
         calculatedList.sort((a, b) => a['distance'].compareTo(b['distance']));
-        setState(() {
-          _sortedKlinikList = calculatedList;
-          _isLoading = false;
-        });
-        _applyFilter();
-        _moveCameraToUser();
+
+        if (mounted) {
+          setState(() {
+            _sortedKlinikList = calculatedList;
+            _isLoading = false;
+          });
+          _applyFilter();
+          _moveCameraToUser();
+        }
       } else {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          _applyFilter();
+        }
+      }
+    } catch (e) {
+      if (mounted) {
         setState(() {
           _isLoading = false;
         });
         _applyFilter();
       }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      _applyFilter();
-      print("Error refreshing location: $e");
     }
   }
 
@@ -284,42 +448,36 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
     _positionStream =
         Geolocator.getPositionStream(
-          locationSettings: LocationSettings(
+          locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.best,
             distanceFilter: 5,
           ),
-        ).listen(
-          (Position position) {
-            setState(() {
-              _currentPosition = position;
-            });
+        ).listen((Position position) {
+          _currentPosition = position;
 
-            List<Map<String, dynamic>> calculatedList = [];
-            for (var clinic in _klinikList) {
-              double distanceInMeters = Geolocator.distanceBetween(
-                _currentPosition!.latitude,
-                _currentPosition!.longitude,
-                clinic['lat'],
-                clinic['lng'],
-              );
-              var newClinic = Map<String, dynamic>.from(clinic);
-              newClinic['distance'] = distanceInMeters;
-              calculatedList.add(newClinic);
-            }
-
-            calculatedList.sort(
-              (a, b) => a['distance'].compareTo(b['distance']),
+          List<Map<String, dynamic>> calculatedList = [];
+          for (var clinic in _klinikList) {
+            double distanceInMeters = Geolocator.distanceBetween(
+              _currentPosition!.latitude,
+              _currentPosition!.longitude,
+              clinic['lat'],
+              clinic['lng'],
             );
+            var newClinic = Map<String, dynamic>.from(clinic);
+            newClinic['distance'] = distanceInMeters;
+            calculatedList.add(newClinic);
+          }
+
+          calculatedList.sort((a, b) => a['distance'].compareTo(b['distance']));
+
+          if (mounted) {
             setState(() {
               _sortedKlinikList = calculatedList;
             });
             _applyFilter();
             _moveCameraToUser();
-          },
-          onError: (error) {
-            print('Error dalam stream lokasi: $error');
-          },
-        );
+          }
+        }, onError: (error) {});
   }
 
   @override
@@ -329,17 +487,16 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     super.dispose();
   }
 
-  // GANTI FUNGSI INI
+  /// =======================
+  ///  FILTERING
+  /// =======================
+
   List<Map<String, dynamic>> _filterOpenClinics(
     List<Map<String, dynamic>> clinics,
   ) {
     return clinics.where((clinic) {
-      // 1. Hitung status real-time untuk klinik ini
       final statusData = _getRealTimeStatus(clinic['jam']);
       final String currentStatus = statusData['text'];
-
-      // 2. Ambil hanya yang statusnya 'Buka' atau 'Segera Tutup'
-      // (Kita anggap 'Segera Tutup' masih bisa dibooking)
       return currentStatus == 'Buka' || currentStatus == 'Segera Tutup';
     }).toList();
   }
@@ -347,8 +504,11 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
   List<Map<String, dynamic>> _filterNearestClinics(
     List<Map<String, dynamic>> clinics,
   ) {
-    return List.from(clinics)
-      ..sort((a, b) => a['distance'].compareTo(b['distance']));
+    return List.from(clinics)..sort((a, b) {
+      final distA = a['distance'] ?? double.infinity;
+      final distB = b['distance'] ?? double.infinity;
+      return distA.compareTo(distB);
+    });
   }
 
   void _applyFilter() {
@@ -357,8 +517,9 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     final query = _searchController.text.toLowerCase();
     if (query.isNotEmpty) {
       filteredList = filteredList.where((clinic) {
-        return clinic['nama'].toLowerCase().contains(query) ||
-            clinic['alamat'].toLowerCase().contains(query);
+        return clinic['nama']?.toString().toLowerCase().contains(query) ==
+                true ||
+            clinic['alamat']?.toString().toLowerCase().contains(query) == true;
       }).toList();
     }
 
@@ -367,6 +528,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         filteredList = _filterOpenClinics(filteredList);
         break;
       case 'nearest':
+        // Hanya sort berdasarkan distance jika ada distance
         filteredList = _filterNearestClinics(filteredList);
         break;
       default:
@@ -378,38 +540,59 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     });
   }
 
+  /// =======================
+  ///  BUILD UI
+  /// =======================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              _buildHeader(),
-              // --- REVISI 3: Tabs dipindah ke ATAS Map (di bawah header) ---
-              _buildTabs(),
-              // ---------------------------------------------------------
-              _buildMapSection(),
-              _selectedTabIndex == 0
-                  ? _buildBuatJadwalContent()
-                  : _buildBookingTerjadwalContent(),
-            ],
-          ),
-        ),
+        child: _isLoading
+            ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(_loadingMessage),
+                  ],
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _refreshClinics,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    children: [
+                      _buildHeader(),
+                      _buildTabs(),
+                      _buildMapSection(),
+                      _selectedTabIndex == 0
+                          ? _buildBuatJadwalContent()
+                          : _buildBookingTerjadwalContent(),
+                    ],
+                  ),
+                ),
+              ),
       ),
+      floatingActionButton: !_isLoading
+          ? FloatingActionButton(
+              onPressed: _refreshLocation,
+              child: const Icon(Icons.my_location),
+            )
+          : null,
     );
   }
 
   Widget _buildHeader() {
     return HeaderWithPolkaDots(
-      // --- REVISI 1: Hapus Callback BackButton ---
       onFilterPressed: () => _showFilterDialog(),
       searchController: _searchController,
     );
   }
 
-  // GANTI FUNGSI _showFilterDialog YANG LAMA DENGAN INI
   void _showFilterDialog() {
     showDialog(
       context: context,
@@ -419,42 +602,35 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          // Hilangkan default padding agar item bisa memenuhi lebar dialog
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
-          // Hilangkan Title (Judul)
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildFilterOption("Semua Klinik", "all"),
-              const Divider(height: 1, thickness: 0.5), // Garis pemisah
+              const Divider(height: 1, thickness: 0.5),
               _buildFilterOption("Ketersediaan (Sedang Buka)", "open"),
-              const Divider(height: 1, thickness: 0.5), // Garis pemisah
+              const Divider(height: 1, thickness: 0.5),
               _buildFilterOption("Terdekat", "nearest"),
             ],
           ),
-          // Hilangkan Actions (Tombol Batal/Terapkan)
         );
       },
     );
   }
 
-  // TAMBAHKAN FUNGSI HELPER INI DI BAWAHNYA
   Widget _buildFilterOption(String label, String value) {
     final bool isSelected = _filterType == value;
 
     return InkWell(
       onTap: () {
-        // 1. Update state filter
         setState(() {
           _filterType = value;
         });
-        // 2. Terapkan filter ke list
         _applyFilter();
-        // 3. Tutup dialog langsung
         Navigator.of(context).pop();
       },
       child: Container(
-        width: double.infinity, // Agar area klik memenuhi lebar
+        width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -464,12 +640,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
               style: TextStyle(
                 fontFamily: 'Instrument Sans',
                 fontSize: 16,
-                // Beri warna biru jika opsi ini sedang aktif
                 color: isSelected ? const Color(0xFF2158A1) : Colors.black87,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
             ),
-            // Opsional: Tampilkan centang jika dipilih
             if (isSelected)
               const Icon(Icons.check, color: Color(0xFF2158A1), size: 20),
           ],
@@ -485,7 +659,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Color.fromARGB(255, 104, 163, 241),
+            color: const Color.fromARGB(255, 104, 163, 241),
             width: 2,
           ),
         ),
@@ -493,29 +667,27 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             height: 240,
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : FlutterMap(
-                    mapController: _mapController,
-                    options: MapOptions(
-                      initialCenter: _currentPosition != null
-                          ? LatLng(
-                              _currentPosition!.latitude,
-                              _currentPosition!.longitude,
-                            )
-                          : const LatLng(-6.200000, 106.816666),
-                      initialZoom: 12,
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        subdomains: const ['a', 'b', 'c'],
-                        userAgentPackageName: 'com.example.dentalink',
-                      ),
-                      MarkerLayer(markers: _buildMarkers()),
-                    ],
-                  ),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _currentPosition != null
+                    ? LatLng(
+                        _currentPosition!.latitude,
+                        _currentPosition!.longitude,
+                      )
+                    : const LatLng(-6.200000, 106.816666),
+                initialZoom: 12,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate:
+                      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  subdomains: const ['a', 'b', 'c'],
+                  userAgentPackageName: 'com.example.dentalink',
+                ),
+                MarkerLayer(markers: _buildMarkers()),
+              ],
+            ),
           ),
         ),
       ),
@@ -541,13 +713,15 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
               ),
-              child: Icon(Icons.location_pin, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.location_pin,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         );
-      } catch (e) {
-        print('Error saat membuat marker pengguna: $e');
-      }
+      } catch (e) {}
     }
 
     for (var clinic in _sortedKlinikList) {
@@ -573,40 +747,32 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             ),
           ),
         );
-      } catch (e) {
-        print('Error saat membuat marker klinik: $e');
-      }
+      } catch (e) {}
     }
 
     return markers;
   }
 
-  // GANTI FUNGSI _buildTabs YANG LAMA DENGAN INI
   Widget _buildTabs() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 35.0, vertical: 10.0),
       child: Container(
         height: 36,
         decoration: BoxDecoration(
-          color: Colors.grey[200], // Warna background abu-abu untuk wadah utama
+          color: Colors.grey[200],
           borderRadius: BorderRadius.circular(10.0),
         ),
         child: Row(
           children: [
-            // Tab 1: Buat Jadwal Booking
             Expanded(
               child: GestureDetector(
                 onTap: () => setState(() => _selectedTabIndex = 0),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10.0),
-                    // Jika aktif: Pakai Gradasi. Jika tidak: Transparan
                     gradient: _selectedTabIndex == 0
                         ? const LinearGradient(
-                            colors: [
-                              Color(0xFF2158A1), // Biru Tua
-                              Color(0xFF4DAFFF), // Biru Muda
-                            ],
+                            colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                           )
@@ -620,7 +786,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                         fontFamily: 'Instrument Sans',
                         fontWeight: FontWeight.w400,
                         fontSize: 13,
-                        // Jika aktif: Putih. Jika tidak: Biru/Abu (sesuai gambar)
                         color: _selectedTabIndex == 0
                             ? Colors.white
                             : const Color(0xFF4DAFFF),
@@ -630,15 +795,12 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                 ),
               ),
             ),
-
-            // Tab 2: Booking Terjadwal
             Expanded(
               child: GestureDetector(
                 onTap: () => setState(() => _selectedTabIndex = 1),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10.0),
-                    // Jika aktif: Pakai Gradasi. Jika tidak: Transparan
                     gradient: _selectedTabIndex == 1
                         ? const LinearGradient(
                             colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
@@ -655,7 +817,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                         fontFamily: 'Instrument Sans',
                         fontWeight: FontWeight.w400,
                         fontSize: 13,
-                        // Jika aktif: Putih. Jika tidak: Biru/Abu
                         color: _selectedTabIndex == 1
                             ? Colors.white
                             : const Color(0xFF4DAFFF),
@@ -671,25 +832,17 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     );
   }
 
-  // HAPUS FUNGSI _buildTabButton KARENA TIDAK DIPAKAI LAGI
-
-  // HAPUS FUNGSI _buildTabButton KARENA TIDAK DIPAKAI LAGI
-
   Widget _buildBuatJadwalContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // --- REVISI 4: Hilangkan Header Text "Klinik Terdekat" ---
-        // _buildListHeader(), // <-- Dihapus
-        _buildClinicListView(),
-      ],
+      children: [_buildClinicListView()],
     );
   }
 
   Widget _buildBookingTerjadwalContent() {
     return Container(
       padding: const EdgeInsets.all(50),
-      child: Center(
+      child: const Center(
         child: Text(
           "Tidak ada booking terjadwal.",
           style: TextStyle(
@@ -703,6 +856,36 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
   }
 
   Widget _buildClinicListView() {
+    if (_filteredKlinikList.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(50),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.local_hospital_outlined,
+                size: 64,
+                color: Colors.grey,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _klinikList.isEmpty
+                    ? "Tidak ada klinik tersedia"
+                    : "Tidak ada klinik yang sesuai dengan filter",
+                style: const TextStyle(
+                  fontFamily: 'Instrument Sans',
+                  fontSize: 16,
+                  color: Colors.grey,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ListView.builder(
       itemCount: _filteredKlinikList.length,
       shrinkWrap: true,
@@ -710,9 +893,12 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       itemBuilder: (context, index) {
         final clinic = _filteredKlinikList[index];
-        final distance = clinic.containsKey('distance')
-            ? (clinic['distance'] / 1000).toStringAsFixed(1)
-            : '...';
+        String distance;
+        if (clinic.containsKey('distance') && clinic['distance'] != null) {
+          distance = (clinic['distance'] / 1000).toStringAsFixed(1);
+        } else {
+          distance = '-';
+        }
         return _buildClinicCard(clinic, distance);
       },
     );
@@ -720,9 +906,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
   Widget _buildClinicCard(Map<String, dynamic> clinic, String distance) {
     final jam = clinic['jam'];
-
-    // Ganti dengan hitungan real-time:
-    final statusData = _getRealTimeStatus(clinic['jam']);
+    final statusData = _getRealTimeStatus(jam);
     final String statusText = statusData['text'];
     final Color statusColor = statusData['color'];
 
@@ -741,10 +925,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           ],
         ),
         child: ListTile(
-          contentPadding: EdgeInsets.all(16),
+          contentPadding: const EdgeInsets.all(16),
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(16.0),
-            child: Container(
+            child: SizedBox(
               width: 70,
               height: 180,
               child: Image.asset(
@@ -769,7 +953,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           ),
           title: Text(
             clinic['nama'],
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 16,
@@ -782,8 +966,17 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
               Row(
                 children: [
                   Text(
-                    "~$distance km • $jam • ",
-                    style: TextStyle(
+                    distance != '-' ? "~$distance km • " : "",
+                    style: const TextStyle(
+                      fontFamily: 'Istok Web',
+                      fontWeight: FontWeight.w400,
+                      fontSize: 13,
+                      color: Colors.black,
+                    ),
+                  ),
+                  Text(
+                    "$jam • ",
+                    style: const TextStyle(
                       fontFamily: 'Istok Web',
                       fontWeight: FontWeight.w400,
                       fontSize: 13,
@@ -804,7 +997,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
               const SizedBox(height: 4),
               Text(
                 clinic['alamat'],
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Instrument Sans',
                   fontWeight: FontWeight.w400,
                   fontSize: 13,
@@ -815,12 +1008,12 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
               ),
             ],
           ),
-          trailing: null,
           onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => DateBookingScreen(clinicData: clinic),
+                builder: (context) =>
+                    DateBookingScreen(clinicData: clinic), // Map dikirim
               ),
             );
           },
@@ -828,9 +1021,9 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
       ),
     );
   }
-} // Penutup _KlinikListScreenState
+}
 
-// Class untuk membuat pola polkadot
+/// Class untuk membuat pola polkadot
 class PolkaDotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -854,15 +1047,13 @@ class PolkaDotPainter extends CustomPainter {
   bool shouldRepaint(CustomPainter oldDelegate) => false;
 }
 
-// Widget untuk header dengan polkadot
+/// Widget untuk header dengan polkadot
 class HeaderWithPolkaDots extends StatelessWidget {
-  // --- REVISI 1: Hapus onBackButtonPressed ---
   final VoidCallback onFilterPressed;
   final TextEditingController? searchController;
 
   const HeaderWithPolkaDots({
     super.key,
-    // --- REVISI 1: Hapus required this.onBackButtonPressed ---
     required this.onFilterPressed,
     this.searchController,
   });
@@ -872,16 +1063,13 @@ class HeaderWithPolkaDots extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 20),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(25.0),
           bottomRight: Radius.circular(25.0),
         ),
         gradient: LinearGradient(
-          colors: [
-            Color(0xFF2158A1), // Biru tua
-            Color.fromARGB(255, 127, 184, 248), // Biru muda
-          ],
+          colors: [Color(0xFF2158A1), Color.fromARGB(255, 127, 184, 248)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: [0.0, 1.0],
@@ -891,12 +1079,12 @@ class HeaderWithPolkaDots extends StatelessWidget {
         children: [
           Positioned.fill(
             child: ClipRRect(
-              borderRadius: BorderRadius.only(
+              borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(40.0),
                 bottomRight: Radius.circular(40.0),
               ),
               child: CustomPaint(
-                size: Size(double.infinity, 200),
+                size: const Size(double.infinity, 200),
                 painter: PolkaDotPainter(),
               ),
             ),
@@ -904,9 +1092,8 @@ class HeaderWithPolkaDots extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- REVISI 1: Hapus Row tombol kembali ---
               const SizedBox(height: 17),
-              Text(
+              const Text(
                 "Booking Klinik",
                 style: TextStyle(
                   fontFamily: 'Poppins',
@@ -920,10 +1107,8 @@ class HeaderWithPolkaDots extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // --- REVISI 2: Gunakan Expanded agar tidak overflow di layar sempit ---
                     Expanded(
                       child: Container(
-                        // width dihapus agar mengikuti Expanded
                         height: 37,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
@@ -935,9 +1120,11 @@ class HeaderWithPolkaDots extends StatelessWidget {
                             Expanded(
                               child: TextField(
                                 controller: searchController,
-                                style: TextStyle(fontFamily: 'Instrument Sans'),
+                                style: const TextStyle(
+                                  fontFamily: 'Instrument Sans',
+                                ),
                                 textAlignVertical: TextAlignVertical.center,
-                                decoration: InputDecoration(
+                                decoration: const InputDecoration(
                                   hintText: "Search",
                                   hintStyle: TextStyle(
                                     fontFamily: 'Instrument Sans',
@@ -947,7 +1134,7 @@ class HeaderWithPolkaDots extends StatelessWidget {
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding: EdgeInsets.zero,
-                                  prefixIcon: const Icon(
+                                  prefixIcon: Icon(
                                     Icons.search,
                                     color: Colors.grey,
                                   ),
@@ -963,7 +1150,7 @@ class HeaderWithPolkaDots extends StatelessWidget {
                       width: 37,
                       height: 37,
                       decoration: BoxDecoration(
-                        color: Color.fromARGB(255, 249, 249, 249),
+                        color: const Color.fromARGB(255, 249, 249, 249),
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: IconButton(
