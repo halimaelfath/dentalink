@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/constants/colors.dart';
-// Import Chat Screen so we can navigate directly to it
+// Import Chat Screen agar bisa langsung navigasi
 import 'package:dentalink/features/patient/chat/presentation/pages/chat_screen.dart';
 
-/// Function to show the Confirmation Bottom Sheet
+/// Fungsi untuk memunculkan Bottom Sheet Konfirmasi
 void showConfirmationDoctorSheet(BuildContext context, User doctor) {
   showModalBottomSheet(
     context: context,
@@ -15,7 +15,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
     backgroundColor: Colors.white,
     builder: (BuildContext context) {
       return Padding(
-        // Responsive padding for keyboard/system UI
+        // Padding responsif terhadap keyboard/system UI
         padding: EdgeInsets.fromLTRB(24.0, 32.0, 24.0, MediaQuery.of(context).viewInsets.bottom + 24.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -42,7 +42,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
             
             const SizedBox(height: 24.0),
 
-            // --- 2. QUESTION TEXT ---
+            // --- 2. TEKS PERTANYAAN ---
             const Text(
               'Apakah Anda Yakin Ingin\nKonsultasi dengan Dokter Ini?',
               textAlign: TextAlign.center,
@@ -57,7 +57,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
 
             const SizedBox(height: 32.0),
 
-            // --- 3. BUTTON "IYA, LANJUTKAN" (DIRECT TO CHAT) ---
+            // --- 3. TOMBOL "IYA, LANJUTKAN" (LANGSUNG KE CHAT) ---
             Container(
               width: double.infinity,
               height: 50,
@@ -84,9 +84,9 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
                   }),
                 ),
                 onPressed: () {
-                  Navigator.of(context).pop(); // Close the Popup
+                  Navigator.of(context).pop(); // Tutup Popup
                   
-                  // --- NAVIGATE DIRECTLY TO CHAT ROOM ---
+                  // --- NAVIGASI LANGSUNG KE ROOM CHAT ---
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) => ChatScreen(
@@ -112,35 +112,42 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
 
             const SizedBox(height: 12.0),
 
-            // --- 4. BUTTON "TIDAK, KEMBALI" ---
+            // --- 4. TOMBOL "TIDAK, KEMBALI" (GRADIENT TEXT) ---
             SizedBox(
               width: double.infinity,
               height: 50,
               child: TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop(); // Close Popup
+                  Navigator.of(context).pop(); // Tutup Popup
                 },
                 style: ButtonStyle(
                   shape: MaterialStateProperty.all(
                     RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
-                  foregroundColor: MaterialStateProperty.resolveWith<Color>((Set<MaterialState> states) {
-                    if (states.contains(MaterialState.hovered) || states.contains(MaterialState.pressed)) {
-                      return AppColors.darkBlue;
-                    }
-                    return AppColors.lightBlue;
-                  }),
+                  // Efek tekan (splash) biru muda transparan
                   overlayColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) {
-                    if (states.contains(MaterialState.hovered)) return AppColors.lightBlue.withOpacity(0.05);
+                    if (states.contains(MaterialState.pressed)) return AppColors.lightBlue.withOpacity(0.1);
                     return null;
                   }),
                 ),
-                child: const Text(
-                  'Tidak, kembali',
-                  style: TextStyle(
-                    fontFamily: 'InstrumentSans',
-                    fontSize: 15,
-                    fontWeight: FontWeight.normal,
+                // Gunakan ShaderMask untuk membuat Teks Gradient
+                child: ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.darkBlue, AppColors.lightBlue], // Gradient Warna
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.srcIn,
+                  child: const Text(
+                    'Tidak, kembali',
+                    style: TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.white, // Warna dasar putih (wajib agar shader terlihat)
+                    ),
                   ),
                 ),
               ),
