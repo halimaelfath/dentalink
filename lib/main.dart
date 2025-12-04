@@ -19,9 +19,10 @@ import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_p
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
 
-// Import home pasien (class = PatientHomeScreen)
+// Import home pasien & dokter
 import 'package:dentalink/features/patient/layouts/navbar.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/features/doctor/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +57,7 @@ class MyApp extends StatelessWidget {
         // patient/home routes used by the UI
         '/main': (context) => const MainPage(),
         '/patient_home': (context) => const MainPage(),
+        '/doctor-home': (context) => const DoctorHomeScreen(),
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/booking-klinik': (context) => const MainPage(initialIndex: 2),
         '/booking-screen': (context) => const JadwalBookingScreen(),
