@@ -1,43 +1,123 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-// Import screens
-import 'screens/splash_screen.dart';
-import 'screens/welcome_screen.dart';
+import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/update_password_page.dart';
+import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
+import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
+import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
+import 'package:dentalink/features/patient/layouts/navbar.dart';
+import 'package:dentalink/features/patient/notifications/presentation/pages/notification_detail_screen.dart';
+import 'package:dentalink/features/patient/notifications/presentation/pages/notification_screen.dart';
+import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
+import 'package:dentalink/features/patient/prescriptions/presentation/pages/resep_screen.dart';
+import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
+import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/welcome_screen.dart';
 
-// Patient feature screens (needed for named routes used in home_screen)
-import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
-import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
-import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
-import 'package:dentalink/features/patient/notifications/presentation/pages/notification_screen.dart';
-import 'package:dentalink/features/patient/notifications/presentation/pages/notification_detail_screen.dart';
-import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
-import 'package:dentalink/features/patient/prescriptions/presentation/pages/resep_screen.dart';
-import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
-import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
-import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
-
-// Import home pasien (class = PatientHomeScreen)
-import 'package:dentalink/features/patient/layouts/navbar.dart';
-import 'package:dentalink/features/patient/app/patient_routes.dart';
-
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Load .env file
   await dotenv.load(fileName: ".env");
-
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final AppLinks _appLinks;
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  Uri? _pendingUri;
+  StreamSubscription<Uri>? _linkSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _appLinks = AppLinks();
+    _handleInitialUri();
+    _handleIncomingLinks();
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _handleInitialUri() async {
+    try {
+      final initialUri = await _appLinks.getInitialLink();
+      if (initialUri != null) {
+        _handleDeepLink(initialUri);
+      }
+    } catch (e) {
+      debugPrint('Error handling initial URI: $e');
+    }
+  }
+
+  void _handleIncomingLinks() {
+    _linkSubscription = _appLinks.uriLinkStream.listen(
+      _handleDeepLink,
+      onError: (err) => debugPrint('Error handling incoming links: $err'),
+    );
+  }
+
+  void _handleDeepLink(Uri uri) {
+    if (uri.scheme != 'dentalink' || uri.host != 'reset-password') {
+      return;
+    }
+
+    final token = uri.queryParameters['token'];
+    final email = uri.queryParameters['email'];
+    if (token == null || email == null) {
+      return;
+    }
+
+    if (_navigatorKey.currentState != null) {
+      _navigateToUpdatePassword(token, email);
+    } else {
+      _pendingUri = uri;
+      setState(() {});
+    }
+  }
+
+  void _navigateToUpdatePassword(String token, String email) {
+    _navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        builder: (_) => UpdatePasswordPage(token: token, email: email),
+      ),
+    );
+  }
+
+  void _processPendingUri() {
+    if (_pendingUri == null || _navigatorKey.currentState == null) {
+      return;
+    }
+
+    final uri = _pendingUri!;
+    _pendingUri = null;
+    _handleDeepLink(uri);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_pendingUri != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _processPendingUri());
+    }
+
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'DentaLink',
       theme: ThemeData(
@@ -70,7 +150,6 @@ class MyApp extends StatelessWidget {
         '/reset-password': (context) => const ResetPasswordPage(),
       },
       onGenerateRoute: (settings) {
-        // Fallback ke PatientRoutes jika route tidak ditemukan di routes map
         final routeBuilder = PatientRoutes.routes[settings.name];
         if (routeBuilder != null) {
           return MaterialPageRoute(builder: routeBuilder, settings: settings);
@@ -78,7 +157,6 @@ class MyApp extends StatelessWidget {
         return null;
       },
       onUnknownRoute: (settings) {
-        // Fallback untuk route yang tidak ditemukan
         return MaterialPageRoute(
           builder: (context) => Scaffold(
             appBar: AppBar(title: const Text('Halaman Tidak Ditemukan')),
