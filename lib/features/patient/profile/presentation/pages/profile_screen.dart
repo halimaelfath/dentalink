@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 // Import Screen yang digunakan
 import '../../../consultation/presentation/pages/history/consultation_history_screen.dart';
+import '../../../prescriptions/presentation/pages/resep_screen.dart';
 import 'identity_screen.dart';
 // Asumsikan '/login' dan service AuthService sudah didefinisikan
 
@@ -392,7 +393,14 @@ class ProfileScreen extends StatelessWidget {
                     Icons.chevron_right,
                     color: Colors.black,
                   ),
-                  onTap: () => Navigator.pushNamed(context, '/riwayat-resep'),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ResepDokterPage(),
+                    ),
+                  );
+                },
                   contentPadding: listTilePadding,
                 ),
               ],

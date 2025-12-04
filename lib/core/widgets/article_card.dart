@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/article_model.dart';
 import '../services/saved_content_api_service.dart';
+import '../../features/patient/article/presentation/pages/article_show.dart';
 
 class ArticleCard extends StatefulWidget {
   final ArticleModel data;
@@ -18,6 +19,19 @@ class _ArticleCardState extends State<ArticleCard> {
   void initState() {
     super.initState();
     isSaved = widget.data.isSaved; 
+  }
+
+  @override
+  void didUpdateWidget(covariant ArticleCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Cek apakah data yang baru masuk berbeda dengan data lama
+    if (widget.data.isSaved != oldWidget.data.isSaved || 
+        widget.data.id != oldWidget.data.id) {
+      setState(() {
+        // Update status lokal mengikuti data baru dari parent (Search result)
+        isSaved = widget.data.isSaved;
+      });
+    }
   }
 
   // FUNGSI TOGGLE
@@ -57,8 +71,12 @@ class _ArticleCardState extends State<ArticleCard> {
     // GESTURE DETECTOR LUAR (NAVIGASI)
     return GestureDetector(
       onTap: () {
-        // Navigasi ke notification detail screen
-        Navigator.pushNamed(context, '/notification-detail');
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DetailArtikelScreen(article: widget.data),
+          ),
+        );
       },
       child: Card(
         color: Colors.white,

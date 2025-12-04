@@ -1,13 +1,12 @@
-import 'package:dentalink/features/doctor/custom_bottom_nav.dart';
-import 'package:dentalink/features/patient/auth/presentation/pages/update_password_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'booking_schedule.dart';
+// 🔹 Import Model Data yang Benar
+import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 
 // 🔹 Warna tema
-const Color blueDark = Color(0xFF2158A1);   // Biru tua
-const Color blueLight = Color(0xFF4DAFFF);  // Biru muda
+const Color blueDark = Color(0xFF2158A1);
+const Color blueLight = Color(0xFF4DAFFF);
 
 class CompletedDetailBookingScreen extends StatelessWidget {
   final Booking booking;
@@ -21,16 +20,16 @@ class CompletedDetailBookingScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // 🔹 HEADER GRADIEN (tinggi 66, rounded hanya di bawah)
+            // 🔹 HEADER GRADIEN
             Container(
               height: 66,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [blueDark, blueLight],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                borderRadius: const BorderRadius.only(
+                borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(24),
                   bottomRight: Radius.circular(24),
                 ),
@@ -42,10 +41,9 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                     InkWell(
                       onTap: () => Navigator.of(context).pop(),
                       borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        child: const Center(
+                      child: const SizedBox(
+                        width: 36, height: 36,
+                        child: Center(
                           child: Icon(Icons.chevron_left, color: Colors.white, size: 30),
                         ),
                       ),
@@ -67,7 +65,8 @@ class CompletedDetailBookingScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
-            // 🔹 KONTEN UTAMA — BISA DI-SCROLL
+            
+            // 🔹 KONTEN UTAMA
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16.0),
@@ -105,13 +104,12 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                                   title: "Nama Klinik",
                                   subtitle: booking.clinicName,
                                 ),
-                                // 🔹 ATUR JARAK DI SINI (antara Nama Klinik & Alamat)
                                 const SizedBox(height: 16),
 
                                 _buildDetailRow(
                                   icon: Icons.location_on_outlined,
                                   title: "Alamat Klinik",
-                                  subtitle: booking.address,
+                                  subtitle: booking.clinicAddress, // Update field name
                                 ),
                                 const SizedBox(height: 16),
 
@@ -163,7 +161,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: Color(0xFF84BA1F),
+                                      color: const Color(0xFF84BA1F),
                                     ),
                                   ),
                                   child: Text(
@@ -188,7 +186,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
               ),
             ),
 
-            // 🔹 TOMBOL BERI RATING — DI BAWAH, TIDAK SCROLL
+            // 🔹 TOMBOL BERI RATING
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
               child: SizedBox(
@@ -196,12 +194,15 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                 width: double.infinity,
                 child: InkWell(
                   onTap: () {
-                    // Aksi beri rating
+                    // TODO: Implementasi fitur rating (Next Step)
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Fitur Rating akan segera hadir!")),
+                    );
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         colors: [blueDark, blueLight],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
@@ -230,7 +231,6 @@ class CompletedDetailBookingScreen extends StatelessWidget {
     );
   }
 
-  // 🔹 Baris detail biasa
   Widget _buildDetailRow({
     required IconData icon,
     required String title,
@@ -242,11 +242,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
+            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
           ),
         ),
         const SizedBox(height: 8),
@@ -258,11 +254,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
               child: Text(
                 subtitle,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
                 ),
               ),
             ),
@@ -272,7 +264,6 @@ class CompletedDetailBookingScreen extends StatelessWidget {
     );
   }
 
-  // 🔹 Baris dokter dengan placeholder
   Widget _buildDoctorRow({
     required String title,
     required String doctorName,
@@ -283,11 +274,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
+            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
           ),
         ),
         const SizedBox(height: 8),
@@ -296,18 +283,14 @@ class CompletedDetailBookingScreen extends StatelessWidget {
             CircleAvatar(
               radius: 12,
               backgroundColor: blueLight.withOpacity(0.3),
-              child: Icon(Icons.person, color: blueDark, size: 20),
+              child: const Icon(Icons.person, color: blueDark, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 doctorName,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black,
-                  ),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
                 ),
               ),
             ),
