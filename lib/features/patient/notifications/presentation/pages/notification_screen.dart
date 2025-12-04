@@ -1,5 +1,16 @@
 import 'package:flutter/material.dart';
 import 'notification_detail_screen.dart';
+import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
+import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
+
+final Booking sampleBooking = Booking(
+  imageUrl: 'assets/Rectangle 898.png',
+  clinicName: 'Yharnam Clinic',
+  address: 'Jl. Disana, belok kiri, belok kanan, lokasi di Kanan Jalan',
+  date: '10 Oktober 2025',
+  time: '11:00 - 13:00',
+  status: BookingStatus.dibatalkan,
+);
 
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
@@ -25,11 +36,11 @@ class NotificationScreen extends StatelessWidget {
               height: 180,
               decoration: BoxDecoration(
                 borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(40),
+                  bottom: Radius.circular(40),
                 ),
                 image: const DecorationImage(
-                image: AssetImage('assets/images/frame.png'),
-                fit: BoxFit.cover,
+                  image: AssetImage('assets/images/frame.png'),
+                  fit: BoxFit.cover,
                 ),
               ),
             ),
@@ -49,114 +60,111 @@ class NotificationScreen extends StatelessWidget {
       ),
     );
   }
-}
-
 
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Container(
-        margin: const EdgeInsets.only(top: 10), 
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Tombol Kembali
-          GestureDetector(
-            onTap: () {
-              Navigator.pop(context);
-            },
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.arrow_back_ios,
-                  color: Colors.white,
-                  size: 20,
-                ),
-                const SizedBox(width: 4),
-                const Text(
-                  'Kembali',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Header Notifikasi
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-      
+        margin: const EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Tombol Kembali
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(context);
+              },
+              child: Row(
                 children: [
+                  const Icon(
+                    Icons.arrow_back_ios,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 4),
                   const Text(
-                    'Notifikasi',
+                    'Kembali',
                     style: TextStyle(
                       fontFamily: 'Poppins',
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  RichText(
-                    text: const TextSpan(
-                      style: TextStyle(
-                        fontFamily: 'InstrumentSans',
-                        fontSize: 14,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w400,
-                      ),
-                      children: [
-                        TextSpan(text: 'Anda memiliki '),
-                        TextSpan(
-                          text: '2 ',
-                          style: TextStyle(
-                            color: Color(0xFFFFFFFF),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        TextSpan(
-                          text: 'notifikasi ',
-                          style: TextStyle(
-                            color: Color(0xFFFFFFFF),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        TextSpan(
-                          text: 'hari ini',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEFF6FF),
-                  shape: BoxShape.circle,
+            ),
+            const SizedBox(height: 16),
+            // Header Notifikasi
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Notifikasi',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontFamily: 'InstrumentSans',
+                          fontSize: 14,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        children: [
+                          TextSpan(text: 'Anda memiliki '),
+                          TextSpan(
+                            text: '2 ',
+                            style: TextStyle(
+                              color: Color(0xFFFFFFFF),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'notifikasi ',
+                            style: TextStyle(
+                              color: Color(0xFFFFFFFF),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'hari ini',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.filter_list,
-                  color: Color(0xFF1258E3),
-                  size: 24,
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEFF6FF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.filter_list,
+                    color: Color(0xFF1258E3),
+                    size: 24,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
-      ), 
     );
   }
 
@@ -192,7 +200,8 @@ class NotificationScreen extends StatelessWidget {
               subtitle: 'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
               time: '15 Menit yang lalu',
               hasRedDot: true,
-              iconPath: 'assets/images/detail_booking.png', 
+              iconPath: 'assets/images/Btn-detail_booking.png',
+              booking: sampleBooking,
             ),
             Center(
               child: Container(
@@ -211,73 +220,86 @@ class NotificationScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationItem({
-  required BuildContext context,
-  required String title,
-  required String subtitle,
-  required String time,
-  required bool hasRedDot,
-  String iconPath = 'assets/images/Btn-back.png',
-}) {
-  return GestureDetector(
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const NotificationDetail(),
-        ),
-      );
-    },
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Row(
-        children: [
-          Image.asset(
-            iconPath,
-            height: 60,
-            width: 60,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'InstrumentSans',
-                    fontSize: 14,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontFamily: 'InstrumentSans',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  time,
-                  style: const TextStyle(
-                    fontFamily: 'InstrumentSans',
-                    fontSize: 14,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required String time,
+    required bool hasRedDot,
+    String iconPath = 'assets/images/Btn-back.png',
+    Booking? booking,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        if (booking != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CanceledDetailBookingScreen(
+                booking: booking,
+              ),
             ),
-          ),
-        ],
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const NotificationDetail(),
+            ),
+          );
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: Row(
+          children: [
+            Image.asset(
+              iconPath,
+              height: 60,
+              width: 60,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    time,
+                    style: const TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 14,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 // 🎨 Pola titik seperti pada gambar biru kiri
