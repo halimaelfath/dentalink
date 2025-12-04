@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'list_klinik.dart'; // Pastikan import ini benar untuk kembali ke awal
+import '../../../layouts/navbar.dart'; // Import MainPage untuk navigasi dengan navbar
 
 class BookingBerhasilPage extends StatelessWidget {
   const BookingBerhasilPage({super.key});
@@ -160,12 +160,12 @@ class BookingBerhasilPage extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      // --- NAVIGASI KEMBALI KE AWAL (RESET) ---
-                      // Menghapus semua history page sebelumnya dan mulai baru di KlinikListScreen
+                      // --- NAVIGASI KEMBALI KE MAIN PAGE DENGAN TAB BOOKING AKTIF ---
+                      // Menghapus semua history page sebelumnya dan kembali ke MainPage dengan tab booking (index 2)
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const KlinikListScreen(),
+                          builder: (context) => const MainPage(initialIndex: 2),
                         ),
                         (route) => false,
                       );

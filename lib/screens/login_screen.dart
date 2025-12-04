@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:dentalink/core/services/auth_service.dart';
-import 'package:dentalink/features/patient/auth/presentation/pages/forgot_password_page.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -45,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (result['success'] == true) {
       final user = _authService.getCurrentUser()!;
-      
+
       // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
       // Role sudah dinormalisasi di User.fromJson: "pasien" -> "patient", "dokter" -> "doctor"
       if (user.role == 'doctor' || user.roleName == 'dokter') {
@@ -55,13 +55,9 @@ class _LoginScreenState extends State<LoginScreen> {
           (route) => false,
         );
       } else {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/main',
-          (route) => false,
-        );
+        Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
       }
-      
+
       // Tampilkan pesan sukses
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -94,10 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 /// LOGO
                 Row(
                   children: [
-                    Image.asset(
-                      'assets/images/logo.png',
-                      height: 32,
-                    ),
+                    Image.asset('assets/images/logo.png', height: 32),
                     const SizedBox(width: 10),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,10 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
 
                 Center(
-                  child: Image.asset(
-                    'assets/images/image_37.png',
-                    height: 180,
-                  ),
+                  child: Image.asset('assets/images/image_37.png', height: 180),
                 ),
 
                 const SizedBox(height: 30),
@@ -147,10 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const Text(
                   "Silahkan login dengan Akun yang anda Miliki",
-                  style: TextStyle(
-                    color: Color(0xFF515978),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Color(0xFF515978), fontSize: 14),
                 ),
 
                 const SizedBox(height: 25),
@@ -216,16 +203,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const LupaPasswordPage(),
+                          builder: (context) => const ResetPasswordPage(),
                         ),
                       );
                     },
                     child: const Text(
                       "Lupa Password?",
-                      style: TextStyle(
-                        color: Color(0xFF2158A1),
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: Color(0xFF2158A1), fontSize: 13),
                     ),
                   ),
                 ),
@@ -237,10 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF2158A1),
-                        Color(0xFF4AA3FF),
-                      ],
+                      colors: [Color(0xFF2158A1), Color(0xFF4AA3FF)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -267,7 +248,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
                                   ),
                                 )
                               : const Text(

@@ -37,6 +37,7 @@ dependencies:
   # Education
   flutter_widget_from_html: ^0.10.0 # Untuk render HTML konten artikel
   youtube_player_flutter: ^9.0.1   # Untuk memutar video YouTube
+  app_links: ^6.3.0
 
 dev_dependencies:
   flutter_test:

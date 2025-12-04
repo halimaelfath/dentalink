@@ -16,193 +16,242 @@ class ReviewSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 🟦 Ubah background menjadi putih penuh agar tampak full-screen
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 🔙 Tombol Kembali
-              InkWell(
-                onTap: () => Navigator.of(context).pop(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 29,
-                      height: 29,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF84BCEA), // 🟦 Background baru
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Icon(
-                        Icons.keyboard_arrow_left,
-                        color: Color(0xFF2158A1), // 🟦 Icon biru tua
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Kembali',
-                      style: GoogleFonts.istokWeb(
-                        color: const Color(0xFF2158A1),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // === Judul Rekap Ulasan ===
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    'Rekap Ulasan',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(width: 19),
-                  Container(
-                    height: 2,
-                    width: 160,
-                    color: const Color(0xFF3C84DF),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // === Info Dokter ===
+              // 🔙 Header
               Row(
                 children: [
-                  ClipOval(
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      color: const Color(0xFFD9D9D9),
-                      child: Image.asset(
-                        imagePath,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: 26,
-                          );
-                        },
-                      ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Color(0xFF2158A1),
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Text(
-                    name,
+                    "Detail Ulasan",
                     style: GoogleFonts.poppins(
-                      color: const Color(0xFF012A4A),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF2158A1),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // === Detail Informasi ===
-              RichText(
-                text: const TextSpan(
-                  style: TextStyle(fontSize: 14, color: Colors.black),
-                  children: [
-                    TextSpan(text: 'Tanggal Review'),
-                    TextSpan(
-                      text: '  :  ',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(
-                      text: '10 Oktober 2025, 10:30 AM',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              const Text(
-                'Setelah anda melakukan Review, dapat dilihat bahwa dokter ini telah Terkualifikasi dalam kategori berikut:',
-                style: TextStyle(fontSize: 14, color: Colors.black),
-              ),
-              const SizedBox(height: 10),
-
-              _bulletPoint('Memberikan Respons yang Baik'),
-              _bulletPoint('Memberikan Pelayanan yang Memuaskan'),
-              _bulletPoint('Memberikan Diagnosis'),
-              _bulletPoint('Bersikap Ramah'),
-              _bulletPoint('Berperilaku Sopan dan Profesional'),
-              const SizedBox(height: 16),
-
-              const Text(
-                'Tindakan yang Dilakukan oleh Dokter:',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _bulletPoint('Konsultasi Online'),
-              const SizedBox(height: 16),
-
-              RichText(
-                text: TextSpan(
-                  style: const TextStyle(fontSize: 14, color: Colors.black),
-                  children: [
-                    const TextSpan(text: 'Anda memberikan Bintang'),
-                    const TextSpan(
-                      text: '  :  ',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(
-                      text: rating,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF3C84DF),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              const Text(
-                'Dengan Catatan :',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 8),
+              // 📦 Card
               Container(
-                height: 80,
-                width: double.infinity,
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Color(0xFF3C84DF)),
-                  borderRadius: BorderRadius.circular(5),
                   color: Colors.white,
+                  border: Border.all(color: const Color(0xFF4DAFFF), width: 1),
+                  borderRadius: BorderRadius.circular(15),
                 ),
-              ),
-              const SizedBox(height: 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // === Title ===
+                    Row(
+                      children: [
+                        Text(
+                          'Rekap Ulasan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF2158A1),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            height: 1.5,
+                            color: const Color(0xFF2158A1),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
 
-              const Center(
-                child: Text(
-                  'Tim DentalLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami langsung melalui aplikasi atau email ke help@dentalink.id',
-                  style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 10),
-                  textAlign: TextAlign.center,
+                    // === Dokter Profile ===
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            imagePath,
+                            width: 50,
+                            height: 50,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 50,
+                                height: 50,
+                                color: const Color(0xFFD9D9D9),
+                                child: const Icon(
+                                  Icons.person,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          name,
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFF2158A1),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // === Date ===
+                    Text(
+                      'Tanggal Review  :  10 Oktober 2025, 10:30 AM',
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 12,
+                        color: Colors.black,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // === Description ===
+                    Text(
+                      'Setelah Anda melakukan Review, dapat dilihat bahwa dokter ini telah terkualifikasi dalam kategori berikut:',
+                      style: GoogleFonts.instrumentSans(fontSize: 12),
+                    ),
+                    const SizedBox(height: 12),
+
+                    _bulletPoint('Memberikan Respons yang Baik'),
+                    _bulletPoint('Memberikan Pelayanan yang Memuaskan'),
+                    _bulletPoint('Memberikan Diagnosis'),
+                    _bulletPoint('Bersikap Ramah'),
+                    _bulletPoint('Berperilaku Sopan dan Profesional'),
+                    const SizedBox(height: 16),
+
+                    // === Action Done ===
+                    Text(
+                      'Tindakan yang Dilakukan oleh Dokter:',
+                      style: GoogleFonts.instrumentSans(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    _bulletPoint('Konsultasi Online'),
+                    const SizedBox(height: 16),
+
+                    // === Rating ===
+                    Row(
+                      children: [
+                        Text(
+                          'Anda memberikan Bintang  :  ',
+                          style: GoogleFonts.instrumentSans(fontSize: 12),
+                        ),
+                        Text(
+                          rating,
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2158A1),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // === Star Icons ===
+                    Row(
+                      children: List.generate(5, (index) {
+                        int ratingValue =
+                            int.tryParse(rating.split('/')[0]) ?? 0;
+                        bool isFilled = index < ratingValue;
+
+                        return Padding(
+                          padding: EdgeInsets.only(right: index < 4 ? 30.0 : 0),
+                          child: isFilled
+                              ? ShaderMask(
+                                  shaderCallback: (Rect bounds) {
+                                    return const LinearGradient(
+                                      colors: [
+                                        Color(0xFF2158A1),
+                                        Color(0xFF4DAFFF),
+                                      ],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ).createShader(bounds);
+                                  },
+                                  child: const Icon(
+                                    Icons.star,
+                                    color: Colors.white,
+                                    size: 32,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.star,
+                                  color: Colors.grey.shade400,
+                                  size: 32,
+                                ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // === Notes ===
+                    Text(
+                      'Dengan Catatan :',
+                      style: GoogleFonts.instrumentSans(fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // 📝 Text Field With Border
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F6F6),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFFB8B8B8),
+                          width: 1,
+                        ),
+                      ),
+                      child: TextField(
+                        maxLines: 5,
+                        decoration: InputDecoration(
+                          hintText: 'Isi Ulasan',
+                          hintStyle: GoogleFonts.instrumentSans(
+                            fontSize: 12,
+                            color: Colors.grey.shade400,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                        style: GoogleFonts.instrumentSans(fontSize: 12),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // === Footer Text ===
+                    Text(
+                      'Tim DentalLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami melalui aplikasi atau email ke help@dentalink.id',
+                      style: GoogleFonts.poppins(
+                        color: const Color(0xFF9E9E9E),
+                        fontSize: 10,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -212,21 +261,23 @@ class ReviewSummaryScreen extends StatelessWidget {
     );
   }
 
+  // 🔹 Bullet point helper
   Widget _bulletPoint(String text) {
     return Padding(
-      padding: const EdgeInsets.only(left: 12.0, bottom: 6),
+      padding: const EdgeInsets.only(left: 8.0, bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             '•  ',
-            style: TextStyle(color: Color(0xFF3C84DF), fontSize: 14),
+            style: TextStyle(
+              color: Color(0xFF2158A1),
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14, color: Colors.black),
-            ),
+            child: Text(text, style: GoogleFonts.instrumentSans(fontSize: 12)),
           ),
         ],
       ),
