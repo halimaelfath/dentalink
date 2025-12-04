@@ -16,6 +16,15 @@ import 'package:dentalink/features/patient/notifications/presentation/pages/noti
 import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
 import 'package:dentalink/features/patient/prescriptions/presentation/pages/resep_screen.dart';
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
+import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
+import 'package:dentalink/features/patient/article/presentation/pages/artikel.dart';
+import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
+import 'package:dentalink/features/patient/video/presentation/pages/video.dart';
+
+// Import home pasien (class = PatientHomeScreen)
+import 'package:dentalink/features/patient/layouts/navbar.dart';
+import 'features/patient/education/presentation/pages/edukasi_general.dart';
+import 'package:dentalink/features/patient/app/patient_routes.dart';
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -140,6 +149,9 @@ class _MyAppState extends State<MyApp> {
         '/booking-klinik': (context) => const MainPage(initialIndex: 2),
         '/booking-screen': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
+        '/education': (context) => const EdukasiGeneralPage(),
+        '/artikel': (context) => ArtikelPage(),
+        '/video': (context) => VideoPage(),
         '/education': (context) => const MainPage(initialIndex: 3),
         '/denta-points': (context) => const DentaPointScreen(),
         '/notifications': (context) => const NotificationScreen(),

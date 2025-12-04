@@ -5,10 +5,12 @@ class ApiConstants {
   static const String articleBaseUrl =
       '$baseUrl/images/articles/'; // ubah ip-nya sesuai yang kalian pakai
 
-  // Authentication Endpoints
+  // Auth endpoints
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String logoutEndpoint = '/logout';
+
+  // Forgot password endpoints
   static const String forgotPasswordEndpoint = '/forgot-password';
   static const String resetPasswordEndpoint = '/reset-password';
 
@@ -27,4 +29,14 @@ class ApiConstants {
 
   // Booking endpoints
   static const String bookingsEndpoint = '/bookings';
+
+  // Artikel endpoints
+  static const String articlesEndpoint = '/articles';
+  static const String articleDetailEndpoint = '/articles';
+
+  // Video endpoints
+  static const String videosEndpoint = '/videos';
+
+  // Timeout untuk request (dalam detik)
+  static const int requestTimeout = 30;
 }
