@@ -18,6 +18,9 @@ import 'package:dentalink/features/patient/prescriptions/presentation/pages/rese
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
+import 'package:dentalink/features/patient/article/presentation/pages/artikel.dart';
+import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
+import 'package:dentalink/features/patient/video/presentation/pages/video.dart';
 
 // Import home pasien (class = PatientHomeScreen)
 import 'package:dentalink/features/patient/layouts/navbar.dart';
@@ -62,6 +65,8 @@ class MyApp extends StatelessWidget {
         '/booking-screen': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
         '/education': (context) => const EdukasiGeneralPage(),
+        '/artikel': (context) => ArtikelPage(),
+        '/video': (context) => VideoPage(),
         '/denta-points': (context) => const DentaPointScreen(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),

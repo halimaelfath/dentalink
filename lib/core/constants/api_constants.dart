@@ -2,11 +2,20 @@ class ApiConstants {
   static const String baseUrl = 'http://127.0.0.1:8000/api';
 
   // imageUrl
-  static const String articleBaseUrl =
-      '$baseUrl/images/articles/'; // ubah ip-nya sesuai yang kalian pakai
+  static const String articleBaseUrl = '$baseUrl/images/articles/';// ubah ip-nya sesuai yang kalian pakai
 
-  // Authentication Endpoints
+  // Auth endpoints
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String logoutEndpoint = '/logout';
+  
+  // Artikel endpoints
+  static const String articlesEndpoint = '/articles';
+  static const String articleDetailEndpoint = '/articles';
+  
+  // Video endpoints
+  static const String videosEndpoint = '/videos';
+  
+  // Timeout untuk request (dalam detik)
+  static const int requestTimeout = 30;
 }
