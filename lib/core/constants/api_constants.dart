@@ -5,4 +5,6 @@ class ApiConstants {
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String logoutEndpoint = '/logout';
+  static const String vouchersEndpoint = '/vouchers';
+  static const String patientvouchersEndpoint = '/patient/vouchers';
 }
