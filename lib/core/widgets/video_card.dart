@@ -22,6 +22,19 @@ class _VideoCardState extends State<VideoCard> {
     isSaved = widget.data.isSaved; 
   }
 
+  @override
+  void didUpdateWidget(covariant VideoCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Cek apakah data yang baru masuk berbeda dengan data lama
+    if (widget.data.isSaved != oldWidget.data.isSaved || 
+        widget.data.id != oldWidget.data.id) {
+      setState(() {
+        // Update status lokal mengikuti data baru dari parent (Search result)
+        isSaved = widget.data.isSaved;
+      });
+    }
+  }
+
   // --- FUNGSI TOGGLE ---
   void _handleToggleSave() async {
     // Optimistic Update (Ubah UI duluan)

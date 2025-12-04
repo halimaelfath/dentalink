@@ -36,7 +36,7 @@ dependencies:
   flutter_local_notifications: ^17.2.2
   # Education
   flutter_widget_from_html: ^0.10.0 # Untuk render HTML konten artikel
-  youtube_player_flutter: ^9.0.1   # Untuk memutar video YouTube
+  youtube_player_iframe: ^5.2.2    # Untuk memutar video YouTube
   app_links: ^6.3.0
 
 dev_dependencies:

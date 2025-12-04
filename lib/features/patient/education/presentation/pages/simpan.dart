@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'education_layout.dart';
 import 'package:dentalink/core/models/saved_content_model.dart';
 import 'package:dentalink/core/services/saved_content_api_service.dart';
 import 'package:dentalink/core/models/article_model.dart';
 import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
+import 'package:dentalink/core/utils/education_filter_helper.dart';
 
-class SimpanPage extends StatefulWidget {
+class SimpanContent extends StatefulWidget {
+  final String searchQuery;
+  final FilterOption filter;
+
+  const SimpanContent({
+    super.key, 
+    required this.searchQuery, 
+    required this.filter
+  });
+
   @override
-  State<SimpanPage> createState() => _SimpanPageState();
+  State<SimpanContent> createState() => _SimpanContentState();
 }
 
-class _SimpanPageState extends State<SimpanPage> {
-  late Future<List<SavedContentModel>> _savedFuture;
+class _SimpanContentState extends State<SimpanContent> {
+  List<SavedContentModel> _allSaved = [];
+  List<SavedContentModel> _filteredSaved = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -22,114 +33,134 @@ class _SimpanPageState extends State<SimpanPage> {
     _refreshData();
   }
 
-  void _refreshData() {
+  // UPDATE: Merespon perubahan search/filter dari Parent
+  @override
+  void didUpdateWidget(covariant SimpanContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.searchQuery != oldWidget.searchQuery || 
+        widget.filter != oldWidget.filter) {
+      _applyFilter();
+    }
+  }
+
+  Future<void> _refreshData() async {
+    try {
+      final data = await SavedContentApiService().fetchSavedContents();
+      if (mounted) {
+        setState(() {
+          _allSaved = data;
+          _isLoading = false;
+          _applyFilter();
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _applyFilter() {
     setState(() {
-      _savedFuture = SavedContentApiService().fetchSavedContents();
+      _filteredSaved = ContentFilterHelper.apply<SavedContentModel>(
+        listData: _allSaved,
+        query: widget.searchQuery,
+        filterOption: widget.filter,
+        onGetTitle: (item) => item.detail['title'] ?? '',
+        onGetSortProperty: (item) => item.id, 
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return EdukasiLayout(
-      selectedIndex: 3, // Tab 'Disimpan' aktif
-      body: FutureBuilder<List<SavedContentModel>>(
-        future: _savedFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text("Gagal memuat data."));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(child: Text("Belum ada konten yang disimpan."));
-          }
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
 
-          final allSaved = snapshot.data!;
+    final savedArticles = _filteredSaved.where((i) => i.contentType == 'article').toList();
+    final savedVideos = _filteredSaved.where((i) => i.contentType == 'video').toList();
+
+    return RefreshIndicator(
+      onRefresh: _refreshData,
+      color: const Color(0xFF2158A1),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        physics: const AlwaysScrollableScrollPhysics(), 
+        children: [
           
-          // Filter: Pisahkan Artikel dan Video
-          final savedArticles = allSaved.where((i) => i.contentType == 'article').toList();
-          final savedVideos = allSaved.where((i) => i.contentType == 'video').toList();
+          if (_allSaved.isEmpty)
+              SizedBox(
+                height: MediaQuery.of(context).size.height * 0.7,
+                child: const Center(child: Text("Belum ada konten yang disimpan.")),
+              ),
 
-          return ListView(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            children: [
-              // === SECTION ARTIKEL ===
-              if (savedArticles.isNotEmpty) ...[
-                _buildSectionHeader("Artikel", () {}),
-                ...savedArticles.map((item) {
-                  // Konversi Detail Map ke ArticleModel
-                  final detail = item.detail;
-                  final article = ArticleModel(
-                    id: item.contentId, // Pakai ID konten asli
-                    title: detail['title'],
-                    imageUrl: detail['image_url'] ?? '',
-                    author: detail['author'] ?? 'Admin',
-                    date: detail['info'],
-                    tags: [],
-                    isSaved: true,
-                  );
-                  
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Stack(
-                      children: [
-                        ArticleCard(data: article),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                SizedBox(height: 20),
-              ],
+          if (_allSaved.isNotEmpty && _filteredSaved.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 50),
+                child: Center(child: Text("Tidak ditemukan konten tersimpan.")),
+              ),
 
-              // === SECTION VIDEO ===
-              if (savedVideos.isNotEmpty) ...[
-                _buildSectionHeader("Video", () {}),
-                ...savedVideos.map((item) {
-                  // Konversi Detail Map ke VideoModel
-                  final detail = item.detail;
-                  final video = VideoModel(
-                    id: item.contentId,
-                    title: detail['title'],
-                    thumbnailUrl: detail['thumbnail'] ?? '',
-                    youtubeId: detail['youtube_id'] ?? '',
-                    isSaved: true,
-                  );
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Stack(
-                      children: [
-                        VideoCard(data: video),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ],
+          // === SECTION ARTIKEL ===
+          if (savedArticles.isNotEmpty) ...[
+            _buildSectionHeader("Artikel"),
+            ...savedArticles.map((item) {
+              final detail = item.detail;
+              final article = ArticleModel(
+                id: item.contentId,
+                title: detail['title'] ?? 'Tanpa Judul',
+                imageUrl: detail['image_url'] ?? '',
+                author: detail['author'] ?? 'Admin',
+                date: detail['info'] ?? '',
+                tags: [],
+                isSaved: true,
+              );
               
-              SizedBox(height: 60),
-            ],
-          );
-        },
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: ArticleCard(
+                  key: ValueKey("saved_art_${item.contentId}"), 
+                  data: article
+                ),
+              );
+            }),
+            const SizedBox(height: 20),
+          ],
+
+          // === SECTION VIDEO ===
+          if (savedVideos.isNotEmpty) ...[
+            _buildSectionHeader("Video"),
+            ...savedVideos.map((item) {
+              final detail = item.detail;
+              final video = VideoModel(
+                id: item.contentId,
+                title: detail['title'] ?? 'Tanpa Judul',
+                thumbnailUrl: detail['thumbnail'] ?? '',
+                youtubeId: detail['youtube_id'] ?? '',
+                isSaved: true,
+              );
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: VideoCard(
+                  key: ValueKey("saved_vid_${item.contentId}"),
+                  data: video
+                ),
+              );
+            }),
+          ],
+          
+          if (_allSaved.isNotEmpty && _filteredSaved.length < 2)
+              SizedBox(height: MediaQuery.of(context).size.height * 0.5),
+
+          const SizedBox(height: 60),
+        ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, VoidCallback onTap) {
+  Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(title, style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2158A1))),
-          GestureDetector(
-            onTap: onTap,
-            child: Row(
-              children: [
-                Text("See More", style: TextStyle(color: Color(0xFF2158A1), fontWeight: FontWeight.w600)),
-                Icon(Icons.chevron_right, color: Color(0xFF2158A1)),
-              ],
-            ),
-          )
-        ],
+      child: Text(
+        title, 
+        style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2158A1))
       ),
     );
   }
