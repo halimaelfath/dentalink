@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/models/doctor_schedule.dart';
+import 'package:dentalink/core/models/service.dart';
+import 'package:dentalink/core/services/service_service.dart';
 import 'konfirmasi_booking.dart';
 // import 'konfirmasi_page.dart'; // Ganti dengan halaman tujuan selanjutnya
 
@@ -6,17 +9,18 @@ class PilihPelayananScreen extends StatefulWidget {
   final Map<String, dynamic> clinicData;
   final Map<String, dynamic> doctorData;
 
-  // --- TAMBAHKAN 2 VARIABEL INI ---
+  // --- DATA DARI HALAMAN SEBELUMNYA ---
   final DateTime selectedDate;
   final String selectedTime;
+  final DoctorSchedule? scheduleData; // Data schedule lengkap dari API
 
   const PilihPelayananScreen({
     super.key,
     required this.clinicData,
     required this.doctorData,
-    // --- TAMBAHKAN DI CONSTRUCTOR ---
     required this.selectedDate,
     required this.selectedTime,
+    this.scheduleData,
   });
 
   @override
@@ -26,25 +30,178 @@ class PilihPelayananScreen extends StatefulWidget {
 class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
   final TextEditingController _keluhanController = TextEditingController();
 
-  // Daftar semua perawatan yang tersedia (Dummy Data)
-  final List<String> _allTreatments = [
-    "Pasang Kawat Gigi",
-    "Kontrol Kawat Gigi",
-    "Scaling Gigi",
-    "Cabut Gigi",
-    "Endodontik",
-    "Kontrol Gigi",
-    "Pemeriksaan Jaringan Mulut",
-    "Biopsi",
-    "Diagnosa Penyakit Mulut (Kanker, dll)",
-    "Perawatan Spesial",
-  ];
+  // Daftar layanan dari API
+  List<Service> _allServices = [];
 
-  // Daftar perawatan yang DIPILIH user
-  List<String> _selectedTreatments = [];
+  // Layanan yang dipilih user
+  List<Service> _selectedServices = [];
+
+  bool _isLoadingServices = true;
+  String? _servicesError;
 
   // Variabel sementara untuk search/filter di dialog
   String _searchQuery = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchServices();
+  }
+
+  // KOTAK LIST LAYANAN YANG DIPILIH + TOMBOL TAMBAH
+  Widget _buildSelectedServicesCard() {
+    if (_isLoadingServices) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_servicesError != null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.red.shade200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Gagal memuat daftar pelayanan",
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.red,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _servicesError!,
+              style: const TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 12,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _fetchServices,
+              child: const Text("Coba lagi"),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade400),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // List Item yang sudah dipilih
+          if (_selectedServices.isNotEmpty)
+            ..._selectedServices.map((service) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      service.name,
+                      style: const TextStyle(
+                        fontFamily: 'Instrument Sans',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _selectedServices.removeWhere(
+                            (s) => s.id == service.id,
+                          );
+                        });
+                      },
+                      child: const Icon(
+                        Icons.remove_circle_outline,
+                        size: 20,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+
+          if (_selectedServices.isNotEmpty) const SizedBox(height: 8),
+
+          // Tombol Tambah (+)
+          InkWell(
+            onTap: _allServices.isEmpty ? null : _showTreatmentDialog,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _allServices.isEmpty
+                      ? "Tidak ada data pelayanan"
+                      : "Tambahkan rencana perawatan",
+                  style: TextStyle(
+                    fontFamily: 'Instrument Sans',
+                    color: _allServices.isEmpty
+                        ? Colors.grey.shade400
+                        : Colors.grey.shade600,
+                    fontSize: 14,
+                  ),
+                ),
+                Icon(
+                  Icons.add_circle_outline,
+                  color: _allServices.isEmpty
+                      ? Colors.grey.shade400
+                      : Colors.black87,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _fetchServices() async {
+    setState(() {
+      _isLoadingServices = true;
+      _servicesError = null;
+    });
+
+    try {
+      final data = await ServiceApi.getServices();
+      setState(() {
+        _allServices = data;
+        _isLoadingServices = false;
+      });
+    } catch (e) {
+      setState(() {
+        _servicesError = e.toString();
+        _isLoadingServices = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,79 +237,7 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                       const SizedBox(height: 15),
 
                       // A. KOTAK TAMBAH PERAWATAN (YANG DIPILIH)
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade400),
-                        ),
-                        child: Column(
-                          children: [
-                            // List Item yang sudah dipilih
-                            if (_selectedTreatments.isNotEmpty)
-                              ..._selectedTreatments.map((treatment) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        treatment,
-                                        style: const TextStyle(
-                                          fontFamily: 'Instrument Sans',
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                      InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedTreatments.remove(
-                                              treatment,
-                                            );
-                                          });
-                                        },
-                                        child: const Icon(
-                                          Icons.remove_circle_outline,
-                                          size: 20,
-                                          color: Colors.red,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
-
-                            // Tombol Tambah (+)
-                            InkWell(
-                              onTap: () {
-                                _showTreatmentDialog();
-                              },
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    "Tambahkan rencana perawatan",
-                                    style: TextStyle(
-                                      fontFamily: 'Instrument Sans',
-                                      color: Colors.grey.shade600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.add_circle_outline,
-                                    color: Colors.black87,
-                                    size: 20,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      _buildSelectedServicesCard(),
 
                       const SizedBox(height: 15),
 
@@ -216,6 +301,7 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
               child: InkWell(
                 // Di file pilih_pelayanan_screen.dart
                 onTap: () {
+                  // Pelayanan tidak wajib, bisa lanjut tanpa memilih pelayanan
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -225,10 +311,14 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                         doctorData: widget.doctorData,
                         selectedDate: widget.selectedDate,
                         selectedTime: widget.selectedTime,
+                        scheduleData: widget.scheduleData,
 
                         // 2. Data dari halaman ini (Inputan User)
-                        treatments:
-                            _selectedTreatments, // List perawatan yg dichecklist
+                        // Bisa kosong jika user tidak memilih pelayanan
+                        treatmentNames: _selectedServices
+                            .map((e) => e.name)
+                            .toList(), // untuk display
+                        serviceIds: _selectedServices.map((e) => e.id).toList(),
                         complaint:
                             _keluhanController.text, // Isi text field keluhan
                       ),
@@ -270,9 +360,8 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
   // --- FUNGSI MENAMPILKAN POP UP (DIPERBAIKI) ---
   void _showTreatmentDialog() {
     // 1. BUAT VARIABEL SEMENTARA
-    // Kita copy isi _selectedTreatments agar perubahan di sini tidak langsung
-    // mengubah tampilan di halaman utama sebelum tombol ditekan.
-    List<String> tempSelected = List.from(_selectedTreatments);
+    // Copy isi _selectedServices agar perubahan sementara tidak langsung mengubah state utama
+    List<Service> tempSelected = List.from(_selectedServices);
 
     showModalBottomSheet(
       context: context,
@@ -281,10 +370,11 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setModalState) {
-            final filteredList = _allTreatments
+            final filteredList = _allServices
                 .where(
-                  (item) =>
-                      item.toLowerCase().contains(_searchQuery.toLowerCase()),
+                  (service) => service.name.toLowerCase().contains(
+                    _searchQuery.toLowerCase(),
+                  ),
                 )
                 .toList();
 
@@ -365,14 +455,16 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       itemCount: filteredList.length,
                       itemBuilder: (context, index) {
-                        final treatment = filteredList[index];
+                        final service = filteredList[index];
 
                         // 2. CEK STATUS DARI VARIABEL SEMENTARA
-                        final isChecked = tempSelected.contains(treatment);
+                        final isChecked = tempSelected.any(
+                          (selected) => selected.id == service.id,
+                        );
 
                         return CheckboxListTile(
                           title: Text(
-                            treatment,
+                            service.name,
                             style: const TextStyle(
                               fontFamily: 'Instrument Sans',
                               fontSize: 14,
@@ -386,9 +478,11 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                             setModalState(() {
                               // 3. UBAH VARIABEL SEMENTARA SAJA
                               if (value == true) {
-                                tempSelected.add(treatment);
+                                tempSelected.add(service);
                               } else {
-                                tempSelected.remove(treatment);
+                                tempSelected.removeWhere(
+                                  (s) => s.id == service.id,
+                                );
                               }
                             });
                             // HAPUS setState() milik parent di sini agar UI belakang tidak berubah
@@ -405,7 +499,7 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                       onTap: () {
                         // 4. SAAT DI-KLIK, BARU UPDATE VARIABEL UTAMA
                         setState(() {
-                          _selectedTreatments = tempSelected;
+                          _selectedServices = tempSelected;
                         });
                         Navigator.pop(context); // Tutup dialog
                       },

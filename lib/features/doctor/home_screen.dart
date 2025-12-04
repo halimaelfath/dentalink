@@ -64,34 +64,33 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Mendapatkan padding bottom untuk menghindari area navbar
+    // Padding bawah untuk menghindari ketabrak navbar
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final navbarHeight = 90.0; // Tinggi navbar
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom:
-              navbarHeight +
-              bottomPadding +
-              20, // Navbar height + safe area padding + extra space
-        ),
+        padding: EdgeInsets.only(bottom: bottomPadding + 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- MODIFIKASI: HERO TETAP DI SINI ---
-            Hero(
-              tag: "header_gradient",
-              // Child-nya adalah _buildHeader() yang strukturnya sudah diubah
-              child: _buildHeader(),
+            // --- HEADER & JADWAL (pola seperti pasien: Stack + Transform.translate) ---
+            Column(
+              children: [
+                Hero(tag: "header_gradient", child: _buildHeader()),
+                // Jadwal naik ke atas seperti DentaPointCard di pasien
+                Transform.translate(
+                  offset: const Offset(0, -40),
+                  child: _buildSchedule(),
+                ),
+              ],
             ),
 
-            // --- AKHIR MODIFIKASI ---
-            const SizedBox(height: 16),
-            _buildSchedule(verticalOffset: -80),
-            const SizedBox(height: 0),
-            _buildExploreArticleButton(),
+            // --- ARTIKEL DENTALINK (langsung mengisi ruang di bawah, seperti menu/promosi di pasien) ---
+            const SizedBox(
+              height: 12,
+            ), // spacing kecil seperti di homescreen pasien
+            _buildDoctorArticlesSection(),
           ],
         ),
       ),
@@ -125,8 +124,77 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
     );
   }
 
-  // --- MODIFIKASI: STRUKTUR WIDGET DIUBAH ---
-  // Diubah dari Stack menjadi Container agar sama dengan notification.dart
+  /// Section artikel DentaLink (mirip milik pasien) tepat di bawah jadwal.
+  Widget _buildDoctorArticlesSection() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Artikel DentaLink',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.darkBlue,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      PageRouteBuilder(
+                        pageBuilder: (context, animation1, animation2) =>
+                            const ArticleListScreen(),
+                        transitionDuration: Duration.zero,
+                        reverseTransitionDuration: Duration.zero,
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Lihat Semua',
+                    style: TextStyle(color: AppColors.darkBlue),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 258, // sama seperti homescreen pasien
+            child: FutureBuilder<List<_DoctorArticle>>(
+              future: _fetchDummyArticles(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const _ArticleSkeletonList();
+                }
+                if (snapshot.hasError || !snapshot.hasData) {
+                  return const Center(child: Text('Tidak ada artikel'));
+                }
+                final articles = snapshot.data!;
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: articles.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (_, index) {
+                    final article = articles[index];
+                    return _DoctorArticleCard(article: article);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Container(
       width: MediaQuery.of(context).size.width,
@@ -203,13 +271,15 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 45),
+              const SizedBox(
+                height: 50,
+              ), // dikurangi agar nama dokter lebih turun dan seimbang dengan detail pasien
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Selamat Datang,',
-                    style: TextStyle(color: Colors.white70, fontSize: 18),
+                    style: TextStyle(color: Colors.white, fontSize: 18),
                   ),
                   Text(
                     'dr. Bagas Sumanto',
@@ -227,9 +297,8 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
       ),
     );
   }
-  // --- AKHIR MODIFIKASI ---
 
-  Widget _buildSchedule({double verticalOffset = 0}) {
+  Widget _buildSchedule() {
     final schedules = <_ScheduleData>[
       const _ScheduleData(
         patientName: 'Thomas Shelbien',
@@ -267,105 +336,16 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
       ),
     ];
 
-    return Transform.translate(
-      offset: Offset(0, verticalOffset),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(
-          children: [
-            ...List.generate(schedules.length, (index) {
-              final bottomSpacing = index == schedules.length - 1 ? 0.0 : 20.0;
-              return Padding(
-                padding: EdgeInsets.only(bottom: bottomSpacing),
-                child: _ScheduleCard(data: schedules[index], order: index + 1),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildExploreArticleButton() {
-    return Transform.translate(
-      offset: const Offset(0, -8),
-      child: Container(
-        height: 47,
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.darkBlue, width: 1),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const ArticleListScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(10),
-            splashColor: AppColors.darkBlue.withOpacity(0.2),
-            highlightColor: Colors.grey.withOpacity(0.3),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.darkBlue, AppColors.lightBlue],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(10),
-                      bottomLeft: Radius.circular(10),
-                      topRight: Radius.circular(30),
-                      bottomRight: Radius.circular(30),
-                    ),
-                  ),
-                  child: const Icon(Icons.article, color: Colors.white),
-                ),
-                const Expanded(
-                  child: Center(
-                    child: Text(
-                      'Jelajahi Artikel',
-                      style: TextStyle(
-                        color: AppColors.darkBlue,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.darkBlue, AppColors.lightBlue],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(10),
-                      bottomRight: Radius.circular(10),
-                      topLeft: Radius.circular(30),
-                      bottomLeft: Radius.circular(30),
-                    ),
-                  ),
-                  child: const Icon(Icons.file_copy, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: List.generate(schedules.length, (index) {
+          final bottomSpacing = index == schedules.length - 1 ? 0.0 : 20.0;
+          return Padding(
+            padding: EdgeInsets.only(bottom: bottomSpacing),
+            child: _ScheduleCard(data: schedules[index], order: index + 1),
+          );
+        }),
       ),
     );
   }
@@ -522,6 +502,191 @@ class _ScheduleCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DoctorArticleCard extends StatelessWidget {
+  final _DoctorArticle article;
+
+  const _DoctorArticleCard({required this.article});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: MediaQuery.of(context).size.width * 0.8,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.07),
+            blurRadius: 10,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Gambar Artikel (format sama seperti homescreen pasien)
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(16.0),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 150,
+              child: Container(
+                color: Colors.grey.shade200,
+                child: const Icon(Icons.image_not_supported),
+              ),
+            ),
+          ),
+          // Konten Teks
+          Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: article.tags
+                      .map(
+                        (tag) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.lightBlue.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(40),
+                          ),
+                          child: Text(
+                            tag,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.darkBlue,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  article.title,
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArticleSkeletonList extends StatelessWidget {
+  const _ArticleSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      scrollDirection: Axis.horizontal,
+      itemCount: 2,
+      separatorBuilder: (_, __) => const SizedBox(width: 14),
+      itemBuilder: (_, __) {
+        return Container(
+          width: MediaQuery.of(context).size.width * 0.8,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 150,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16.0),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 16,
+                      width: 80,
+                      color: Colors.grey.shade200,
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 18,
+                      width: double.infinity,
+                      color: Colors.grey.shade200,
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 18,
+                      width: double.infinity,
+                      color: Colors.grey.shade200,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DoctorArticle {
+  final String title;
+  final String author;
+  final String date;
+  final List<String> tags;
+
+  const _DoctorArticle({
+    required this.title,
+    required this.author,
+    required this.date,
+    required this.tags,
+  });
+}
+
+Future<List<_DoctorArticle>> _fetchDummyArticles() async {
+  await Future.delayed(const Duration(milliseconds: 600));
+  return const [
+    _DoctorArticle(
+      title: 'Strategi Menangani Kasus Gigi Sensitif pada Pasien Dewasa',
+      author: 'drg. Trisna',
+      date: '15 Nov 2025',
+      tags: ['Tips Klinis', 'Kasus Harian'],
+    ),
+    _DoctorArticle(
+      title: 'Update Protokol Sterilisasi Klinik 2025',
+      author: 'drg. Bagus',
+      date: '10 Nov 2025',
+      tags: ['Protokol', 'Klinik'],
+    ),
+  ];
 }
 
 class _InfoRow extends StatelessWidget {

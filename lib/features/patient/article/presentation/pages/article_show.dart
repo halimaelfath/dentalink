@@ -2,84 +2,99 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/services/article_api_service.dart';
 import 'package:dentalink/core/services/saved_content_api_service.dart';
+import 'package:share_plus/share_plus.dart';
 
 class DetailArtikelScreen extends StatefulWidget {
-  final ArticleModel article;
+  final ArticleModel? article;
+  final int? id;
 
-  const DetailArtikelScreen({super.key, required this.article});
+  const DetailArtikelScreen({
+    super.key, 
+    this.article, 
+    this.id
+  });
 
   @override
   State<DetailArtikelScreen> createState() => _DetailArtikelScreenState();
 }
 
 class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
+  ArticleModel? _displayArticle;
+  bool _isLoading = true;
   late bool isSaved;
 
-  @override
+@override
   void initState() {
     super.initState();
-    isSaved = widget.article.isSaved;
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    // Data dikirim lengkap dari halaman sebelumnya
+    if (widget.article != null) {
+      setState(() {
+        _displayArticle = widget.article;
+        isSaved = widget.article!.isSaved;
+        _isLoading = false;
+      });
+    } 
+    // Cuma dikirim ID (dari Deep Link)
+    else if (widget.id != null) {
+      try {
+        final data = await ArticleApiService().fetchArticleDetail(widget.id!);
+        if (mounted) {
+          setState(() {
+            _displayArticle = data;
+            isSaved = data.isSaved;
+            _isLoading = false;
+          });
+        }
+      } catch (e) {
+        // Handle error jika ID tidak ditemukan
+        print("Error loading article by ID: $e");
+        if (mounted) setState(() => _isLoading = false);
+      }
+    }
   }
 
   void _handleToggleSave() async {
+    if (_displayArticle == null) return;
+
     setState(() {
       isSaved = !isSaved; 
     });
 
     try {
-      bool finalStatus = await SavedContentApiService().toggleContent(widget.article.id, 'article');
-      
+      bool finalStatus = await SavedContentApiService().toggleContent(_displayArticle!.id, 'article');
       if (mounted) {
         setState(() {
           isSaved = finalStatus; 
         });
-        
         String message = finalStatus ? "Disimpan ke koleksi" : "Dihapus dari koleksi";
         ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(message),
-          duration: Duration(seconds: 1),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), duration: Duration(seconds: 1)));
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          isSaved = !isSaved; 
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Gagal: $e")));
-      }
+      if (mounted) setState(() => isSaved = !isSaved);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Gagal: $e")));
     }
   }
 
-  // Widget Helper untuk membuat Kotak Icon
-  Widget _buildIconBox({
-    required IconData icon, 
-    required VoidCallback onTap, 
-    required Color color
-  }) {
+  Widget _buildIconBox({required IconData icon, required VoidCallback onTap, required Color color}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.15),
-            spreadRadius: 1,
-            blurRadius: 6,
-            offset: Offset(0, 3), 
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.15), spreadRadius: 1, blurRadius: 6, offset: Offset(0, 3))],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10.0), // Padding dalam kotak
-            child: Icon(icon, color: color, size: 22),
-          ),
+          child: Padding(padding: const EdgeInsets.all(10.0), child: Icon(icon, color: color, size: 22)),
         ),
       ),
     );
@@ -89,11 +104,26 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
   Widget build(BuildContext context) {
     final Color primaryBlue = Color(0xFF2158A1);
 
+    // Tampilan Loading saat Deep Link memproses data
+    if (_isLoading) {
+      return Scaffold(backgroundColor: Colors.white, body: Center(child: CircularProgressIndicator()));
+    }
+
+    // Tampilan Error jika data tidak ditemukan
+    if (_displayArticle == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text("Error"), backgroundColor: Colors.white),
+        body: Center(child: Text("Artikel tidak ditemukan")),
+      );
+    }
+
+    // Data sudah siap
+    final data = _displayArticle!;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          // HEADER KEMBALI
           Container(
              padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
              child: Row(
@@ -106,72 +136,65 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
                ],
              ),
           ),
-
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // IMAGE (AspectRatio 16:9)
                   AspectRatio(
                     aspectRatio: 16 / 9,
                     child: Image.network(
-                      widget.article.imageUrl, 
+                      data.imageUrl, 
                       width: double.infinity,
                       fit: BoxFit.cover,
                       errorBuilder: (c,o,s) => Container(color: Colors.grey),
                     ),
                   ),
-
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // JUDUL
                         Text(
-                          widget.article.title,
+                          data.title,
                           style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w700),
                         ),
                         SizedBox(height: 16),
-
-                        // --- BARIS PENULIS & ICON TERPISAH ---
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // KIRI: Info Penulis
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text("Penulis: ${widget.article.author}", 
-                                    style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500)),
+                                  Text("Penulis: ${data.author}", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500)),
                                   SizedBox(height: 4),
-                                  Text(widget.article.date, style: TextStyle(color: Colors.grey, fontSize: 13)),
+                                  Text(data.date, style: TextStyle(color: Colors.grey, fontSize: 13)),
                                 ],
                               ),
                             ),
-
                             SizedBox(width: 8),
-
-                            // KANAN: Icon Share & Saved (Terpisah)
                             Row(
                               children: [
-                                // Save (Kiri)
                                 _buildIconBox(
                                   icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
                                   color: primaryBlue,
                                   onTap: _handleToggleSave,
                                 ),           
-                                SizedBox(width: 12), // Jarak antar kotak
-                                // Share (Kanan)
+                                SizedBox(width: 12),
                                 _buildIconBox(
                                   icon: Icons.share_outlined,
                                   color: primaryBlue,
                                   onTap: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text("Fitur Share akan segera hadir!"))
+                                    // FIX: Menggunakan data.id bukan widget.data.id
+                                    final int articleId = data.id;
+                                    // Format: https://[NAMA-SITUS].netlify.app/?type=article&id=[ID]
+                                    final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=article&id=$articleId";
+                                    
+                                    Share.share(
+                                      "Baca artikel: ${data.title}\n\nKlik link ini: $webLink",
+                                      subject: "Artikel Dentalink",
                                     );
                                   },
                                 ),
@@ -179,15 +202,11 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
                             )
                           ],
                         ),
-                        // -------------------------------------
-
                         SizedBox(height: 16),
                         Divider(),
                         SizedBox(height: 16),
-
-                        // KONTEN HTML
                         HtmlWidget(
-                          widget.article.content,
+                          data.content,
                           textStyle: GoogleFonts.instrumentSans(fontSize: 16, height: 1.6, color: Colors.black87),
                         ),
                         SizedBox(height: 30),

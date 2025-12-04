@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:dentalink/core/models/doctor_schedule.dart';
+import 'package:dentalink/core/services/booking_service.dart';
 import 'berhasil_booking.dart';
 
-class KonfirmasiPage extends StatelessWidget {
+class KonfirmasiPage extends StatefulWidget {
   final Map<String, dynamic>? clinicData;
   final Map<String, dynamic>? doctorData;
   final DateTime? selectedDate;
   final String? selectedTime;
-  final List<String>? treatments;
+  final DoctorSchedule? scheduleData; // Data schedule lengkap dari API
+  final List<String>? treatmentNames; // untuk display
+  final List<int>? serviceIds; // untuk API
   final String? complaint;
 
   const KonfirmasiPage({
@@ -16,27 +20,92 @@ class KonfirmasiPage extends StatelessWidget {
     this.doctorData,
     this.selectedDate,
     this.selectedTime,
-    this.treatments,
+    this.scheduleData,
+    this.treatmentNames,
+    this.serviceIds,
     this.complaint,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final clinicName = clinicData?['nama'] ?? 'Yharnam Clinic';
-    final clinicAddress = clinicData?['alamat'] ?? 'Jl. Disana, belok kiri...';
-    final drName = doctorData?['name'] ?? 'dr. Bagas Sumanto';
-    final drImage = doctorData?['image'] ?? '';
+  State<KonfirmasiPage> createState() => _KonfirmasiPageState();
+}
 
-    final dateStr = selectedDate != null
-        ? DateFormat('EEEE d MMMM yyyy', 'id_ID').format(selectedDate!)
+class _KonfirmasiPageState extends State<KonfirmasiPage> {
+  bool _isSubmitting = false;
+
+  Future<void> _submitBooking() async {
+    if (_isSubmitting) return;
+
+    try {
+      final clinic = widget.clinicData ?? {};
+      final doctor = widget.doctorData ?? {};
+      final date = widget.selectedDate;
+      final schedule = widget.scheduleData;
+      final serviceIds = widget.serviceIds ?? [];
+
+      if (date == null || schedule == null) {
+        throw Exception('Data booking tidak lengkap');
+      }
+
+      final clinicId = (clinic['id'] ?? clinic['clinic_id']) as int? ?? 0;
+      final doctorId = (doctor['doctorId'] ?? doctor['doctor_id']) as int? ?? 0;
+
+      if (clinicId == 0 || doctorId == 0) {
+        throw Exception('ID klinik atau dokter tidak valid');
+      }
+
+      setState(() {
+        _isSubmitting = true;
+      });
+
+      await BookingService.createBooking(
+        clinicId: clinicId,
+        doctorId: doctorId,
+        scheduleId: schedule.scheduleId,
+        bookingDate: date,
+        serviceIds: serviceIds,
+        complaint: widget.complaint,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const BookingBerhasilPage()),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clinic = widget.clinicData ?? {};
+    final doctor = widget.doctorData ?? {};
+
+    final clinicName = clinic['nama'] ?? 'Yharnam Clinic';
+    final clinicAddress = clinic['alamat'] ?? 'Jl. Disana, belok kiri...';
+    final drName = doctor['name'] ?? 'dr. Bagas Sumanto';
+    final drImage = doctor['image'] ?? '';
+
+    final dateStr = widget.selectedDate != null
+        ? DateFormat('EEEE d MMMM yyyy', 'id_ID').format(widget.selectedDate!)
         : 'Selasa 10 Oktober 2025';
-    final timeStr = selectedTime ?? '11:00-13:00';
+    final timeStr = widget.selectedTime ?? '11:00-13:00';
     final fullDateTime = "$timeStr, $dateStr";
 
-    final treatmentList =
-        treatments ?? ['Pasang Kawat Gigi', 'Kontrol Kawat Gigi'];
+    final treatmentList = widget.treatmentNames ?? [];
     final userComplaint =
-        complaint ?? 'Gigi dan gusi saya bengkak dan bernanah';
+        widget.complaint ?? '';
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -132,7 +201,7 @@ class KonfirmasiPage extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
-                          clinicData?['image'] ?? 'assets/images/logo.png',
+                          clinic['image'] ?? 'assets/images/30.png',
                           width: double.infinity,
                           height: 150,
                           fit: BoxFit.cover,
@@ -185,32 +254,38 @@ class KonfirmasiPage extends StatelessWidget {
                           _buildDoctorItem(drName, drImage),
                           const SizedBox(height: 16),
 
-                          _buildDetailItem(
-                            icon: Icons.healing_outlined,
-                            title: "Rencana Perawatan",
-                            contentWidget: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: treatmentList
-                                  .map(
-                                    (t) => Text(
-                                      t,
-                                      style: const TextStyle(
-                                        fontFamily: 'Instrument Sans',
-                                        fontSize: 12,
-                                        color: Colors.black87,
+                          // Hanya tampilkan jika ada pelayanan yang dipilih
+                          if (treatmentList.isNotEmpty)
+                            _buildDetailItem(
+                              icon: Icons.healing_outlined,
+                              title: "Rencana Perawatan",
+                              contentWidget: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: treatmentList
+                                    .map(
+                                      (t) => Text(
+                                        t,
+                                        style: const TextStyle(
+                                          fontFamily: 'Instrument Sans',
+                                          fontSize: 12,
+                                          color: Colors.black87,
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                  .toList(),
+                                    )
+                                    .toList(),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
+                          if (treatmentList.isNotEmpty) const SizedBox(height: 16),
 
-                          _buildDetailItem(
-                            icon: Icons.note_add_outlined,
-                            title: "Keluhan",
-                            content: userComplaint,
-                          ),
+                          // Hanya tampilkan keluhan jika ada
+                          if (userComplaint.isNotEmpty) ...[
+                            _buildDetailItem(
+                              icon: Icons.note_add_outlined,
+                              title: "Keluhan",
+                              content: userComplaint,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           const SizedBox(height: 20),
                         ],
                       ),
@@ -235,39 +310,46 @@ class KonfirmasiPage extends StatelessWidget {
               ],
             ),
             child: InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BookingBerhasilPage(),
-                  ),
-                );
-              },
+              onTap: _isSubmitting ? null : _submitBooking,
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 width: double.infinity, // Agar tombol lebar penuh
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
+                  gradient: _isSubmitting
+                      ? const LinearGradient(
+                          colors: [Colors.grey, Colors.grey],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : const LinearGradient(
+                          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
                 ),
-                // --- PERBAIKAN DISINI ---
-                // Hapus widget Center(), ganti dengan alignment
                 alignment: Alignment.center,
-                child: const Text(
-                  "Booking",
-                  style: TextStyle(
-                    fontFamily: 'Instrument Sans',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                // ------------------------
+                child: _isSubmitting
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : const Text(
+                        "Booking",
+                        style: TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
             ),
           ),

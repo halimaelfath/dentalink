@@ -22,7 +22,7 @@ class ApiService {
   }
 
   // Helper method untuk handle response
-  Map<String, dynamic> _handleResponse(http.Response response) {
+  Map<String, dynamic> handleResponse(http.Response response) {
     final statusCode = response.statusCode;
     Map<String, dynamic> body;
 
@@ -67,7 +67,7 @@ class ApiService {
         body: json.encode({'email': email, 'password': password}),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;
@@ -104,7 +104,7 @@ class ApiService {
         }),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;
@@ -124,13 +124,69 @@ class ApiService {
         headers: getHeaders(token: token),
       );
 
-      _handleResponse(response);
+      handleResponse(response);
     } catch (e) {
       // Even if logout fails, we should still clear local token
       if (e is ApiException) {
         rethrow;
       }
       throw ApiException('Gagal logout. Periksa koneksi internet Anda.', 0);
+    }
+  }
+
+  //? Forgot Password
+  Future<Map<String, dynamic>> forgotPassword(String email) async {
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '${ApiConstants.baseUrl}${ApiConstants.forgotPasswordEndpoint}',
+        ),
+        headers: getHeaders(),
+        body: json.encode({'email': email}),
+      );
+
+      return handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal Mengirim Email Reset Password, Periksa Kembali Koneksi Intenet Anda',
+        0,
+      );
+    }
+  }
+
+  //? Reset Password
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String token,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '${ApiConstants.baseUrl}${ApiConstants.resetPasswordEndpoint}',
+        ),
+        headers: getHeaders(),
+        body: json.encode({
+          'email': email,
+          'token': token,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      return handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal Reset Password, Periksa Kembali Koneksi Intenet Anda',
+        0,
+      );
     }
   }
 }

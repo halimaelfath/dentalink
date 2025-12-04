@@ -1,8 +1,177 @@
 import 'package:flutter/material.dart';
 import '../../../layouts/navbar.dart'; // Import MainPage untuk navigasi dengan navbar
 
-class BookingBerhasilPage extends StatelessWidget {
+class BookingBerhasilPage extends StatefulWidget {
   const BookingBerhasilPage({super.key});
+
+  @override
+  State<BookingBerhasilPage> createState() => _BookingBerhasilPageState();
+}
+
+class _BookingBerhasilPageState extends State<BookingBerhasilPage>
+    with TickerProviderStateMixin {
+  late AnimationController _checkmarkController;
+  late Animation<double> _checkmarkScaleAnimation;
+  late Animation<double> _checkmarkOpacityAnimation;
+  
+  // Animasi untuk lingkaran luar (ripple effect)
+  late Animation<double> _outerCircleScaleAnimation;
+  late Animation<double> _outerCircleOpacityAnimation;
+
+  late AnimationController _starsController;
+  late List<AnimationController> _starControllers = [];
+  late List<Animation<double>> _starScaleAnimations = [];
+  late List<Animation<double>> _starPositionAnimations = [];
+  late List<Animation<double>> _starOpacityAnimations = [];
+  
+  // Animasi sparkle berkelanjutan untuk bintang
+  late AnimationController _sparkleController;
+  late Animation<double> _sparkleAnimation;
+
+  // Posisi akhir bintang (keluar dari centang)
+  final List<Offset> _starFinalPositions = [
+    const Offset(-50, -50), // Top-left
+    const Offset(50, -40),   // Top-right
+    const Offset(-40, 50),   // Bottom-left
+    const Offset(45, 45),    // Bottom-right
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+
+    // 1. Animasi Checkmark - Pop up dari kecil ke besar dengan efek elastic yang lebih dramatis
+    _checkmarkController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+
+    // Animasi scale dari 0 ke 1.2 lalu kembali ke 1.0 untuk efek overshoot
+    _checkmarkScaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.0, end: 1.2)
+            .chain(CurveTween(curve: Curves.elasticOut)),
+        weight: 70,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.2, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 30,
+      ),
+    ]).animate(_checkmarkController);
+
+    _checkmarkOpacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _checkmarkController,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      ),
+    );
+
+    // Animasi lingkaran luar - efek ripple yang lebih besar
+    _outerCircleScaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _checkmarkController,
+        curve: Curves.easeOut,
+      ),
+    );
+
+    _outerCircleOpacityAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.0, end: 0.3)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.3, end: 0.2)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 50,
+      ),
+    ]).animate(_checkmarkController);
+
+    // 2. Animasi Bintang - Keluar dari centang dengan delay berbeda
+    _starsController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
+    // Buat animasi untuk setiap bintang
+    for (int i = 0; i < 4; i++) {
+      final starController = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 800),
+      );
+
+      // Scale animation untuk efek pop
+      final scaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: starController,
+          curve: Curves.elasticOut,
+        ),
+      );
+
+      // Position animation - dari center ke posisi akhir
+      final positionAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: starController,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+
+      // Opacity animation
+      final opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: starController,
+          curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+        ),
+      );
+
+      _starControllers.add(starController);
+      _starScaleAnimations.add(scaleAnimation);
+      _starPositionAnimations.add(positionAnimation);
+      _starOpacityAnimations.add(opacityAnimation);
+
+      // Start animasi dengan delay berbeda untuk setiap bintang
+      Future.delayed(Duration(milliseconds: 600 + (i * 150)), () {
+        if (mounted) {
+          starController.forward();
+        }
+      });
+    }
+
+    // Start checkmark animation
+    _checkmarkController.forward();
+
+    // 3. Animasi Sparkle berkelanjutan untuk bintang (kelap-kelip)
+    _sparkleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
+    _sparkleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
+      CurvedAnimation(
+        parent: _sparkleController,
+        curve: Curves.easeInOut,
+      ),
+    );
+
+    // Start sparkle animation setelah bintang muncul (delay 1.5 detik)
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        _sparkleController.repeat(reverse: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _checkmarkController.dispose();
+    _starsController.dispose();
+    _sparkleController.dispose();
+    for (var controller in _starControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,62 +220,95 @@ class BookingBerhasilPage extends StatelessWidget {
 
                 const SizedBox(height: 50),
 
-                // 2. IKON CENTANG & HIASAN (Sparkles)
+                // 2. IKON CENTANG & HIASAN (Sparkles) dengan Animasi
                 SizedBox(
-                  height: 150,
-                  width: 150,
+                  height: 200,
+                  width: 200,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      // Lingkaran Luar (Transparan)
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          shape: BoxShape.circle,
+                      // Bintang-bintang yang keluar dari centang
+                      ...List.generate(4, (index) {
+                        return AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _starPositionAnimations[index],
+                            _sparkleAnimation,
+                          ]),
+                          builder: (context, child) {
+                            final position = Offset.lerp(
+                              Offset.zero,
+                              _starFinalPositions[index],
+                              _starPositionAnimations[index].value,
+                            )!;
+
+                            // Efek sparkle hanya aktif setelah bintang sudah di posisi akhir
+                            final sparkleScale = _starPositionAnimations[index].value >= 0.8
+                                ? _sparkleAnimation.value
+                                : 1.0;
+
+                            return Positioned(
+                              left: 100 + position.dx - 12,
+                              top: 100 + position.dy - 12,
+                              child: FadeTransition(
+                                opacity: _starOpacityAnimations[index],
+                                child: ScaleTransition(
+                                  scale: _starScaleAnimations[index],
+                                  child: Transform.scale(
+                                    scale: sparkleScale,
+                                    child: Icon(
+                                      index % 2 == 0 ? Icons.star : Icons.star_border,
+                                      color: Colors.white.withOpacity(0.9),
+                                      size: index == 1 ? 28 : (index == 3 ? 18 : 22),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      }),
+
+                      // Lingkaran Luar (Transparan) dengan animasi ripple
+                      FadeTransition(
+                        opacity: _outerCircleOpacityAnimation,
+                        child: ScaleTransition(
+                          scale: _outerCircleScaleAnimation,
+                          child: Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ),
                       ),
-                      // Lingkaran Dalam (Biru Muda Solid)
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF4DAFFF),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check,
-                          color: Colors.white,
-                          size: 50,
-                        ),
-                      ),
-                      // Hiasan Bintang (Sparkles) - Posisi manual biar mirip
-                      const Positioned(
-                        top: 20,
-                        left: 10,
-                        child: Icon(
-                          Icons.star,
-                          color: Colors.white70,
-                          size: 20,
-                        ),
-                      ),
-                      const Positioned(
-                        bottom: 30,
-                        left: 20,
-                        child: Icon(
-                          Icons.star,
-                          color: Colors.white70,
-                          size: 15,
-                        ),
-                      ),
-                      const Positioned(
-                        top: 40,
-                        right: 10,
-                        child: Icon(
-                          Icons.star,
-                          color: Colors.white70,
-                          size: 25,
+
+                      // Lingkaran Dalam (Biru Muda Solid) dengan Centang - Animasi Pop Up
+                      FadeTransition(
+                        opacity: _checkmarkOpacityAnimation,
+                        child: ScaleTransition(
+                          scale: _checkmarkScaleAnimation,
+                          child: Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4DAFFF),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.white.withOpacity(0.3),
+                                  blurRadius: 20,
+                                  spreadRadius: 5,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 50,
+                            ),
+                          ),
                         ),
                       ),
                     ],

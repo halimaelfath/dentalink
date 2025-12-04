@@ -1,39 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'edukasi_general.dart';
-import '../../../article/presentation/pages/artikel.dart';
-import '../../../video/presentation/pages/video.dart';
-import 'simpan.dart';
+import 'package:dentalink/core/utils/education_filter_helper.dart';
 
 class EdukasiLayout extends StatelessWidget {
   final Widget body;
-  final int selectedIndex; // 0: Semua, 1: Artikel, 2: Video, 3: Disimpan
+  final int selectedIndex;
+  final TextEditingController searchController;
+  final Function(String) onSearchChanged;
+  final Function(FilterOption) onFilterChanged;
+  
+  final Function(int index) onTabChanged; 
 
   const EdukasiLayout({
     super.key, 
     required this.body, 
-    required this.selectedIndex
+    required this.selectedIndex,
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.onFilterChanged,
+    required this.onTabChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFF5F7FA),
+      backgroundColor: const Color(0xFFF5F7FA),
       body: SafeArea(
         child: Column(
           children: [
-            _buildTopHeader(),
-            SizedBox(height: 12),
+            _buildTopHeader(context),
+            const SizedBox(height: 12),
             _buildFilterChips(context),
-            Expanded(child: body),
+            Expanded(child: body), // Body berubah dinamis sesuai tab
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTopHeader() {
+  Widget _buildTopHeader(BuildContext context) {
     return Container(
+      // ... (kode dekorasi header tetap sama) ...
       padding: EdgeInsets.fromLTRB(16, 62, 16, 18),
       decoration: BoxDecoration(
         image: DecorationImage(
@@ -55,7 +62,15 @@ class EdukasiLayout extends StatelessWidget {
               Text('Edukasi', style: GoogleFonts.poppins(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
               Container(
                 decoration: BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                child: IconButton(icon: Icon(Icons.filter_list_rounded, color: Colors.white), onPressed: () {}),
+                child: PopupMenuButton<FilterOption>(
+                  icon: Icon(Icons.filter_list_rounded, color: Colors.white),
+                  onSelected: onFilterChanged,
+                  itemBuilder: (context) => [
+                    PopupMenuItem(value: FilterOption.terbaru, child: Text("Terbaru")),
+                    PopupMenuItem(value: FilterOption.terlama, child: Text("Terlama")),
+                    PopupMenuItem(value: FilterOption.alfabetis, child: Text("A-Z")),
+                  ],
+                ),
               ),
             ],
           ),
@@ -67,8 +82,10 @@ class EdukasiLayout extends StatelessWidget {
                   height: 46,
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
                   child: TextField(
+                    controller: searchController,
+                    onChanged: onSearchChanged,
                     decoration: InputDecoration(
-                      hintText: 'Search',
+                      hintText: 'Cari topik...',
                       prefixIcon: Icon(Icons.search),
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: 12),
@@ -87,46 +104,34 @@ class EdukasiLayout extends StatelessWidget {
     final List<String> chips = ['Semua', 'Artikel', 'Video', 'Disimpan'];
     
     return Container(
-      height: 50, // Fixed height untuk chips
-      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      height: 50,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: List.generate(chips.length, (i) {
             final isSelected = i == selectedIndex;
             return Padding(
-              padding: EdgeInsets.only(
-                left: i == 0 ? 8 : 0, // Padding kiri hanya untuk item pertama
-                right: 12, // Spacing antara chips
-              ),
+              padding: EdgeInsets.only(left: i == 0 ? 8 : 0, right: 12),
               child: GestureDetector(
                 onTap: () {
-                  if (i == selectedIndex) return; // Do nothing if clicking current tab
-                  
-                  Widget nextPage;
-                  switch (i) {
-                    case 0: nextPage = EdukasiGeneralPage(); break;
-                    case 1: nextPage = ArtikelPage(); break;
-                    case 2: nextPage = VideoPage(); break;
-                    case 3: nextPage = SimpanPage(); break;
-                    default: nextPage = EdukasiGeneralPage();
+                  if (i != selectedIndex) {
+                    onTabChanged(i);
                   }
-                  
-                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => nextPage));
                 },
                 child: Container(
-                  constraints: BoxConstraints(minHeight: 34), // Minimum height untuk container
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  constraints: const BoxConstraints(minHeight: 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
                   decoration: isSelected
-                      ? BoxDecoration(color: Color(0xFF2158A1), borderRadius: BorderRadius.circular(25))
-                      : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25), border: Border.all(color: Color(0xFF1E3A8A))),
+                      ? BoxDecoration(color: const Color(0xFF2158A1), borderRadius: BorderRadius.circular(25))
+                      : BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25), border: Border.all(color: const Color(0xFF1E3A8A))),
                   child: Center(
                     child: Text(
                       chips[i],
                       style: TextStyle(
-                        color: isSelected ? Colors.white : Color(0xFF1E3A8A),
+                        color: isSelected ? Colors.white : const Color(0xFF1E3A8A),
                         fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                        fontSize: 14, // Ukuran font yang sesuai
+                        fontSize: 14,
                       ),
                     ),
                   ),
