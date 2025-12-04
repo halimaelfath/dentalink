@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:dentalink/core/models/doctor_schedule.dart';
+import 'package:dentalink/core/services/doctor_schedule_service.dart';
 import 'pilih_jam_booking.dart';
 
 class PilihDokterScreen extends StatefulWidget {
@@ -17,51 +19,71 @@ class PilihDokterScreen extends StatefulWidget {
 }
 
 class _PilihDokterScreenState extends State<PilihDokterScreen> {
-  // Dummy Data Dokter (Nanti bisa diganti API/Database)
-  final List<Map<String, dynamic>> _doctors = [
-    {
-      'name': 'dr. Bagas',
-      'specialty': 'Spesialis Konservasi Gigi',
-      'slots': [
-        '07:00 s.d 10:30',
-        '11:00 s.d 15:30',
-        '16:00 s.d 17:00',
-        '18:00 s.d 19:00',
-      ],
-      'image':
-          'https://picsum.photos/seed/bagas/200', // Ganti dengan aset lokal jika ada
-    },
-    {
-      'name': 'dr. Joseph Makmur',
-      'specialty': 'Spesialis Behel',
-      'slots': ['07:00 s.d 10:30', '11:00 s.d 15:30'],
-      'image': 'https://picsum.photos/seed/joseph/200',
-    },
-    {
-      'name': 'dr. Javes Saint Claire',
-      'specialty': 'Spesialis Ligma',
-      'slots': ['07:00 s.d 10:30', '11:00 s.d 15:30'],
-      'image': 'https://picsum.photos/seed/javes/200',
-    },
-    {
-      'name': 'dr. Javes Saint Claire', // Duplikat untuk demo scroll
-      'specialty': 'Spesialis Ligma',
-      'slots': ['07:00 s.d 10:30', '11:00 s.d 15:30'],
-      'image': 'https://picsum.photos/seed/javes2/200',
-    },
-  ];
-
-  // 1. Tambahkan variabel ini
+  bool _isLoading = true;
+  String? _error;
+  List<DoctorSchedule> _schedules = [];
   late DateTime _currentDate;
+  int? _selectedDoctorIndex; // Index dokter yang dipilih (dari grouped list)
 
   @override
   void initState() {
     super.initState();
-    // 2. Inisialisasi dengan tanggal dari halaman sebelumnya (atau hari ini jika null)
     _currentDate = widget.selectedDate ?? DateTime.now();
+    _loadSchedules();
   }
 
-  int? _selectedDoctorIndex; // Untuk menyimpan dokter yang dipilih
+  /// Load schedules dari API berdasarkan clinic dan date
+  Future<void> _loadSchedules() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _selectedDoctorIndex = null; // Reset selection saat load ulang
+    });
+
+    try {
+      final clinicId = widget.clinicData['id'] as int;
+      final dateString = DateFormat('yyyy-MM-dd').format(_currentDate);
+
+      final result = await DoctorScheduleService.getSchedulesByClinicAndDate(
+        clinicId: clinicId,
+        date: dateString,
+      );
+
+      if (mounted) {
+        setState(() {
+          _schedules = result;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  /// Group jadwal per dokter
+  Map<int, List<DoctorSchedule>> get _groupedByDoctor {
+    final Map<int, List<DoctorSchedule>> map = {};
+    for (final schedule in _schedules) {
+      map.putIfAbsent(schedule.doctorId, () => []);
+      map[schedule.doctorId]!.add(schedule);
+    }
+    return map;
+  }
+
+  /// Update tanggal dan reload schedules
+  Future<void> _updateDate(DateTime newDate) async {
+    setState(() {
+      _currentDate = newDate;
+    });
+    await _loadSchedules();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,25 +200,14 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
                 const SizedBox(height: 20),
 
                 // --- BAGIAN SCROLLABLE (LIST DOKTER) ---
-                // Expanded memakan sisa ruang ke bawah
                 Expanded(
-                  child: _doctors.isEmpty
-                      ? _buildEmptyState() // TAMPILKAN INI JIKA KOSONG
-                      : ListView.separated(
-                          // TAMPILKAN INI JIKA ADA DOKTER
-                          padding: const EdgeInsets.only(
-                            left: 20,
-                            right: 20,
-                            top: 0,
-                            bottom: 100,
-                          ),
-                          itemCount: _doctors.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(height: 15),
-                          itemBuilder: (context, index) {
-                            return _buildDoctorCard(index);
-                          },
-                        ),
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null
+                      ? _buildErrorState()
+                      : _groupedByDoctor.isEmpty
+                      ? _buildEmptyState()
+                      : _buildDoctorList(),
                 ),
               ],
             ),
@@ -221,22 +232,35 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
                 ],
               ),
               child: InkWell(
-                // Logika: Jika ada dokter dipilih, fungsi jalan. Jika tidak, null.
-                onTap: _selectedDoctorIndex != null
+                onTap: _selectedDoctorIndex != null && !_isLoading
                     ? () {
-                        // Ambil data dokter yang sedang dipilih user
-                        final selectedDoctorData =
-                            _doctors[_selectedDoctorIndex!];
+                        final grouped = _groupedByDoctor;
+                        final doctorEntries = grouped.entries.toList();
+                        final selectedDoctor =
+                            doctorEntries[_selectedDoctorIndex!];
+                        final schedules = selectedDoctor.value;
+
+                        // Convert schedules ke format yang diharapkan oleh PilihJamBookingScreen
+                        final doctorData = {
+                          'doctorId': selectedDoctor.key,
+                          'name': schedules.first.doctorName,
+                          'specialty': schedules.first.specialization ?? '',
+                          'slots': schedules
+                              .map(
+                                (s) =>
+                                    '${s.startTime.substring(0, 5)} s.d ${s.endTime.substring(0, 5)}',
+                              )
+                              .toList(),
+                          'image': schedules.first.doctorPhoto,
+                          'schedules': schedules,
+                        };
 
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => PilihJamBookingScreen(
                               clinicData: widget.clinicData,
-
-                              // KIRIM DATA DOKTER YANG DIPILIH DI SINI
-                              doctorData: selectedDoctorData,
-
+                              doctorData: doctorData,
                               selectedDate: _currentDate,
                             ),
                           ),
@@ -382,10 +406,7 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
           // --- TOMBOL KIRI (HARI SEBELUMNYA) ---
           IconButton(
             onPressed: () {
-              setState(() {
-                // Kurangi 1 hari
-                _currentDate = _currentDate.subtract(const Duration(days: 1));
-              });
+              _updateDate(_currentDate.subtract(const Duration(days: 1)));
             },
             icon: const Icon(Icons.chevron_left, color: Color(0xFF2158A1)),
             padding: EdgeInsets.zero, // Biar tidak terlalu lebar
@@ -406,10 +427,7 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
           // --- TOMBOL KANAN (HARI BERIKUTNYA) ---
           IconButton(
             onPressed: () {
-              setState(() {
-                // Tambah 1 hari
-                _currentDate = _currentDate.add(const Duration(days: 1));
-              });
+              _updateDate(_currentDate.add(const Duration(days: 1)));
             },
             icon: const Icon(Icons.chevron_right, color: Color(0xFF2158A1)),
             padding: EdgeInsets.zero,
@@ -420,149 +438,185 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
     );
   }
 
-  // WIDGET: Kartu Dokter
-  Widget _buildDoctorCard(int index) {
-    final doctor = _doctors[index];
-    final isSelected = _selectedDoctorIndex == index;
-    // Ambil list slots, pastikan tipenya List<String>
-    final List<String> slots = doctor['slots'] as List<String>;
+  // WIDGET: List Dokter dari API
+  Widget _buildDoctorList() {
+    final grouped = _groupedByDoctor;
+    final doctorEntries = grouped.entries.toList();
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedDoctorIndex = index;
-        });
+    return ListView.separated(
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 0, bottom: 100),
+      itemCount: doctorEntries.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 15),
+      itemBuilder: (context, index) {
+        final schedules = doctorEntries[index].value;
+        return _buildDoctorCard(index, schedules);
       },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: isSelected
-              ? Border.all(color: const Color(0xFF2158A1), width: 2)
-              : Border.all(color: Colors.grey.shade200),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+    );
+  }
+
+  // WIDGET: Error State
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            const Text(
+              'Gagal memuat data dokter',
+              style: TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.red,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _error ?? 'Terjadi kesalahan',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Instrument Sans',
+                fontSize: 13,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadSchedules,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2158A1),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Coba Lagi'),
             ),
           ],
         ),
-        child: Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start, // Penting agar foto tetap di atas
-          children: [
-            // Foto Dokter
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                doctor['image'],
-                width: 70,
-                height: 70,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 70,
-                  height: 70,
-                  color: Colors.grey[300],
-                  child: const Icon(Icons.person, color: Colors.grey),
-                ),
+      ),
+    );
+  }
+
+  // WIDGET: Kartu Dokter
+  Widget _buildDoctorCard(int index, List<DoctorSchedule> schedules) {
+    final firstSchedule = schedules.first;
+    final isSelected = _selectedDoctorIndex == index;
+
+    // Check if all slots are full
+    final bool isFull = schedules.every((s) => s.remainingQuota <= 0);
+
+    return GestureDetector(
+      onTap: isFull
+          ? null
+          : () {
+              setState(() {
+                _selectedDoctorIndex = index;
+              });
+            },
+      child: Opacity(
+        opacity: isFull ? 0.6 : 1.0,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: isSelected && !isFull
+                ? Border.all(color: const Color(0xFF2158A1), width: 2)
+                : Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-            ),
-            const SizedBox(width: 15),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.start, // Penting agar foto tetap di atas
+            children: [
+              // Foto Dokter
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child:
+                    firstSchedule.doctorPhoto != null &&
+                        firstSchedule.doctorPhoto!.isNotEmpty
+                    ? Image.network(
+                        firstSchedule.doctorPhoto!,
+                        width: 70,
+                        height: 70,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 70,
+                          height: 70,
+                          color: Colors.grey[300],
+                          child: const Icon(Icons.person, color: Colors.grey),
+                        ),
+                      )
+                    : Container(
+                        width: 70,
+                        height: 70,
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.person, color: Colors.grey),
+                      ),
+              ),
+              const SizedBox(width: 15),
 
-            // Info Dokter & Jadwal
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    doctor['name'],
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Colors.black,
+              // Info Dokter & Jadwal
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      firstSchedule.doctorName,
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: isFull ? Colors.grey : Colors.black,
+                      ),
                     ),
-                  ),
-                  Text(
-                    doctor['specialty'],
-                    style: TextStyle(
-                      fontFamily: 'Instrument Sans',
-                      fontSize: 13,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Divider(height: 1, thickness: 0.5, color: Colors.grey[300]),
-                  const SizedBox(height: 8),
-
-                  // --- BAGIAN JADWAL YANG RAPI (WRAP) ---
-                  Wrap(
-                    spacing: 8.0, // Jarak horizontal antar item
-                    runSpacing: 4.0, // Jarak vertikal antar baris
-                    children: slots.asMap().entries.map((entry) {
-                      int idx = entry.key;
-                      String slot = entry.value;
-
-                      // Logic sederhana: split string "07:00 s.d 10:30"
-                      // Asumsi format selalu "JAM1 s.d JAM2"
-                      List<String> parts = slot.split(' s.d ');
-                      String start = parts.length > 0 ? parts[0] : '';
-                      String end = parts.length > 1 ? parts[1] : '';
-
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Teks Jam
-                          RichText(
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontFamily: 'Instrument Sans',
-                                fontSize: 13,
-                                color: Colors.black87,
-                              ),
-                              children: [
-                                TextSpan(
-                                  text: start,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: " s.d ",
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: end,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
+                    if (firstSchedule.specialization != null &&
+                        firstSchedule.specialization!.isNotEmpty)
+                      Text(
+                        firstSchedule.specialization!,
+                        style: TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 13,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    if (isFull)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.red[50],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'Penuh',
+                            style: TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              fontSize: 11,
+                              color: Colors.red,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-
-                          // Tambahkan garis pemisah | kecuali untuk item terakhir
-                          if (idx != slots.length - 1)
-                            Container(
-                              margin: const EdgeInsets.only(left: 8.0),
-                              height: 12,
-                              width: 1,
-                              color: Colors.black54,
-                            ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                  // ---------------------------------------
-                ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Divider(height: 1, thickness: 0.5, color: Colors.grey[300]),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
