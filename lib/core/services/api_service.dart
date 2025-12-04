@@ -22,7 +22,7 @@ class ApiService {
   }
 
   // Helper method untuk handle response
-  Map<String, dynamic> _handleResponse(http.Response response) {
+  Map<String, dynamic> handleResponse(http.Response response) {
     final statusCode = response.statusCode;
     Map<String, dynamic> body;
 
@@ -67,7 +67,7 @@ class ApiService {
         body: json.encode({'email': email, 'password': password}),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;
@@ -104,7 +104,7 @@ class ApiService {
         }),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;
@@ -124,7 +124,7 @@ class ApiService {
         headers: getHeaders(token: token),
       );
 
-      _handleResponse(response);
+      handleResponse(response);
     } catch (e) {
       // Even if logout fails, we should still clear local token
       if (e is ApiException) {
@@ -145,7 +145,7 @@ class ApiService {
         body: json.encode({'email': email}),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;
@@ -178,7 +178,7 @@ class ApiService {
         }),
       );
 
-      return _handleResponse(response);
+      return handleResponse(response);
     } catch (e) {
       if (e is ApiException) {
         rethrow;

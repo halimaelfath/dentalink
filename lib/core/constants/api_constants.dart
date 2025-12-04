@@ -31,6 +31,9 @@ class ApiConstants {
   static const String bookingsEndpoint = '/bookings';
   static const String myBookingsEndpoint = '/bookings/my';
 
+  // Resep endpoints
+  static const String resepEndpoint = '/prescriptions';
+
   // Artikel endpoints
   static const String articlesEndpoint = '/articles';
   static const String articleDetailEndpoint = '/articles';
