@@ -85,32 +85,48 @@ class NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color iconColor = isSelected ? Colors.white : Colors.black;
+    const double iconSize = 22;
+    const Color activeColor = Colors.white;
+    const Color inactiveColor = Colors.black;
+
+    Widget buildIcon(bool selected) {
+      if (customIcon != null) {
+        Widget baseIcon = Image(
+          image: customIcon!.image,
+          width: customIcon!.width ?? iconSize,
+          height: customIcon!.height ?? iconSize,
+          fit: customIcon!.fit ?? BoxFit.contain,
+        );
+
+        if (selected) {
+          baseIcon = ColorFiltered(
+            colorFilter: const ColorFilter.mode(activeColor, BlendMode.srcIn),
+            child: baseIcon,
+          );
+        }
+
+        return SizedBox(
+          width: iconSize,
+          height: iconSize,
+          child: Center(child: baseIcon),
+        );
+      }
+
+      return Icon(
+        icon,
+        color: selected ? activeColor : inactiveColor,
+        size: selected ? iconSize - 2 : iconSize,
+      );
+    }
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        (customIcon != null)
-            ? SizedBox(
-                width: 18,
-                height: 18,
-                child: Center(
-                  child: ImageIcon(
-                    customIcon!.image,
-                    color: iconColor,
-                    size: 18,
-                  ),
-                ),
-              )
-            : Icon(icon, color: iconColor, size: 22),
+        buildIcon(false),
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.black,
-            fontSize: 11,
-            height: 1.1,
-          ),
+          style: TextStyle(color: inactiveColor, fontSize: 11, height: 1.1),
           maxLines: 1,
           overflow: TextOverflow.clip,
           textAlign: TextAlign.center,
@@ -136,13 +152,7 @@ class NavItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    (customIcon != null)
-                        ? ImageIcon(
-                            customIcon!.image,
-                            color: Colors.white,
-                            size: 16,
-                          )
-                        : Icon(icon, color: Colors.white, size: 20),
+                    buildIcon(true),
                     const SizedBox(height: 2),
                     Text(
                       label,

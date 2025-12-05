@@ -5,21 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Patient feature screens
+import 'package:dentalink/features/doctor/home_screen.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/update_password_page.dart';
 import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
 import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
 import 'package:dentalink/features/patient/diagnosis/presentation/pages/diagnosis_screen.dart';
+import 'package:dentalink/features/patient/education/presentation/pages/education_root.dart';
 import 'package:dentalink/features/patient/layouts/navbar.dart';
 import 'package:dentalink/features/patient/notifications/presentation/pages/notification_detail_screen.dart';
 import 'package:dentalink/features/patient/notifications/presentation/pages/notification_screen.dart';
 import 'package:dentalink/features/patient/points/presentation/pages/denta_point_screen.dart';
 import 'package:dentalink/features/patient/prescriptions/presentation/pages/resep_screen.dart';
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_records_screen.dart';
-import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
 import 'package:dentalink/features/patient/video/presentation/pages/video_show.dart';
-import 'package:dentalink/features/patient/education/presentation/pages/education_root.dart';
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 
 // Import screens
@@ -126,9 +127,7 @@ class _MyAppState extends State<MyApp> {
   void _navigateToContent(String type, String id) {
     // 1. Reset ke Tab Edukasi (Index 3)
     _navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => const MainPage(initialIndex: 3),
-      ),
+      MaterialPageRoute(builder: (context) => const MainPage(initialIndex: 3)),
       (route) => false,
     );
 
@@ -138,13 +137,13 @@ class _MyAppState extends State<MyApp> {
       if (contentId == 0) return;
 
       if (type == 'article') {
-        _navigatorKey.currentState?.push(MaterialPageRoute(
-          builder: (_) => DetailArtikelScreen(id: contentId),
-        ));
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => DetailArtikelScreen(id: contentId)),
+        );
       } else if (type == 'video') {
-        _navigatorKey.currentState?.push(MaterialPageRoute(
-          builder: (_) => VideoTampilPage(id: contentId),
-        ));
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => VideoTampilPage(id: contentId)),
+        );
       }
     });
   }
@@ -185,11 +184,13 @@ class _MyAppState extends State<MyApp> {
         // Patient Routes
         '/main': (context) => const MainPage(),
         '/patient_home': (context) => const MainPage(),
+        '/doctor-home': (context) => const DoctorHomeScreen(),
         '/diagnosis': (context) => const DiagnosisScreen(),
         '/booking-klinik': (context) => const MainPage(initialIndex: 2),
         '/booking-screen': (context) => const JadwalBookingScreen(),
         '/consultation': (context) => const ConsultationScreen(),
-        '/education': (context) => const EducationRootPage(), // Untuk Edukasi Cukup ini
+        '/education': (context) =>
+            const EducationRootPage(), // Untuk Edukasi Cukup ini
         '/denta-points': (context) => const DentaPointScreen(),
         '/notifications': (context) => const NotificationScreen(),
         '/notification-detail': (context) => const NotificationDetail(),
@@ -198,17 +199,16 @@ class _MyAppState extends State<MyApp> {
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
         '/reset-password': (context) => const ResetPasswordPage(),
       },
-      
+
       // --- INTERCEPTOR ROUTE (Mencegah Error Halaman Tidak Ditemukan) ---
       onGenerateRoute: (settings) {
         final name = settings.name;
 
         // Cek apakah ini Deep Link Path (/video/..., /article/...)
         if (name != null) {
-          if (name.startsWith('/video/') || 
-              name.startsWith('/article/') || 
+          if (name.startsWith('/video/') ||
+              name.startsWith('/article/') ||
               name.startsWith('/open/')) {
-            
             return MaterialPageRoute(
               builder: (context) => const MainPage(initialIndex: 3),
               settings: settings,
@@ -221,7 +221,7 @@ class _MyAppState extends State<MyApp> {
         if (routeBuilder != null) {
           return MaterialPageRoute(builder: routeBuilder, settings: settings);
         }
-        
+
         return null; // Biarkan jatuh ke onUnknownRoute jika benar-benar salah
       },
 
