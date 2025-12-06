@@ -43,8 +43,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="dentalink"
-                      android:host="reset-password" />
+                <data android:scheme="dentalink" />
+                <data android:host="reset-password" />
+                <data android:host="open" />
             </intent-filter>
 
         </activity>

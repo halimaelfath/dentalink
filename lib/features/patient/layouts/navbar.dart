@@ -47,13 +47,23 @@ class _MainPageState extends State<MainPage> {
     });
   }
 
+  // Fungsi Khusus: Dipanggil dari Home untuk pindah ke Video
+  void _goToEducationVideos() {
+    setState(() {
+      _selectedIndex = 3; // Pindah Navbar ke Edukasi
+      _educationTabIndex = 2; // Pindah Tab Dalam ke Video
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // Daftar halaman
     final List<Widget> widgetOptions = <Widget>[
       // Index 0: Home
       PatientHomeScreen(
-        onGoToArticles: _goToEducationArticles, // Pass fungsi callback
+        onGoToArticles: _goToEducationArticles, // Pass fungsi callback ke Article
+        onGoToVideos: _goToEducationVideos, // Pass fungsi callback ke Video
+        onGoToEducation: () => _onItemTapped(3), // Pass fungsi callback ke Education
       ), 
       
       const ConsultationScreen(), // Index 1: Konsultasi
@@ -62,7 +72,7 @@ class _MainPageState extends State<MainPage> {
       
       // Index 3: Edukasi
       EducationRootPage(
-        initialTabIndex: _educationTabIndex, 
+        initialTabIndex: _educationTabIndex,
       ), 
       
       const ProfileScreen(), // Index 4: Profil

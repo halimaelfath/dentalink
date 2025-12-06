@@ -29,6 +29,9 @@ import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 
+// Import Service Deep Link
+import 'core/services/deep_link_service.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
@@ -44,6 +47,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late final AppLinks _appLinks;
+  final DeepLinkService _deepLinkService = DeepLinkService();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   Uri? _pendingUri;
   StreamSubscription<Uri>? _linkSubscription;
@@ -54,11 +58,13 @@ class _MyAppState extends State<MyApp> {
     _appLinks = AppLinks();
     _handleInitialUri();
     _handleIncomingLinks();
+    _deepLinkService.init();
   }
 
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _deepLinkService.dispose();
     super.dispose();
   }
 
@@ -125,13 +131,13 @@ class _MyAppState extends State<MyApp> {
 
   // Navigasi Khusus Konten Edukasi
   void _navigateToContent(String type, String id) {
-    // 1. Reset ke Tab Edukasi (Index 3)
+    // Reset ke Tab Edukasi (Index 3)
     _navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (context) => const MainPage(initialIndex: 3)),
       (route) => false,
     );
 
-    // 2. Push Halaman Detail (dengan delay agar MainPage render dulu)
+    // Push Halaman Detail (dengan delay agar MainPage render dulu)
     Future.delayed(const Duration(milliseconds: 300), () {
       final int contentId = int.tryParse(id) ?? 0;
       if (contentId == 0) return;
@@ -165,7 +171,7 @@ class _MyAppState extends State<MyApp> {
     }
 
     return MaterialApp(
-      navigatorKey: _navigatorKey,
+      navigatorKey: DeepLinkService.navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'DentaLink',
       theme: ThemeData(

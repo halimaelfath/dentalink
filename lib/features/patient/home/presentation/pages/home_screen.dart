@@ -27,11 +27,15 @@ double _sectionViewportFraction(BuildContext context) {
 
 class PatientHomeScreen extends StatelessWidget {
   // Callback untuk navigasi dari tombol 'Selengkapnya' atau Menu
-  final VoidCallback? onGoToArticles; 
+  final VoidCallback? onGoToArticles;
+  final VoidCallback? onGoToVideos;
+  final VoidCallback? onGoToEducation;
 
   const PatientHomeScreen({
     super.key,
     this.onGoToArticles,
+    this.onGoToVideos,
+    this.onGoToEducation,
   });
 
   @override
@@ -66,9 +70,9 @@ class PatientHomeScreen extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 21.0),
-                  child: _MenuButtons(),
+                  child: _MenuButtons(onGoToEducation: onGoToEducation),
                 ),
                 const SizedBox(height: 24),
                 const _PromotionSection(),
@@ -78,7 +82,10 @@ class PatientHomeScreen extends StatelessWidget {
                 _ArtikelSection(onGoToArticles: onGoToArticles),
                 
                 const SizedBox(height: 20),
-                const _VideoEdukasiSection(), 
+
+                // Mengirim callback onGoToVideos ke section video
+                _VideoEdukasiSection(onGoToVideos: onGoToVideos),
+
                 const SizedBox(height: 20),
               ],
             ),
@@ -360,7 +367,8 @@ class _ArticleTagChip extends StatelessWidget {
 // 7️⃣ VIDEO EDUKASI (API + CAROUSEL STYLE)
 //
 class _VideoEdukasiSection extends StatefulWidget {
-  const _VideoEdukasiSection();
+  final VoidCallback? onGoToVideos;
+  const _VideoEdukasiSection({super.key, this.onGoToVideos});
 
   @override
   State<_VideoEdukasiSection> createState() => _VideoEdukasiSectionState();
@@ -399,7 +407,11 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
               ),
               InkWell(
                 onTap: () {
-                  Navigator.pushNamed(context, '/video');
+                  if (widget.onGoToVideos != null) {
+                    widget.onGoToVideos!();
+                  } else {
+                    Navigator.pushNamed(context, '/video');
+                  }
                 },
                 child: const Row(
                   children: [
@@ -821,7 +833,9 @@ class _DentaPointCard extends StatelessWidget {
 
 // 4️⃣ MENU BUTTONS
 class _MenuButtons extends StatelessWidget {
-  const _MenuButtons();
+  final VoidCallback? onGoToEducation;
+  const _MenuButtons({this.onGoToEducation});
+
   @override
   Widget build(BuildContext context) {
     const double spacing = 12.0;
@@ -862,7 +876,11 @@ class _MenuButtons extends StatelessWidget {
               child: _StyledMenuButton(
                 icon: const Icon(Icons.school_outlined, color: Colors.white, size: 26.0),
                 text: "Edukasi",
-                onTap: () { Navigator.pushNamed(context, '/education'); },
+                onTap: () {
+                  if (onGoToEducation != null) {
+                    onGoToEducation!();
+                  }
+                },
               ),
             ),
           ],

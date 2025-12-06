@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:dentalink/core/models/video_model.dart';
@@ -61,12 +62,39 @@ class _VideoTampilPageState extends State<VideoTampilPage> {
     controller = YoutubePlayerController.fromVideoId(
       videoId: data.youtubeId,
       autoPlay: false,
-      params: const YoutubePlayerParams(showFullscreenButton: true, showControls: true),
+      params: const YoutubePlayerParams(
+        origin: 'https://www.youtube-nocookie.com',
+        showFullscreenButton: true, 
+        showControls: true, 
+        playsInline: true,
+        strictRelatedVideos: true,
+        interfaceLanguage: 'id',
+      ),
     );
+
+    // Mendengarkan perubahan status Fullscreen dari Iframe
+    controller.setFullScreenListener((isFullScreen) {
+      if (isFullScreen) {
+        // Jika masuk Fullscreen -> Izinkan Landscape
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+      } else {
+        // Jika keluar Fullscreen -> Paksa Potrait
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+        ]);
+      }
+    });
   }
 
   @override
   void dispose() {
+    // Kembalikan ke Portrait saat keluar dari halaman ini
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
     // Cek controller sebelum close agar tidak error jika init gagal
     if (_displayVideo != null) {
       controller.close();
@@ -156,7 +184,6 @@ class _VideoTampilPageState extends State<VideoTampilPage> {
                                 icon: Icons.share_outlined,
                                 color: primaryBlue,
                                 onTap: () {
-                                  // FIX: Pakai data.id bukan widget.data.id
                                   final int videoId = data.id;
                                   // Format: https://[NAMA-SITUS].netlify.app/?type=video&id=[ID]
                                   final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=video&id=$videoId";
