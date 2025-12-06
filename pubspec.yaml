@@ -30,7 +30,7 @@ dependencies:
   flutter_map: ^8.2.2
   latlong2: ^0.9.0
   geolocator: ^14.0.2
-  google_generative_ai: ^0.2.2
+  google_generative_ai: ^0.4.7
   url_launcher: ^6.3.0
   web: ^1.1.1
   intl: ^0.20.2
@@ -48,7 +48,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  flutter_launcher_icons: ^0.13.1
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

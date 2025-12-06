@@ -8,7 +8,7 @@ import 'dokter_artikel.dart';
 import 'notification_detail.dart';
 
 class NotificationScreen extends StatefulWidget {
-  const NotificationScreen({Key? key}) : super(key: key);
+  const NotificationScreen({super.key});
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -122,7 +122,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
 enum SortType { newest, oldest, az, za }
 
 class NotificationListBody extends StatefulWidget {
-  const NotificationListBody({Key? key}) : super(key: key);
+  const NotificationListBody({super.key});
 
   @override
   State<NotificationListBody> createState() => _NotificationListBodyState();
@@ -158,7 +158,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
     },
   ];
 
-  Set<String> _readNotificationIds = {};
+  final Set<String> _readNotificationIds = {};
   SortType _currentSortType = SortType.newest;
 
   @override
@@ -426,14 +426,14 @@ class NotificationItemTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const NotificationItemTile({
-    Key? key,
+    super.key,
     required this.icon,
     required this.status,
     required this.title,
     required this.time,
     required this.isUnread,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

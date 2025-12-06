@@ -91,10 +91,7 @@ class AuthService {
         'message': response['message'] ?? 'Login berhasil!',
       };
     } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
+      return {'success': false, 'message': e.message};
     } catch (e) {
       return {
         'success': false,
@@ -146,10 +143,7 @@ class AuthService {
         'message': response['message'] ?? 'Registrasi berhasil!',
       };
     } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
+      return {'success': false, 'message': e.message};
     } catch (e) {
       return {
         'success': false,
@@ -195,11 +189,11 @@ class AuthService {
   Future<void> _saveAuthData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      
+
       if (_accessToken != null) {
         await prefs.setString(_tokenKey, _accessToken!);
       }
-      
+
       if (_currentUser != null) {
         await prefs.setString(_userKey, json.encode(_currentUser!.toJson()));
       }

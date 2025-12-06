@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:dentalink/core/services/auth_service.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -539,5 +540,53 @@ class _RegisterPageState extends State<RegisterPage> {
       ],
       onChanged: (value) => setState(() => selectedGender = value),
     );
+  }
+}
+
+class AuthService {
+  final String baseUrl = "http://127.0.0.1:8000/api";
+  // ganti sesuai API kamu
+
+  Future<Map<String, dynamic>> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    required String passwordConfirmation,
+    required String gender,
+    required String birthDate,
+  }) async {
+    final url = Uri.parse("$baseUrl/register");
+
+    try {
+      final response = await http.post(
+        url,
+        body: {
+          "name": fullName,
+          "email": email,
+          "phone_number": phone,
+          "password": password,
+          "password_confirmation": passwordConfirmation,
+          "gender": gender, // L atau P
+          "birth_date": birthDate, // YYYY-MM-DD
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          "success": true,
+          "message": data["message"] ?? "Registrasi berhasil",
+        };
+      } else {
+        return {
+          "success": false,
+          "message": data["message"] ?? "Registrasi gagal",
+        };
+      }
+    } catch (e) {
+      return {"success": false, "message": "Terjadi kesalahan: $e"};
+    }
   }
 }

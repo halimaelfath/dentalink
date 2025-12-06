@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-// import 'package:google_fonts/google_fonts.dart'; // <--- DIHAPUS (Tidak digunakan dalam TextStyle)
+// TAMBAHKAN KODE INI
+import 'package:dentalink/core/services/patient_service.dart';
+import 'package:dentalink/models/patient_model.dart';
+import 'package:dentalink/models/user_model.dart';
+
 // ============================================================================
 // MARK: - 🎨 KONSTANTA WARNA (COLOR PALETTE)
 // ============================================================================
@@ -44,22 +48,90 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   // --- STATE ---
+  // --- STATE BARU (DINAMIS) ---
   File? _profileImageFile;
+  User? user;
+  PatientModel? patient;
+  bool isLoading = true; // Untuk loading saat awal buka
+  bool isSaving = false; // Untuk loading saat tombol simpan ditekan
 
-  final TextEditingController _namaController = TextEditingController(
-    text: "Tendou Souji",
-  );
-  final TextEditingController _emailController = TextEditingController(
-    text: "kabutonouji@gmail.com",
-  );
-  final TextEditingController _dateController = TextEditingController(
-    text: "2 Oktober 1990",
-  );
-  final TextEditingController _phoneController = TextEditingController(
-    text: "0889-5412-074",
-  );
+  // Controller diinit kosong dulu, nanti diisi saat _loadData
+  final TextEditingController _namaController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
 
-  String? _selectedGender = 'Laki - Laki';
+  String? _selectedGender;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); // Panggil fungsi ambil data saat halaman dibuka
+  }
+
+  // --- LOGIC: LOAD DATA ---
+  Future<void> _loadData() async {
+    try {
+      final result = await PatientService().getPatientProfile();
+      if (mounted) {
+        setState(() {
+          patient = result;
+          isLoading = false;
+
+          if (patient != null) {
+            // Isi Controller dengan data dari API
+            _namaController.text = patient?.user?.fullName ?? '';
+            _emailController.text = patient?.user?.email ?? '';
+            _phoneController.text =
+                patient?.user?.phone ??
+                ''; // Pastikan field phoneNumber sesuai User Model
+            _dateController.text = _formatDateForDisplay(patient?.birthDate);
+
+            // Logic Gender (API 'L'/'P' -> UI 'Laki - Laki'/'Perempuan')
+            String g = patient?.gender?.toLowerCase() ?? '';
+            if (g == 'l' || g.contains('laki') || g == 'male') {
+              _selectedGender = 'Laki - Laki';
+            } else if (g == 'p' ||
+                g.contains('perempuan') ||
+                g.contains('female')) {
+              _selectedGender = 'Perempuan';
+            } else {
+              // Jika API mengembalikan data tidak terduga, set ke null (atau default yang aman)
+              _selectedGender = null;
+            }
+          }
+        });
+      }
+    } catch (e) {
+      print("Error loading data: $e");
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  // Helper kecil untuk format tanggal dari API (YYYY-MM-DD) ke UI (DD Bulan YYYY)
+  String _formatDateForDisplay(String? isoDate) {
+    if (isoDate == null || isoDate.isEmpty) return "";
+    try {
+      DateTime date = DateTime.parse(isoDate);
+      const monthNames = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+      return "${date.day} ${monthNames[date.month - 1]} ${date.year}";
+    } catch (e) {
+      return isoDate;
+    }
+  }
 
   // --- LIFE CYCLE ---
   @override
@@ -135,7 +207,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               onPrimary: Colors.white,
               onSurface: Colors.black,
             ),
-            dialogBackgroundColor: Colors.white,
+            dialogTheme: DialogThemeData(backgroundColor: Colors.white),
           ),
           child: child!,
         );
@@ -169,17 +241,80 @@ class _EditProfilePageState extends State<EditProfilePage> {
   // MARK: - ⚙️ LOGIC SIMPAN PROFIL
   // ============================================================================
 
-  void _saveProfile() {
-    final newProfile = ProfileData(namaLengkap: _namaController.text);
+  Future<void> _saveProfile() async {
+    setState(() => isSaving = true);
 
-    widget.onProfileUpdated?.call(newProfile);
+    // Konversi Gender UI ke Format API (L/P)
+    String? genderApi;
+    if (_selectedGender == 'Laki - Laki') genderApi = 'L';
+    if (_selectedGender == 'Perempuan') genderApi = 'P';
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Profil berhasil diubah!"),
-        backgroundColor: Colors.green,
-      ),
-    );
+    // Konversi Tanggal UI (2 Oktober 1990) ke API (1990-10-02)
+    // Catatan: _dateController.text berisi format display.
+    // Sebaiknya simpan DateTime asli di variabel terpisah, tapi untuk cepat kita parse balik:
+    String? birthDateApi;
+    try {
+      // Logic parsing sederhana berdasarkan format "2 Oktober 1990"
+      final parts = _dateController.text.split(' ');
+      if (parts.length == 3) {
+        final day = parts[0].padLeft(2, '0');
+        final year = parts[2];
+        final monthMap = {
+          'Januari': '01',
+          'Februari': '02',
+          'Maret': '03',
+          'April': '04',
+          'Mei': '05',
+          'Juni': '06',
+          'Juli': '07',
+          'Agustus': '08',
+          'September': '09',
+          'Oktober': '10',
+          'November': '11',
+          'Desember': '12',
+        };
+        final month = monthMap[parts[1]] ?? '01';
+        birthDateApi = "$year-$month-$day";
+      }
+    } catch (_) {}
+
+    try {
+      final response = await PatientService().updatePatientProfile(
+        fullName: _namaController.text,
+        gender: genderApi,
+        birthDate: birthDateApi,
+        // Tambahkan parameter lain jika service mendukung, misal phone/address
+      );
+
+      if (mounted) {
+        setState(() => isSaving = false);
+
+        if (response['success'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Profil berhasil diperbarui!"),
+              backgroundColor: Colors.green,
+            ),
+          );
+          // Kembali ke halaman sebelumnya dengan nilai true agar halaman depan refresh
+          Navigator.pop(context, true);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response['message'] ?? "Gagal memperbarui profil"),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   void _showConfirmationDialog() {
@@ -250,8 +385,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.pop(context);
-                          _saveProfile();
+                          Navigator.pop(context); // Tutup dialog
+                          _saveProfile(); // Jalankan fungsi simpan API
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2158A1),
@@ -366,7 +501,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ],
       ),
       child: DropdownButtonFormField<String>(
-        value: _selectedGender,
+        initialValue: _selectedGender,
         decoration: const InputDecoration(
           prefixIcon: Padding(
             padding: EdgeInsets.only(left: 15, right: 10),
@@ -399,38 +534,57 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // <--- PERBAIKAN UTAMA DI SINI: MENGGUNAKAN _profileImageFile DAN GESTUREDETECTOR --->
   Widget _buildProfileAvatar() {
+    final String initials = (patient?.user?.fullName ?? 'U').trim().isNotEmpty
+        ? patient!.user!.fullName!.trim()[0].toUpperCase()
+        : 'U';
+
+    ImageProvider? imageProvider;
+
+    if (_profileImageFile != null) {
+      imageProvider = FileImage(_profileImageFile!);
+    } else if (patient?.user?.profileImage != null &&
+        patient!.user!.profileImage!.isNotEmpty) {
+      imageProvider = NetworkImage(patient!.user!.profileImage!);
+    } else {
+      imageProvider = null;
+    }
+
     return Center(
       child: Stack(
         children: [
           CircleAvatar(
             radius: 60,
-            // Perbaikan: Menampilkan gambar dari File jika sudah dipilih, jika tidak dari Network
-            backgroundImage: _profileImageFile != null
-                ? FileImage(_profileImageFile!) as ImageProvider
-                : const NetworkImage(
-                    'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180',
-                  ),
-            backgroundColor: Colors.grey,
+            backgroundColor: Theme.of(context).primaryColor.withOpacity(0.15),
+            backgroundImage: imageProvider,
+            child: imageProvider == null
+                ? Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blueAccent,
+                    ),
+                  )
+                : null,
           ),
+
+          // ✅ Tombol ganti foto
           Positioned(
             bottom: 0,
             right: 0,
-            // Perbaikan: Menambahkan GestureDetector untuk memanggil fungsi pick image
             child: GestureDetector(
               onTap: _pickImageFromGallery,
               child: Container(
-                padding: const EdgeInsets.all(3),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: secondaryBlue,
-                  border: Border.all(color: secondaryBlue, width: 3),
                   borderRadius: BorderRadius.circular(50),
                 ),
                 child: const Icon(
-                  Icons.photo_camera_outlined,
+                  Icons.camera_alt_outlined,
                   color: Colors.white,
-                  size: 25,
+                  size: 22,
                 ),
               ),
             ),
@@ -439,6 +593,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
     );
   }
+
   // <--- AKHIR PERBAIKAN UTAMA --->
 
   Widget _buildSaveButton() {
@@ -463,7 +618,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ],
           ),
           child: ElevatedButton(
-            onPressed: _showConfirmationDialog,
+            // Disable tombol jika sedang proses saving
+            onPressed: isSaving ? null : _showConfirmationDialog,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               shadowColor: Colors.transparent,
@@ -493,6 +649,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Tampilkan Loading Indicator jika data sedang diambil
+    if (isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator(color: primaryBlue)),
+      );
+    }
+
+    // Tampilkan Loading Overlay (opsional/transparan) jika sedang menyimpan
+    if (isSaving) {
+      // Kita biarkan UI tetap muncul tapi user tahu proses sedang berjalan
+      // (Indikator bisa ditambahkan di tombol simpan, tapi karena tidak boleh ubah UI,
+      // kita andalkan SnackBar error/success setelah proses selesai).
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
