@@ -17,14 +17,14 @@ class DetailArtikelScreen extends StatelessWidget {
   final String content;
 
   const DetailArtikelScreen({
-    Key? key,
+    super.key,
     required this.imageUrl,
     required this.title,
     required this.author,
     required this.date,
     required this.labels,
     required this.content,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

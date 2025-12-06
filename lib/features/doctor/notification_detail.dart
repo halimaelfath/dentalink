@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 class NotificationDetailScreen extends StatelessWidget {
   final Map<String, dynamic> notificationData;
 
-  const NotificationDetailScreen({Key? key, required this.notificationData})
-    : super(key: key);
+  const NotificationDetailScreen({super.key, required this.notificationData});
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +259,6 @@ class NotificationDetailScreen extends StatelessWidget {
             onPressed: () {
               debugPrint('Tombol Lihat diklik!');
             },
-            child: Text('Lihat'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Color(0xFF3871B2),
               foregroundColor: Colors.white,
@@ -274,6 +272,7 @@ class NotificationDetailScreen extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
+            child: Text('Lihat'),
           ),
         ),
       ],

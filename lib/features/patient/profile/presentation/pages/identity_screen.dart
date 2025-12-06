@@ -109,7 +109,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
       );
     }
     @override
-    Widget _buildProfileAvatar(ImageProvider? imageProvider) {
+    Widget buildProfileAvatar(ImageProvider? imageProvider) {
       return Container(
         margin: const EdgeInsets.only(bottom: 20),
         child: CircleAvatar(
@@ -157,7 +157,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
         child: Column(
           children: [
             // Avatar & Nama
-            _buildProfileAvatar(
+            buildProfileAvatar(
               avatarUrl != null && avatarUrl.isNotEmpty
                   ? NetworkImage(avatarUrl)
                   : null,
