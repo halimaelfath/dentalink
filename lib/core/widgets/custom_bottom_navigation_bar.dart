@@ -44,6 +44,8 @@ class CustomBottomNavigationBar extends StatelessWidget {
                     isSelected: index == currentIndex,
                     onTap: () => onTap(index),
                     customIcon: item.customIcon,
+                    // Tambahkan ini: Mengirim status red dot ke NavItem
+                    showRedDot: item.showRedDot,
                   ),
                 );
               }),
@@ -59,11 +61,14 @@ class CustomBottomNavigationBarItem {
   final IconData icon;
   final String label;
   final Image? customIcon;
+  // Properti baru: Apakah item ini punya notifikasi?
+  final bool showRedDot;
 
   CustomBottomNavigationBarItem({
     required this.icon,
     required this.label,
     this.customIcon,
+    this.showRedDot = true, // Default false (mati)
   });
 }
 
@@ -73,6 +78,7 @@ class NavItem extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
   final Image? customIcon;
+  final bool showRedDot; // Terima data di sini
 
   const NavItem({
     super.key,
@@ -81,46 +87,61 @@ class NavItem extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.customIcon,
+    required this.showRedDot,
   });
 
   @override
   Widget build(BuildContext context) {
     final Color iconColor = isSelected ? Colors.white : Colors.black;
 
-    final Widget content = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        (customIcon != null)
-            ? SizedBox(
-                width: 18,
-                height: 18,
-                child: Center(
-                  child: ImageIcon(
-                    customIcon!.image,
-                    color: iconColor,
-                    size: 18,
-                  ),
+    // --- Helper untuk membuat Icon + Red Dot ---
+    Widget buildIconWithBadge(double size) {
+      // 1. Tentukan Widget Icon dasarnya
+      Widget baseIcon = (customIcon != null)
+          ? SizedBox(
+              width: size,
+              height: size,
+              child: ImageIcon(
+                customIcon!.image,
+                color: iconColor,
+                size: size,
+              ),
+            )
+          : Icon(icon, color: iconColor, size: size + 4);
+
+      // 2. Jika showRedDot false, kembalikan icon biasa
+      if (!showRedDot) return baseIcon;
+
+      // 3. Jika true, tumpuk dengan titik merah
+      return Stack(
+        clipBehavior: Clip.none, // Agar titik bisa keluar sedikit dari area icon
+        children: [
+          baseIcon,
+          Positioned(
+            right: -2, // Geser ke kanan atas
+            top: -2,
+            child: Container(
+              width: 10, // Ukuran titik merah
+              height: 10,
+              decoration: BoxDecoration(
+                color: Colors.red, // Warna merah
+                shape: BoxShape.circle,
+                border: Border.all(
+                  // Kasih border putih/biru supaya kontras
+                  color: isSelected ? AppColors.darkBlue : Colors.white,
+                  width: 1.5,
                 ),
-              )
-            : Icon(icon, color: iconColor, size: 22),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.black,
-            fontSize: 11,
-            height: 1.1,
+              ),
+            ),
           ),
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
+        ],
+      );
+    }
 
     return GestureDetector(
       onTap: onTap,
       child: isSelected
+          // TAMPILAN SAAT DIPILIH (SELECTED)
           ? Container(
               width: 52,
               height: 52,
@@ -136,13 +157,8 @@ class NavItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    (customIcon != null)
-                        ? ImageIcon(
-                            customIcon!.image,
-                            color: Colors.white,
-                            size: 16,
-                          )
-                        : Icon(icon, color: Colors.white, size: 20),
+                    // Panggil helper icon (ukuran 18 untuk selected)
+                    buildIconWithBadge(18),
                     const SizedBox(height: 2),
                     Text(
                       label,
@@ -159,6 +175,7 @@ class NavItem extends StatelessWidget {
                 ),
               ),
             )
+          // TAMPILAN SAAT TIDAK DIPILIH (UNSELECTED)
           : Container(
               padding: const EdgeInsets.symmetric(
                 vertical: 4.0,
@@ -168,7 +185,25 @@ class NavItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 color: Colors.transparent,
               ),
-              child: content,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Panggil helper icon (ukuran 22 untuk unselected)
+                  buildIconWithBadge(22),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 11,
+                      height: 1.1,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
     );
   }
