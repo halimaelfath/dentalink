@@ -34,6 +34,46 @@ class _ArticleCardState extends State<ArticleCard> {
     }
   }
 
+  // --- FUNGSI WARNA TAG ---
+  Map<String, Color> _getStyleForTag(String tag) {
+    // Default Style (Lainnya / Ungu)
+    Color bgColor = const Color(0xFFE9D5FF);
+    Color borderColor = const Color(0xFF6B21A8);
+    Color textColor = const Color(0xFF6B21A8);
+
+    switch (tag.toLowerCase()) {
+      case 'kesehatan gigi':
+        bgColor = const Color(0xFFBBF7D0);
+        borderColor = const Color(0xFF166534);
+        textColor = const Color(0xFF166534);
+        break;
+      case 'saran dokter':
+        bgColor = const Color(0xFFBFDBFE);
+        borderColor = const Color(0xFF1E40AF);
+        textColor = const Color(0xFF1E40AF);
+        break;
+      case 'tips dan trik':
+        bgColor = const Color(0xFFFEF08A);
+        borderColor = const Color(0xFF854D0E);
+        textColor = const Color(0xFF854D0E);
+        break;
+      case 'penyakit':
+        bgColor = const Color(0xFFFECACA);
+        borderColor = const Color(0xFF991B1B);
+        textColor = const Color(0xFF991B1B);
+        break;
+      case 'lainnya':
+      default:
+        break;
+    }
+
+    return {
+      'bg': bgColor,
+      'border': borderColor,
+      'text': textColor,
+    };
+  }
+
   // FUNGSI TOGGLE
   void _handleToggleSave() async {
     setState(() {
@@ -90,11 +130,13 @@ class _ArticleCardState extends State<ArticleCard> {
               padding: EdgeInsets.fromLTRB(14, 20, 14, 0),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
+                child: SizedBox(
+                  height: 200,
+                  width: double.infinity,
                   child: Image.network(
                     widget.data.imageUrl,
                     width: double.infinity,
+                    height: 200,
                     fit: BoxFit.cover,
                     errorBuilder: (c, o, s) => Container(color: Colors.grey),
                   ),
@@ -110,16 +152,27 @@ class _ArticleCardState extends State<ArticleCard> {
                 children: [
                   // Tags
                   Wrap(
-                    spacing: 8, runSpacing: 8,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: widget.data.tags.map((t) {
+                      // Ambil style berdasarkan nama tag
+                      final styles = _getStyleForTag(t);
+                      
                       return Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Color(0xFFBAE6FD),
+                          color: styles['bg'], // Warna Background Dinamis
                           borderRadius: BorderRadius.circular(25),
-                          border: Border.all(color: Color(0xFF1E3A8A)),
+                          border: Border.all(color: styles['border']!), // Warna Border Dinamis
                         ),
-                        child: Text(t, style: TextStyle(fontSize: 12, color: Colors.black)),
+                        child: Text(
+                          t, 
+                          style: TextStyle(
+                            fontSize: 12, 
+                            color: styles['text'], // Warna Teks Dinamis
+                            fontWeight: FontWeight.w500,
+                          )
+                        ),
                       );
                     }).toList(),
                   ),

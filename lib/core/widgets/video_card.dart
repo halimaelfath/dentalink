@@ -95,11 +95,13 @@ class _VideoCardState extends State<VideoCard> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
+                  child: SizedBox(
+                    height: 200,
+                    width: double.infinity,
                     child: Image.network(
                       widget.data.thumbnailUrl,
                       width: double.infinity,
+                      height:200,
                       fit: BoxFit.cover,
                       errorBuilder: (c, o, s) => Container(color: Colors.black),
                     ),

@@ -206,7 +206,14 @@ class _VideoTampilPageState extends State<VideoTampilPage> {
                       SizedBox(height: 16),
                       Divider(),
                       SizedBox(height: 16),
-                      Text("Selamat menonton video edukasi ini...", style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.5)),
+                      Text(
+                        "Selamat menonton video edukasi ini.....",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[800],
+                          height: 1.5,
+                        ),
+                      ),
                       const SizedBox(height: 40),
                     ],
                   ),

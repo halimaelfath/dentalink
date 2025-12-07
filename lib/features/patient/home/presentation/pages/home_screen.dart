@@ -1,10 +1,10 @@
-import 'package:dentalink/features/patient/video/presentation/pages/video_show.dart';
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/services/article_api_service.dart';
 import 'package:dentalink/core/services/video_api_service.dart';
 import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/models/video_model.dart';
-import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
+import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // --- HELPER UNTUK UKURAN CAROUSEL ---
@@ -97,7 +97,7 @@ class PatientHomeScreen extends StatelessWidget {
 }
 
 //
-// 6️⃣ ARTIKEL DENTALINK (API + CAROUSEL STYLE)
+// ARTIKEL DENTALINK (API + CAROUSEL STYLE)
 //
 class _ArtikelSection extends StatefulWidget {
   final VoidCallback? onGoToArticles;
@@ -121,6 +121,8 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
   Widget build(BuildContext context) {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
+
+    const double fixedSectionHeight = 390;
 
     return Column(
       children: [
@@ -172,7 +174,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21.0),
           child: SizedBox(
-            height: 258,
+            height: fixedSectionHeight,
             width: double.infinity,
             child: FutureBuilder<List<ArticleModel>>(
               future: futureArticles,
@@ -188,24 +190,23 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
                 }
 
                 final articles = snapshot.data!;
+                final int displayCount = articles.length > 3 ? 3 : articles.length;
                 return PageView.builder(
                   controller: PageController(viewportFraction: viewportFraction),
                   padEnds: false,
-                  itemCount: articles.length,
+                  itemCount: displayCount,
                   itemBuilder: (context, index) {
+                    final article = articles[index];
                     // Logic Carousel: Align TopCenter + Padding Kanan (kecuali item terakhir)
                     return Align(
                       alignment: Alignment.topCenter,
                       child: Padding(
                         padding: EdgeInsets.only(
-                          right: index == articles.length - 1 ? 0 : 16,
+                          right: index == displayCount - 1 ? 0 : 16,
                         ),
                         child: SizedBox(
                           width: cardWidth,
-                          child: _ArtikelCard(
-                            width: cardWidth,
-                            article: articles[index],
-                          ),
+                          child: ArticleCard(data: article),
                         ),
                       ),
                     );
@@ -220,151 +221,8 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
   }
 }
 
-// Widget Kartu Artikel (Styling Container + Border)
-class _ArtikelCard extends StatefulWidget {
-  final double width;
-  final ArticleModel article;
-
-  const _ArtikelCard({required this.width, required this.article});
-
-  @override
-  State<_ArtikelCard> createState() => _ArtikelCardState();
-}
-
-class _ArtikelCardState extends State<_ArtikelCard> {
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () async {
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (c) => const Center(child: CircularProgressIndicator()),
-        );
-
-        try {
-          // Fetch detail artikel sebelum pindah halaman
-          final detail = await ArticleApiService().fetchArticleDetail(widget.article.id);
-          if (!mounted) return;
-          Navigator.pop(context); 
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => DetailArtikelScreen(article: detail),
-            ),
-          );
-        } catch (e) {
-          if (!mounted) return;
-          Navigator.pop(context); 
-          ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text("Gagal memuat artikel: $e")));
-        }
-      },
-      borderRadius: BorderRadius.circular(16.0),
-      child: Container(
-        width: widget.width,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(color: Colors.grey.shade300, width: 1.0), // Styling Border Lama
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Gambar Artikel
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
-              child: SizedBox(
-                width: double.infinity,
-                height: 150,
-                child: (widget.article.imageUrl.isNotEmpty)
-                    ? Image.network(
-                        widget.article.imageUrl,
-                        width: double.infinity,
-                        height: 150,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.image_not_supported),
-                        ),
-                      )
-                    : Container(
-                        color: Colors.grey.shade200,
-                        child: const Icon(Icons.image_not_supported),
-                      ),
-              ),
-            ),
-            // Konten Teks
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8.0,
-                    runSpacing: 4.0,
-                    children: widget.article.tags
-                        .map((tag) => _ArticleTagChip(label: tag))
-                        .toList(),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.article.title,
-                    style: const TextStyle(
-                      color: Colors.black87,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ArticleTagChip extends StatelessWidget {
-  final String label;
-  const _ArticleTagChip({required this.label});
-
-  ({Color background, Color foreground}) _getColors() {
-    // Logic warna tag
-    switch (label) {
-      case 'Kesehatan Gigi': return (background: const Color(0xFFA7F3D0), foreground: const Color(0xFF065F46));
-      case 'Tips dan Trik': return (background: const Color(0xFFFDE68A), foreground: const Color(0xFFB45309));
-      case 'Saran Dokter': return (background: const Color(0xFFBAE6FD), foreground: const Color(0xFF1E3A8A));
-      case 'Penyakit': return (background: const Color(0xFFFECACA), foreground: const Color(0xFFB91C1C));
-      case 'Lainnya': return (background: const Color(0xFFDDD6FE), foreground: const Color(0xFF5B21B6));
-      default: return (background: Colors.grey.shade100, foreground: Colors.grey.shade800);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _getColors();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.foreground.withOpacity(0.5), width: 1.5),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: colors.foreground),
-      ),
-    );
-  }
-}
-
 //
-// 7️⃣ VIDEO EDUKASI (API + CAROUSEL STYLE)
+// VIDEO EDUKASI (API + CAROUSEL STYLE)
 //
 class _VideoEdukasiSection extends StatefulWidget {
   final VoidCallback? onGoToVideos;
@@ -388,6 +246,8 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
   Widget build(BuildContext context) {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
+
+    const double fixedSectionHeight = 260;
 
     return Column(
       children: [
@@ -437,7 +297,7 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21.0),
           child: SizedBox(
-            height: 191,
+            height: fixedSectionHeight,
             width: double.infinity,
             child: FutureBuilder<List<VideoModel>>(
               future: futureVideos,
@@ -451,10 +311,12 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
                 }
 
                 final videos = snapshot.data!;
+                final int displayCount = videos.length > 3 ? 3 : videos.length;
+
                 return PageView.builder(
                   controller: PageController(viewportFraction: viewportFraction),
                   padEnds: false,
-                  itemCount: videos.length,
+                  itemCount: displayCount,
                   itemBuilder: (context, index) {
                     return Align(
                       alignment: Alignment.topCenter,
@@ -464,10 +326,7 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
                         ),
                         child: SizedBox(
                           width: cardWidth,
-                          child: _VideoCard(
-                            width: cardWidth,
-                            video: videos[index],
-                          ),
+                          child: VideoCard(data: videos[index]),
                         ),
                       ),
                     );
@@ -482,110 +341,7 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
   }
 }
 
-// Widget Kartu Video (Styling Container + Border Lama, Data Baru)
-class _VideoCard extends StatefulWidget {
-  final double width;
-  final VideoModel video;
-
-  const _VideoCard({required this.width, required this.video});
-
-  @override
-  State<_VideoCard> createState() => _VideoCardState();
-}
-
-class _VideoCardState extends State<_VideoCard> {
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => VideoTampilPage(video: widget.video),
-          ),
-        );
-      },
-      child: Container( // Menggunakan Container, bukan Card, agar konsisten dengan file lama
-        width: widget.width,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(color: Colors.grey.shade300, width: 1.0),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // --- THUMBNAIL VIDEO ---
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 140, // Tinggi Gambar (Total 191)
-                    child: Image.network(
-                      widget.video.thumbnailUrl,
-                      width: double.infinity,
-                      height: 140,
-                      fit: BoxFit.cover,
-                      errorBuilder: (c, o, s) => Container(
-                        width: double.infinity,
-                        height: 140,
-                        color: Colors.grey.shade200,
-                        child: const Icon(Icons.videocam_off_outlined),
-                      ),
-                    ),
-                  ),
-                ),
-                // Icon Play Bulat Hitam (Style Lama)
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: 36,
-                  ),
-                ),
-              ],
-            ),
-
-            // --- JUDUL ---
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    widget.video.title,
-                    style: const TextStyle(
-                      color: Colors.black87,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ... (Widget lain seperti _HeaderBackground, _HeaderContent, dll tetap sama) ...
-// Silakan copy paste bagian Header, MenuButtons, PromotionSection dari kode sebelumnya
-// karena tidak ada perubahan logika di bagian tersebut.
-
-// 1️⃣ LATAR BELAKANG HEADER
+// LATAR BELAKANG HEADER
 class _HeaderBackground extends StatelessWidget {
   const _HeaderBackground();
   @override
@@ -607,7 +363,7 @@ class _HeaderBackground extends StatelessWidget {
   }
 }
 
-// 2️⃣ KONTEN HEADER (LOGO & PROFIL)
+// KONTEN HEADER (LOGO & PROFIL)
 class _HeaderContent extends StatelessWidget {
   const _HeaderContent();
   @override
@@ -719,7 +475,7 @@ class _HeaderContent extends StatelessWidget {
   }
 }
 
-// 3️⃣ KARTU DENTA POINT
+// KARTU DENTA POINT
 class _DentaPointCard extends StatelessWidget {
   const _DentaPointCard();
   @override
@@ -831,7 +587,7 @@ class _DentaPointCard extends StatelessWidget {
   }
 }
 
-// 4️⃣ MENU BUTTONS
+// MENU BUTTONS
 class _MenuButtons extends StatelessWidget {
   final VoidCallback? onGoToEducation;
   const _MenuButtons({this.onGoToEducation});
@@ -963,7 +719,7 @@ class _StyledMenuButton extends StatelessWidget {
   }
 }
 
-// 5️⃣ PROMOSI
+// PROMOSI
 class _PromotionSection extends StatelessWidget {
   const _PromotionSection();
   @override
