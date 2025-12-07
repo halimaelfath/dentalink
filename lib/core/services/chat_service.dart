@@ -25,6 +25,11 @@ class ChatService {
     return await MessageService.getMessages(userId);
   }
 
+  // Method untuk mendapatkan pesan hanya dari konsultasi aktif
+  static Future<List<Message>> getActiveConsultationMessages(int userId) async {
+    return await MessageService.getActiveConsultationMessages(userId);
+  }
+
   // Method untuk mendapatkan kontak (pengguna yang pernah berinteraksi)
   static Future<List<User>> getContacts() async {
     return await MessageService.getContacts();
@@ -371,7 +376,7 @@ class ChatService {
     }
   }
 
-  // Fungsi baru untuk mendapatkan konsultasi yang telah diakhiri
+  // Fungsi untuk mendapatkan konsultasi yang telah diakhiri dengan penanganan role
   static Future<List<ConsultationModel.Consultation>> getEndedConsultations() async {
     final String? token = await _getToken();
     if (token == null) {
@@ -380,14 +385,88 @@ class ChatService {
     }
 
     try {
-      final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/ended'),
+      // Ambil informasi role pengguna untuk menentukan endpoint yang tepat
+      final userInfoResponse = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/user'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
       );
+
+      String userRole = '';
+      String endpoint = '${ApiConstants.BASE_URL}/consultations/ended'; // Default endpoint
+
+      if (userInfoResponse.statusCode == 200) {
+        final userInfo = json.decode(userInfoResponse.body)['data'];
+
+        // Ambil role dengan pendekatan yang lebih fleksibel untuk menangani berbagai struktur data
+        final roleData = userInfo['role'] ?? userInfo['user_role'] ?? userInfo['role_name'];
+
+        if (roleData != null) {
+          if (roleData is String) {
+            // Jika role adalah string, langsung gunakan
+            userRole = roleData.toLowerCase();
+          } else if (roleData is int) {
+            // Jika role adalah integer, ambil dari field lain
+            userRole = (userInfo['role_name'] ?? userInfo['name'] ?? userInfo['user_type'] ?? userInfo['user'] ?? 'unknown').toString().toLowerCase();
+          } else if (roleData is Map<String, dynamic>) {
+            // Jika role adalah objek, ambil role_name dari dalamnya
+            userRole = (roleData['role_name'] ?? roleData['name'] ?? roleData['role_name'] ?? '').toString().toLowerCase();
+          } else {
+            userRole = roleData.toString().toLowerCase();
+          }
+        } else {
+          // Jika tidak ada informasi role, coba ambil langsung dari user info
+          userRole = (userInfo['role_name'] ?? userInfo['role']?.toString() ?? userInfo['name'] ?? 'unknown').toLowerCase();
+        }
+
+        // Pastikan kita hanya mengambil bagian pertama jika role memiliki informasi tambahan
+        userRole = userRole.split(' ')[0].toLowerCase();
+
+        // Pilih endpoint berdasarkan role pengguna
+        endpoint = userRole.contains('pasien') || userRole.contains('patient') || userRole.contains('patient')
+            ? '${ApiConstants.BASE_URL}/consultations/patient/ended'
+            : '${ApiConstants.BASE_URL}/consultations/ended';
+      }
+
+      final response = await http.get(
+        Uri.parse(endpoint),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      // Handle fallback jika endpoint gagal karena hak akses (403)
+      if (response.statusCode == 403) {
+        print('Gagal mengakses endpoint berdasarkan role: $endpoint, mencoba fallback...');
+
+        // Coba endpoint yang berlawanan
+        String alternateEndpoint = endpoint.contains('patient/ended')
+            ? '${ApiConstants.BASE_URL}/consultations/ended'
+            : '${ApiConstants.BASE_URL}/consultations/patient/ended';
+
+        print('Mencoba alternate endpoint: $alternateEndpoint');
+        final alternateResponse = await http.get(
+          Uri.parse(alternateEndpoint),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        );
+
+        if (alternateResponse.statusCode == 200) {
+          final List<dynamic> data = json.decode(alternateResponse.body)['data'];
+          return data.map((json) => ConsultationModel.Consultation.fromJson(json)).toList();
+        } else {
+          print('Gagal mengambil konsultasi: ${alternateResponse.statusCode} - ${alternateResponse.body}');
+          return [];
+        }
+      }
 
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body)['data'];
@@ -809,5 +888,118 @@ class ChatService {
       // Jika terjadi error, kembalikan userId sebagai fallback
       return userId;
     }
+  }
+
+  // Fungsi untuk mendapatkan semua konsultasi dengan user tertentu
+  static Future<List<ConsultationModel.Consultation>> getUserConsultations(int userId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/messages/user-consultations/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          final List<dynamic> consultations = data['data'];
+          return consultations.map((json) => ConsultationModel.Consultation.fromJson(json)).toList();
+        } else {
+          print('Failed to get user consultations: ${data['message']}');
+          return [];
+        }
+      } else {
+        print('Failed to get user consultations: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error getting user consultations: $e');
+      return [];
+    }
+  }
+
+  // Fungsi untuk mendapatkan pesan berdasarkan ID konsultasi
+  static Future<List<Message>> getMessagesByConsultation(int consultationId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa mengambil pesan berdasarkan konsultasi');
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/messages/consultation/$consultationId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          final List<dynamic> messagesData = data['data'];
+          return messagesData.map((json) => Message.fromJson(json)).toList();
+        } else {
+          print('Failed to get messages by consultation: ${data['message']}');
+          return [];
+        }
+      } else {
+        print('Failed to get messages by consultation: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error getting messages by consultation: $e');
+      return [];
+    }
+  }
+
+  // Fungsi untuk mendapatkan riwayat konsultasi lengkap dengan user tertentu
+  static Future<List<dynamic>> getConsultationHistoryWithUser(int userId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/messages/consultation-history/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          return data['data']; // Return raw data since it contains consultation objects with messages
+        } else {
+          print('Failed to get consultation history: ${data['message']}');
+          return [];
+        }
+      } else {
+        print('Failed to get consultation history: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error getting consultation history: $e');
+      return [];
+    }
+  }
+
+  // Fungsi untuk membersihkan pesan lokal untuk user tertentu (untuk membuat sesi baru yang bersih)
+  static Future<void> clearLocalMessagesForUser(int userId) async {
+    await LocalChatService.clearChatHistory(userId);
   }
 }

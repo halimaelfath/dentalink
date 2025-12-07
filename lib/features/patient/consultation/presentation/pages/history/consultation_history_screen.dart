@@ -1,61 +1,55 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/constants/api_constants.dart';
+import 'consultation_detail_history_screen.dart'; // Import halaman detail riwayat
 
-class ConsultationHistoryScreen extends StatelessWidget {
+class ConsultationHistoryScreen extends StatefulWidget {
   const ConsultationHistoryScreen({super.key});
 
-  // Data dummy untuk ditampilkan di list
-  final List<Map<String, String>> consultationHistory = const [
-    // ... (data dummy tetap sama)
-    {
-      "doctor": "dr. Bagas Sumanto",
-      "specialty": "Spesialis Konservasi Gigi",
-      "date": "21/10/2025",
-      "avatar": "https://picsum.photos/seed/img1/200",
-    },
-    {
-      "doctor": "dr. Anisa Putri",
-      "specialty": "Dokter Gigi Umum",
-      "date": "15/09/2025",
-      "avatar": "https://picsum.photos/seed/img2/200",
-    },
-    {
-      "doctor": "dr. Bagas Sumanto",
-      "specialty": "Spesialis Konservasi Gigi",
-      "date": "21/10/2025",
-      "avatar": "https://picsum.photos/seed/img1/200",
-    },
-    {
-      "doctor": "dr. Anisa Putri",
-      "specialty": "Dokter Gigi Umum",
-      "date": "15/09/2025",
-      "avatar": "https://picsum.photos/seed/img2/200",
-    },
-    {
-      "doctor": "dr. Bagas Sumanto",
-      "specialty": "Spesialis Konservasi Gigi",
-      "date": "21/10/2025",
-      "avatar": "https://picsum.photos/seed/img1/200",
-    },
-    {
-      "doctor": "dr. Anisa Putri",
-      "specialty": "Dokter Gigi Umum",
-      "date": "15/09/2025",
-      "avatar": "https://picsum.photos/seed/img2/200",
-    },
-    {
-      "doctor": "dr. Bagas Sumanto",
-      "specialty": "Spesialis Konservasi Gigi",
-      "date": "21/10/2025",
-      "avatar": "https://picsum.photos/seed/img1/200",
-    },
-    {
-      "doctor": "dr. Anisa Putri",
-      "specialty": "Dokter Gigi Umum",
-      "date": "15/09/2025",
-      "avatar": "https://picsum.photos/seed/img2/200",
-    },
-    // ...
-  ];
+  @override
+  State<ConsultationHistoryScreen> createState() => _ConsultationHistoryScreenState();
+}
+
+class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
+  List<Map<String, dynamic>> consultationHistory = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConsultationHistory();
+  }
+
+  Future<void> _loadConsultationHistory() async {
+    try {
+      // Ambil riwayat konsultasi dari backend
+      final consultations = await ChatService.getEndedConsultations(); // Ambil semua konsultasi yang telah diakhiri
+
+      setState(() {
+        consultationHistory = consultations.map((consultation) => {
+          'doctor': consultation.doctor?.user?.name ?? 'Dokter Tidak Dikenal',
+          'specialty': consultation.doctor?.user?.specialization ?? 'Spesialisasi Tidak Diketahui',
+          'date': consultation.updatedAt != null ?
+            '${DateTime.parse(consultation.updatedAt!).day}/${DateTime.parse(consultation.updatedAt!).month}/${DateTime.parse(consultation.updatedAt!).year}' :
+            'Tanggal Tidak Diketahui',
+          'avatar': consultation.doctor?.user?.avatar ?? '', // Gunakan avatar dokter
+          'consultation_id': consultation.consultationId, // Simpan ID konsultasi untuk akses nanti
+          'status': consultation.status,
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Gagal memuat riwayat konsultasi: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +200,22 @@ class ConsultationHistoryScreen extends StatelessWidget {
           // Kita bungkus dengan InkWell agar tetap bisa di-tap
           child: InkWell(
             onTap: () {
-              // Aksi saat item di tap, misal buka detail konsultasi
+              // Navigasi ke halaman detail riwayat konsultasi
+              // Kita perlu mengganti ini agar membuka halaman detail pesan berdasarkan ID konsultasi
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ConsultationDetailHistoryScreen(
+                    consultation: {
+                      'doctor': item['doctor'],
+                      'specialty': item['specialty'],
+                      'date': item['date'],
+                      'avatar': item['avatar'] ?? '',
+                    },
+                    consultationId: item['consultation_id'], // Tambahkan ID konsultasi untuk mengakses pesan
+                  ),
+                ),
+              );
             },
             borderRadius: BorderRadius.circular(15),
             child: Padding(

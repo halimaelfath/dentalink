@@ -126,6 +126,16 @@ class WebSocketService {
         }
       });
 
+      // Tambahkan listener untuk notifikasi penutupan konsultasi
+      _socket!.on('consultation_ended', (data) {
+        print('Consultation ended notification received: $data');
+        // Panggil semua listener status update untuk notifikasi ini juga
+        // Karena notifikasi ini mirip dengan status update
+        for (var listener in _statusUpdateListeners) {
+          listener(data);
+        }
+      });
+
     } catch (e) {
       print('WebSocket connection error: $e');
       _isConnected = false;
