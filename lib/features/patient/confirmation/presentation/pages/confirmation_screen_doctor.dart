@@ -83,10 +83,11 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
                     return null;
                   }),
                 ),
-                onPressed: () {
+                onPressed: () async {
                   Navigator.of(context).pop(); // Tutup Popup
-                  
+
                   // --- NAVIGASI LANGSUNG KE ROOM CHAT ---
+                  // Kita akan kirim pesan "Halo dok" otomatis setelah pindah ke halaman chat
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) => ChatScreen(
@@ -95,6 +96,7 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
                         doctorRole: doctor.specialization ?? 'Spesialis',
                         doctorAvatar: doctor.avatar ?? 'assets/images/ava.jpg',
                         isOnline: doctor.isOnline ?? false,
+                        sendOpeningMessage: true, // Tandai bahwa pesan pembukaan harus dikirim
                       ),
                     ),
                   );

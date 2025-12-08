@@ -1,104 +1,60 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-// Sesuaikan import ini jika Anda menggunakan struktur file yang berbeda
-import 'consultation_history_detail_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/constants/api_constants.dart';
+import 'consultation_detail_history_screen.dart'; // Import halaman detail riwayat
 
 class ConsultationHistoryScreen extends StatefulWidget {
-  const ConsultationHistoryScreen({Key? key}) : super(key: key);
+  const ConsultationHistoryScreen({super.key});
 
   @override
-  State<ConsultationHistoryScreen> createState() =>
-      _ConsultationHistoryScreenState();
+  State<ConsultationHistoryScreen> createState() => _ConsultationHistoryScreenState();
 }
-
-// --- Data Model ---
-class ConsultationHistory {
-  final String doctorName;
-  final String specialty;
-  final DateTime date;
-  final String imageUrl;
-
-  ConsultationHistory({
-    required this.doctorName,
-    required this.specialty,
-    required this.date,
-    required this.imageUrl,
-  });
-}
-// ------------------
 
 class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
-  String selectedSort = 'Tanggal terbaru';
-  String searchQuery = '';
-  // Data dummy
-  List<ConsultationHistory> allConsultations = [
-    ConsultationHistory(
-      doctorName: 'dr. Bagas Sumanto',
-      specialty: 'Spesialis Konservasi Gigi',
-      date: DateTime(2025, 10, 25),
-      imageUrl: 'https://picsum.photos/seed/img1/200',
-    ),
-    ConsultationHistory(
-      doctorName: 'dr. Anisa Putri',
-      specialty: 'Spesialis Konservasi Gigi',
-      date: DateTime(2025, 10, 24),
-      imageUrl: 'https://picsum.photos/seed/img2/200',
-    ),
-    ConsultationHistory(
-      doctorName: 'dr. Bagas Sumanto',
-      specialty: 'Spesialis Konservasi Gigi',
-      date: DateTime(2025, 10, 23),
-      imageUrl: 'https://picsum.photos/seed/img1/200',
-    ),
-    ConsultationHistory(
-      doctorName: 'dr. Anisa Putri',
-      specialty: 'Spesialis Konservasi Gigi',
-      date: DateTime(2025, 10, 22),
-      imageUrl: 'https://picsum.photos/seed/img2/200',
-    ),
-    ConsultationHistory(
-      doctorName: 'dr. Budi Santoso',
-      specialty: 'Spesialis Ortodonti',
-      date: DateTime(2025, 10, 20),
-      imageUrl: 'https://picsum.photos/seed/img1/200',
-    ),
-    ConsultationHistory(
-      doctorName: 'dr. Citra Dewi',
-      specialty: 'Spesialis Bedah Mulut',
-      date: DateTime(2025, 10, 19),
-      imageUrl: 'https://picsum.photos/seed/img2/200',
-    ),
-  ];
+  List<Map<String, dynamic>> consultationHistory = [];
+  bool _isLoading = true;
 
-  List<ConsultationHistory> get filteredConsultations {
-    List<ConsultationHistory> list = allConsultations.where((consultation) {
-      final query = searchQuery.toLowerCase();
-      final name = consultation.doctorName.toLowerCase();
-      final specialty = consultation.specialty.toLowerCase();
-      return name.contains(query) || specialty.contains(query);
-    }).toList();
-
-    _sortConsultations(list);
-    return list;
+  @override
+  void initState() {
+    super.initState();
+    _loadConsultationHistory();
   }
 
-  void _sortConsultations(List<ConsultationHistory> listToSort) {
-    switch (selectedSort) {
-      case 'Tanggal terbaru':
-        listToSort.sort((a, b) => b.date.compareTo(a.date));
-        break;
-      case 'Tanggal terlama':
-        listToSort.sort((a, b) => a.date.compareTo(b.date));
-        break;
-      case 'Nama dokter A → Z':
-        listToSort.sort((a, b) => a.doctorName.compareTo(b.doctorName));
-        break;
-      case 'Nama dokter Z → A':
-        listToSort.sort((a, b) => b.doctorName.compareTo(a.doctorName));
-        break;
+  Future<void> _loadConsultationHistory() async {
+    try {
+      // Ambil riwayat konsultasi dari backend
+      final consultations = await ChatService.getEndedConsultations(); // Ambil semua konsultasi yang telah diakhiri
+
+      setState(() {
+        consultationHistory = consultations.map((consultation) => {
+          'doctor': consultation.doctor?.user?.name ?? 'Dokter Tidak Dikenal',
+          'specialty': consultation.doctor?.user?.specialization ?? 'Spesialisasi Tidak Diketahui',
+          'date': consultation.updatedAt != null ?
+            '${DateTime.parse(consultation.updatedAt!).day}/${DateTime.parse(consultation.updatedAt!).month}/${DateTime.parse(consultation.updatedAt!).year}' :
+            'Tanggal Tidak Diketahui',
+          'avatar': consultation.doctor?.user?.avatar ?? '', // Gunakan avatar dokter
+          'consultation_id': consultation.consultationId, // Simpan ID konsultasi untuk akses nanti
+          'status': consultation.status,
+        }).toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Gagal memuat riwayat konsultasi: $e');
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
+  String searchQuery = '';
+
   void _showSortBottomSheet() {
+    // Placeholder untuk sort functionality
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -107,48 +63,32 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'SORT BY',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _buildSortOption('Tanggal terbaru'),
-              _buildSortOption('Tanggal terlama'),
-              _buildSortOption('Nama dokter A → Z'),
-              _buildSortOption('Nama dokter Z → A'),
-              const SizedBox(height: 10),
-            ],
-          ),
+          child: const Text('Sort options coming soon'),
         );
       },
     );
   }
 
-  Widget _buildSortOption(String option) {
-    return RadioListTile<String>(
-      title: Text(option, style: const TextStyle(fontSize: 15)),
-      value: option,
-      groupValue: selectedSort,
-      onChanged: (value) {
-        setState(() {
-          selectedSort = value!;
-        });
-        Navigator.pop(context);
-      },
-      activeColor: const Color(0xFF4DAFFF),
-    );
+  List<Map<String, dynamic>> get filteredConsultations {
+    if (searchQuery.isEmpty) {
+      return consultationHistory;
+    }
+    return consultationHistory.where((item) {
+      final doctor = (item['doctor'] ?? '').toString().toLowerCase();
+      final specialty = (item['specialty'] ?? '').toString().toLowerCase();
+      final query = searchQuery.toLowerCase();
+      return doctor.contains(query) || specialty.contains(query);
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     final listToShow = filteredConsultations;
 
     return Scaffold(
@@ -309,128 +249,104 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       itemCount: listToShow.length,
                       itemBuilder: (context, index) {
-                        return ConsultationCard(
-                          consultation: listToShow[index],
+                        final item = listToShow[index];
+                        return Card(
+                          color: Colors.white,
+                          elevation: 2,
+                          shadowColor: Colors.grey.withOpacity(0.2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ConsultationDetailHistoryScreen(
+                                    consultation: {
+                                      'doctor': item['doctor'],
+                                      'specialty': item['specialty'],
+                                      'date': item['date'],
+                                      'avatar': item['avatar'] ?? '',
+                                    },
+                                    consultationId: item['consultation_id'],
+                                  ),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(15),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.network(
+                                      item['avatar'] ?? '',
+                                      width: 50,
+                                      height: 50,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        return Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey[300],
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Icon(Icons.person, color: Colors.grey[600]),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 15),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              item['doctor'] ?? 'Dokter',
+                                              style: const TextStyle(
+                                                fontFamily: 'Instrument Sans',
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                            Text(
+                                              item['date'] ?? '',
+                                              style: const TextStyle(
+                                                fontFamily: 'Instrument Sans',
+                                                fontWeight: FontWeight.w500,
+                                                color: Colors.grey,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          item['specialty'] ?? 'Spesialis',
+                                          style: const TextStyle(
+                                            fontFamily: 'Istok Web',
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         );
                       },
                     ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class ConsultationCard extends StatelessWidget {
-  final ConsultationHistory consultation;
-
-  const ConsultationCard({Key? key, required this.consultation})
-    : super(key: key);
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        // --- NAVIGASI KE DETAIL SCREEN BARU ---
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ConsultationHistoryDetailScreen(
-              doctorName: consultation.doctorName,
-              doctorImage: consultation.imageUrl,
-            ),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 15),
-        width: 352,
-        height: 88,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              // Doctor Avatar
-              Container(
-                width: 55,
-                height: 55,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE3F2FD),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    consultation.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.person,
-                        size: 35,
-                        color: Color(0xFF4DAFFF),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 15),
-              // Doctor Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      consultation.doctorName,
-                      style: const TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF000000),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      consultation.specialty,
-                      style: const TextStyle(
-                        fontFamily: 'Istok Web',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF000000),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Date
-              Text(
-                _formatDate(consultation.date),
-                style: TextStyle(
-                  fontFamily: 'Instrument Sans',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF000000).withOpacity(0.5),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -153,23 +153,40 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Konsultasi',
-            style: GoogleFonts.poppins(
-              textStyle: const TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.0, MediaQuery.of(context).padding.top + 10, 16.0, 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Konsultasi',
+                        style: GoogleFonts.poppins(
+                          textStyle: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(child: _buildSearchBar()),
+                    const SizedBox(width: 12),
+                    _buildFilterButton(),
+                  ],
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(child: _buildSearchBar()),
-              const SizedBox(width: 12),
-              _buildFilterButton(),
-            ],
           ),
         ],
       ),
@@ -277,6 +294,8 @@ class DoctorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    bool isOnline = doctor.isOnline == true;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16.0),
       decoration: BoxDecoration(
@@ -295,82 +314,113 @@ class DoctorCard extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(16.0),
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16.0),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.0),
-                    color: const Color(0xFFF0F0F0),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16.0),
-                    child: Image.asset(
-                      doctor.avatar ?? 'assets/images/ava.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (c, e, s) => const Icon(Icons.person),
-                    ),
-                  ),
+          onTap: () {
+            if (isOnline) {
+              onTap(); // Hanya jalankan onTap jika dokter online
+            } else {
+              // Tampilkan pesan bahwa dokter sedang offline
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Dokter sedang offline', style: TextStyle(fontFamily: 'InstrumentSans')),
+                  backgroundColor: Colors.red,
+                  duration: Duration(seconds: 2),
                 ),
-                const SizedBox(width: 16.0),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(16.0),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16.0),
+              color: Colors.transparent,
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
                     children: [
-                      Text(
-                        doctor.name ?? 'Dokter',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        doctor.specialization ?? 'Spesialis',
-                        style: const TextStyle(
-                          fontFamily: 'Istok Web',
-                          fontSize: 14,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 10.0),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 6.0,
-                        ),
+                        width: 84,
+                        height: 84,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20.0),
-                          gradient: LinearGradient(
-                            colors: doctor.isOnline == true
-                                ? [AppColors.darkBlue, AppColors.lightBlue]
-                                : [AppColors.darkRed, AppColors.lightRed],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                          borderRadius: BorderRadius.circular(16.0),
+                          color: const Color(0xFFF0F0F0),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16.0),
+                          child: Image.asset(
+                            doctor.avatar ?? 'assets/images/ava.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (c, e, s) => const Icon(Icons.person),
                           ),
                         ),
-                        child: Text(
-                          doctor.isOnline == true ? 'Online' : 'Offline',
-                          style: const TextStyle(
-                            fontFamily: 'InstrumentSans',
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
+                      ),
+                      const SizedBox(width: 16.0),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              doctor.name ?? 'Dokter',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 4.0),
+                            Text(
+                              doctor.specialization ?? 'Spesialis',
+                              style: const TextStyle(
+                                fontFamily: 'Istok Web',
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 10.0),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 6.0,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20.0),
+                                gradient: LinearGradient(
+                                  colors: isOnline
+                                      ? [AppColors.darkBlue, AppColors.lightBlue]
+                                      : [AppColors.darkRed, AppColors.lightRed],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Text(
+                                isOnline ? 'Online' : 'Offline',
+                                style: const TextStyle(
+                                  fontFamily: 'InstrumentSans',
+                                  fontSize: 13,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-              ),
+                ),
+                // Overlay gelap jika dokter offline
+                if (!isOnline)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(16.0),
+                    ),
+                  ),
               ],
-          ),
+            ),
           ),
         ),
       ),

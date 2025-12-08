@@ -230,6 +230,41 @@ class MessageService {
     }
   }
 
+  // Fungsi untuk mengambil pesan hanya dari konsultasi aktif dengan user tertentu
+  static Future<List<Message>> getActiveConsultationMessages(int userId) async {
+    final String? token = await _getToken();
+
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa mengambil pesan konsultasi aktif');
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/messages/$userId/active'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        return data.map((json) => Message.fromJson(json)).toList();
+      } else if (response.statusCode == 403) {
+        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        return []; // Kembalikan list kosong jika tidak diotorisasi
+      } else {
+        print('Gagal mengambil pesan konsultasi aktif: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Gagal mengambil pesan konsultasi aktif: $e');
+      return [];
+    }
+  }
+
   static Future<Message> sendMessage(int receiverId, String message, String type) async {
     final String? token = await _getToken();
 

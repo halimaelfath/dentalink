@@ -4,7 +4,18 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/constants/colors.dart'; 
 
 class ReviewDokterPage extends StatefulWidget {
-  const ReviewDokterPage({super.key});
+  final int? doctorId;
+  final String? doctorName;
+  final String? doctorSpecialization;
+  final String? doctorAvatar;
+
+  const ReviewDokterPage({
+    super.key,
+    this.doctorId,
+    this.doctorName,
+    this.doctorSpecialization,
+    this.doctorAvatar,
+  });
 
   @override
   State<ReviewDokterPage> createState() => _ReviewDokterPageState();
@@ -82,16 +93,22 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                           color: Colors.grey[300],
                         ),
                         child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/ava.jpg', 
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
-                          ),
+                          child: widget.doctorAvatar != null && widget.doctorAvatar!.isNotEmpty
+                              ? Image.network(
+                                  widget.doctorAvatar!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
+                                )
+                              : Image.asset(
+                                  'assets/images/ava.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 16),
                       Text(
-                        'dr. Bagas',
+                        widget.doctorName ?? 'Dokter',
                         style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

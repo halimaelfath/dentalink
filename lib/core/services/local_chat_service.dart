@@ -1,42 +1,75 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
 
 class LocalChatService {
-  static const String _chatHistoryKey = 'chat_history';
+  static const String _chatHistoryKey = 'chat_history_';
 
   // Menyimpan pesan ke lokal
   static Future<void> saveMessage(int receiverId, Message message) async {
-    final prefs = await SharedPreferences.getInstance();
-    final Map<String, dynamic> history = await getChatHistory(receiverId);
+    // Simpan ke konsultasi aktif jika ada, jika tidak simpan ke lokal umum
+    final activeConsultationId = await ConsultationSessionService.getCurrentActiveConsultationId();
+    if (activeConsultationId != null) {
+      await ConsultationSessionService.saveMessageToActiveConsultation(message);
+    } else {
+      // Jika tidak ada konsultasi aktif, simpan ke lokal umum untuk referensi
+      final prefs = await SharedPreferences.getInstance();
+      final Map<String, dynamic> history = await getChatHistory(receiverId);
 
-    // Tambahkan pesan ke riwayat
-    history['messages'] = history['messages'] ?? [];
-    history['messages'].add(message.toJson());
+      // Tambahkan pesan ke riwayat
+      history['messages'] = history['messages'] ?? [];
+      history['messages'].add(message.toJson());
 
-    // Simpan kembali ke shared preferences
-    await prefs.setString('${_chatHistoryKey}_$receiverId', json.encode(history));
+      // Simpan kembali ke shared preferences
+      await prefs.setString('${_chatHistoryKey}$receiverId', json.encode(history));
+    }
   }
 
   // Menyimpan banyak pesan sekaligus
   static Future<void> saveMessages(int receiverId, List<Message> messages) async {
-    final prefs = await SharedPreferences.getInstance();
-    final Map<String, dynamic> history = await getChatHistory(receiverId);
+    // Simpan ke konsultasi aktif jika ada, jika tidak simpan ke lokal umum
+    final activeConsultationId = await ConsultationSessionService.getCurrentActiveConsultationId();
+    if (activeConsultationId != null) {
+      await ConsultationSessionService.saveMessagesToActiveConsultation(messages);
+    } else {
+      // Jika tidak ada konsultasi aktif, simpan ke lokal umum
+      final prefs = await SharedPreferences.getInstance();
+      final Map<String, dynamic> history = await getChatHistory(receiverId);
 
-    // Tambahkan pesan-pesan ke riwayat
-    history['messages'] = history['messages'] ?? [];
-    for (var message in messages) {
-      history['messages'].add(message.toJson());
+      // Tambahkan pesan-pesan ke riwayat
+      history['messages'] = history['messages'] ?? [];
+      for (var message in messages) {
+        history['messages'].add(message.toJson());
+      }
+
+      // Simpan kembali ke shared preferences
+      await prefs.setString('${_chatHistoryKey}$receiverId', json.encode(history));
     }
+  }
 
-    // Simpan kembali ke shared preferences
-    await prefs.setString('${_chatHistoryKey}_$receiverId', json.encode(history));
+  // Mendapatkan pesan-pesan dari lokal (konsultasi aktif saja - untuk sistem sesi yang ketat)
+  static Future<List<Message>> getMessages(int receiverId) async {
+    // Ambil pesan dari konsultasi aktif saja
+    List<Message> activeConsultationMessages = await ConsultationSessionService.getActiveConsultationMessages();
+
+    // Kita TIDAK mengambil pesan dari lokal umum untuk memastikan hanya pesan dari konsultasi aktif yang muncul
+    // Ini memastikan bahwa pesan dari konsultasi lama tidak muncul setelah sesi ditutup
+
+    // Urutkan berdasarkan timestamp
+    activeConsultationMessages.sort((a, b) {
+      DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+      DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+      return timeA.compareTo(timeB);
+    });
+
+    return activeConsultationMessages;
   }
 
   // Mendapatkan riwayat chat dari lokal
   static Future<Map<String, dynamic>> getChatHistory(int receiverId) async {
     final prefs = await SharedPreferences.getInstance();
-    String? historyJson = prefs.getString('${_chatHistoryKey}_$receiverId');
+    String? historyJson = prefs.getString('${_chatHistoryKey}$receiverId');
 
     if (historyJson != null) {
       return json.decode(historyJson);
@@ -45,18 +78,17 @@ class LocalChatService {
     return {'messages': []};
   }
 
-  // Mendapatkan pesan-pesan dari lokal
-  static Future<List<Message>> getMessages(int receiverId) async {
-    final Map<String, dynamic> history = await getChatHistory(receiverId);
-    final List<dynamic> messagesJson = history['messages'] ?? [];
-
-    return messagesJson.map((json) => Message.fromJson(json)).toList();
-  }
-
   // Menghapus riwayat chat lokal
   static Future<void> clearChatHistory(int receiverId) async {
+    // Hapus pesan dari konsultasi aktif
+    final activeConsultationId = await ConsultationSessionService.getCurrentActiveConsultationId();
+    if (activeConsultationId != null) {
+      await ConsultationSessionService.clearMessagesFromConsultation(activeConsultationId);
+    }
+
+    // Hapus pesan dari lokal umum
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('${_chatHistoryKey}_$receiverId');
+    await prefs.remove('${_chatHistoryKey}$receiverId');
   }
 
   // Menyimpan pesan sementara jika WebSocket offline

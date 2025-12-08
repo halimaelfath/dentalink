@@ -5,6 +5,10 @@ import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/constants/api_constants.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // --- IMPORT FILE CHAT ---
 import 'chat.dart';
@@ -51,6 +55,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
     // Listen for new messages via WebSocket
     ChatService.addMessageListener(_handleNewMessage);
+
+    // Tambahkan listener untuk notifikasi konsultasi baru
+    ChatService.addStatusUpdateListener(_handleStatusUpdate);
   }
 
   @override
@@ -59,25 +66,36 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     _hideTimer?.cancel();
     _refreshTimer?.cancel(); // Cancel the auto-refresh timer
     ChatService.removeMessageListener(_handleNewMessage); // Remove message listener
+    ChatService.removeStatusUpdateListener(_handleStatusUpdate); // Remove status update listener
     super.dispose();
   }
 
   // Handle new incoming messages via WebSocket
-  void _handleNewMessage(Map<String, dynamic> messageData) {
+  void _handleNewMessage(Map<String, dynamic> messageData) async {
     print('MENERIMA PESAN BARU: $messageData');
 
     // Ambil informasi dari pesan
     final senderId = messageData['sender_id'];
     final receiverId = messageData['receiver_id'];
+    final messageContent = messageData['message'];
+    final timestamp = messageData['timestamp'];
 
-    print('Pesanan dari sender ID: $senderId ke receiver ID: $receiverId');
+    print('Pesan dari sender ID: $senderId ke receiver ID: $receiverId');
 
-    // Hanya refresh jika pesan berasal dari pasien yang sedang tidak aktif dalam daftar (potensi konsultasi baru)
+    // Cek apakah pesan ini dari pasien yang belum terdaftar dalam konsultasi aktif
+    bool patientExistsInActiveList = _activeSessionPatients.any((patient) => patient.id == senderId);
+
+    if (!patientExistsInActiveList) {
+      print('Pasien dengan ID $senderId belum ada di daftar konsultasi aktif. Tidak menambahkan pasien baru untuk menjaga prinsip sesi konsultasi.');
+
+      // Jangan otomatis menambahkan pasien ke daftar aktif - ini melanggar prinsip konsultasi sesi
+      // Karena kita ingin sistem sesi konsultasi yang ketat, pasien hanya muncul jika ada konsultasi aktif
+      // Tapi kita tetap refresh daftar untuk memastikan data selalu terbaru
+    }
+
+    // Refresh daftar pasien untuk memastikan pesan dari pasien baru terlihat
     if (mounted) {
-      // Fokus pada refresh daftar konsultasi aktif untuk memastikan pesan dari pasien baru terlihat
-      // Gunakan pendekatan berjenjang untuk memastikan akurasi:
-
-      // 1. Refresh langsung (paling cepat)
+      // Refresh langsung (paling cepat)
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Future.delayed(const Duration(milliseconds: 100), () {
@@ -87,7 +105,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         }
       });
 
-      // 2. Refresh sedikit lebih lambat untuk memberikan waktu DB commit
+      // Refresh sedikit lebih lambat untuk memberikan waktu DB commit
       Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
           print('Force refresh daftar pasien setelah menerima pesan baru (500ms delay)');
@@ -95,13 +113,53 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         }
       });
 
-      // 3. Refresh lebih lama sebagai backup
+      // Refresh lebih lama sebagai backup
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) {
           print('Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)');
           _loadPatients();
         }
       });
+    }
+  }
+
+  // Helper function to get auth token
+  Future<String> _getToken() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  // Handle status update notifications (including new consultations)
+  void _handleStatusUpdate(Map<String, dynamic> statusData) {
+    print('Menerima status update: $statusData');
+
+    // Cek apakah ini adalah notifikasi konsultasi baru atau update konsultasi
+    String? action = statusData['action'];
+    if (action != null && action == 'consultation_ended') {
+      // Ini adalah notifikasi bahwa konsultasi telah diakhiri
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            Future.delayed(const Duration(milliseconds: 100), () {
+              print('Force refresh daftar pasien karena konsultasi diakhiri');
+              _loadPatients();
+            });
+          }
+        });
+      }
+    } else {
+      // Ini bisa berupa update status konsultasi lainnya
+      // Refresh daftar pasien untuk memastikan data terbaru
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            Future.delayed(const Duration(milliseconds: 100), () {
+              print('Force refresh daftar pasien karena notifikasi status');
+              _loadPatients();
+            });
+          }
+        });
+      }
     }
   }
 
@@ -147,6 +205,15 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       }
 
       print('TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}');
+      for (var patient in activePatients) {
+        print('- Pasien: ${patient.name} (ID: ${patient.id})');
+      }
+
+      // JANGAN tambahkan pasien berdasarkan pesan terakhir - ini melanggar prinsip konsultasi sesi
+      // Kita hanya menampilkan pasien dengan konsultasi aktif, bukan semua pasien yang pernah mengirim pesan
+      // Bagian ini dihapus karena akan membuat sesi konsultasi tidak efektif
+
+      print('TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}');
       for (var patient in activePatients) {
         print('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
