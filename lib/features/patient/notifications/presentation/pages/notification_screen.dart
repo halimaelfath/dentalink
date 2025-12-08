@@ -202,6 +202,7 @@ class NotificationScreen extends StatelessWidget {
               hasRedDot: true,
               iconPath: 'assets/images/Btn-detail_booking.png',
               booking: sampleBooking,
+              shouldNavigate: false, // Tidak navigasi kemana-mana
             ),
             Center(
               child: Container(
@@ -227,26 +228,31 @@ class NotificationScreen extends StatelessWidget {
     required bool hasRedDot,
     String iconPath = 'assets/images/Btn-back.png',
     Booking? booking,
+    bool shouldNavigate = true, // Parameter baru untuk kontrol navigasi
   }) {
     return GestureDetector(
       onTap: () {
-        if (booking != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CanceledDetailBookingScreen(
-                booking: booking,
+        // Hanya navigasi jika shouldNavigate = true
+        if (shouldNavigate) {
+          if (booking != null) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CanceledDetailBookingScreen(
+                  booking: booking,
+                ),
               ),
-            ),
-          );
-        } else {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const NotificationDetail(),
-            ),
-          );
+            );
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const NotificationDetail(),
+              ),
+            );
+          }
         }
+        // Jika shouldNavigate = false, tidak melakukan apa-apa (tetap di halaman ini)
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
