@@ -133,6 +133,67 @@ class ApiService {
       throw ApiException('Gagal logout. Periksa koneksi internet Anda.', 0);
     }
   }
+
+  // Get Notifications
+  Future<Map<String, dynamic>> getNotifications(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.notificationsEndpoint}'),
+        headers: getHeaders(token: token),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal mengambil data notifikasi. Periksa koneksi internet Anda.',
+        0,
+      );
+    }
+  }
+
+  // Create Notification
+  Future<Map<String, dynamic>> createNotification(String token, Map<String, dynamic> data) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.notificationsEndpoint}'),
+        headers: getHeaders(token: token),
+        body: json.encode(data),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal membuat notifikasi. Periksa koneksi internet Anda.',
+        0,
+      );
+    }
+  }
+
+  // Mark Notification as Read
+  Future<Map<String, dynamic>> markNotificationAsRead(String token, int notificationId) async {
+    try {
+      final response = await http.put(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.notificationsEndpoint}/$notificationId/read'),
+        headers: getHeaders(token: token),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      if (e is ApiException) {
+        rethrow;
+      }
+      throw ApiException(
+        'Gagal memproses permintaan. Periksa koneksi internet Anda.',
+        0,
+      );
+    }
+  }
 }
 
 class ApiException implements Exception {
