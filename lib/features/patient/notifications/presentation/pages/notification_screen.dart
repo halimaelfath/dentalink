@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'notification_detail_screen.dart';
 import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
 import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
+import 'package:dentalink/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 
 final Booking sampleBooking = Booking(
+  id: 1,
   imageUrl: 'assets/Rectangle 898.png',
   clinicName: 'Yharnam Clinic',
-  address: 'Jl. Disana, belok kiri, belok kanan, lokasi di Kanan Jalan',
+  clinicAddress: 'Jl. Disana, belok kiri, belok kanan, lokasi di Kanan Jalan',
   date: '10 Oktober 2025',
   time: '11:00 - 13:00',
   status: BookingStatus.dibatalkan,
+  doctorName: 'Dr. Sample',
+  treatmentPlan: 'Konsultasi',
+  complaint: 'Sakit gigi',
 );
 
 class NotificationScreen extends StatelessWidget {
@@ -195,7 +200,8 @@ class NotificationScreen extends StatelessWidget {
             _buildNotificationItem(
               context: context,
               title: 'Detail Booking',
-              subtitle: 'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
+              subtitle:
+                  'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
               time: '15 Menit yang lalu',
               hasRedDot: true,
               iconPath: 'assets/images/Btn-detail_booking.png',
@@ -236,17 +242,13 @@ class NotificationScreen extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => CanceledDetailBookingScreen(
-                  booking: booking,
-                ),
+                builder: (_) => CanceledDetailBookingScreen(booking: booking),
               ),
             );
           } else {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const NotificationDetail(),
-              ),
+              MaterialPageRoute(builder: (_) => const NotificationDetail()),
             );
           }
         }
@@ -256,12 +258,7 @@ class NotificationScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Row(
           children: [
-            Image.asset(
-              iconPath,
-              height: 60,
-              width: 60,
-              fit: BoxFit.contain,
-            ),
+            Image.asset(iconPath, height: 60, width: 60, fit: BoxFit.contain),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
