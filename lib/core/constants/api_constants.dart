@@ -64,4 +64,8 @@ class ApiConstants {
 
   // Users endpoints
   static const String USERS = '$BASE_URL/users';
+
+  // Voucher endpoints
+  static const String vouchersEndpoint = '/vouchers';
+  static const String patientvouchersEndpoint = '/patient/vouchers';
 }

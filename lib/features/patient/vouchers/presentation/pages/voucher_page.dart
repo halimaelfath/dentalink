@@ -1,55 +1,21 @@
-// lib/voucher_pengguna_screen.dart (Sudah dirapikan dan diperbaiki)
+// lib/features/vouchers/presentation/pages/voucher_pengguna_screen.dart
 
 import 'package:flutter/material.dart';
-// Import files needed
-import '../../../points/presentation/pages/denta_point_screen.dart';
+import '../../../../../core/models/voucher_model.dart'; // Pastikan path ini benar sesuai struktur projectmu
+import '../../../../../core/services/voucher_service.dart';
+import '../../../points/presentation/pages/denta_point_screen.dart' hide Voucher; // Untuk FilterDentaPointSheet
 import 'voucher_detail_screen.dart';
 
-// --- WARNA DAN DATA DUMMY ---
+// --- PALET WARNA KONSISTEN ---
 const Color darkBlue = Color(0xFF002E6A);
 const Color lightBlue = Color(0xFF4DAFFF);
-const Color darkGreen = Color(0xFF123800);
-const Color lightGreen = Color(0xFF57BE57);
+const Color darkGreen = Color(0xFF1B5E20);
+const Color lightGreen = Color(0xFF4CAF50);
 const Color darkOlive = Color(0xFF6E7200);
 const Color lightOlive = Color(0xFFDFE364);
 
-// Data dummy
-final List<Voucher> diskonPersenVouchers = [
-  Voucher(
-    type: 'Diskon Persen',
-    title: 'Diskon 5% Pemeriksaan',
-    description: 'Diskon 5% untuk pemeriksaan gigi',
-    points: 1200,
-    expirationDate: '27 Oktober 2026',
-    backgroundColorHex: '#002E6A',
-  ),
-];
-
-final List<Voucher> diskonHargaVouchers = [
-  Voucher(
-    type: 'Diskon Rupiah',
-    title: 'Diskon Transaksi 200.000',
-    description: 'Diskon Rp 200.000 untuk transaksi tertentu',
-    points: 1500,
-    expirationDate: '30 November 2026',
-    backgroundColorHex: '#123800',
-  ),
-];
-
-final List<Voucher> cashbackVouchers = [
-  Voucher(
-    type: 'Cashback',
-    title: 'Cashback',
-    description: 'Cashback untuk transaksi berikutnya',
-    points: 1000,
-    expirationDate: '30 Februari 2026',
-    backgroundColorHex: '#6E7200',
-  ),
-];
-
-
 // ------------------------------------------
-// 2. KOMPONEN VOUCHER CARD (Digunakan di VoucherPenggunaPage)
+// 1. KOMPONEN VOUCHER CARD
 // ------------------------------------------
 class VoucherCard extends StatelessWidget {
   final Voucher voucher;
@@ -63,22 +29,16 @@ class VoucherCard extends StatelessWidget {
 
   // Mendapatkan gradien berdasarkan jenis voucher
   LinearGradient _getGradientForVoucherType(String type) {
-    switch (type) {
-      case 'Diskon Persen':
+    switch (type.toLowerCase()) {
+      case 'discount':
         return const LinearGradient(
           colors: [darkBlue, lightBlue],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
-      case 'Diskon Rupiah':
+      case 'cashback':
         return const LinearGradient(
-          colors: [darkBlue, lightBlue],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        );
-      case 'Cashback':
-        return const LinearGradient(
-          colors: [darkBlue, lightBlue],
+          colors: [darkGreen, lightGreen],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
@@ -93,6 +53,11 @@ class VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Format teks kadaluarsa
+    final expirationText = voucher.expirationDays != null
+        ? 'Berlaku ${voucher.expirationDays} hari'
+        : 'Berlaku selamanya';
+
     return Container(
       height: 120,
       margin: const EdgeInsets.only(bottom: 16.0),
@@ -100,7 +65,7 @@ class VoucherCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.5),
+            color: Colors.grey.withOpacity(0.3),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 3),
@@ -110,31 +75,22 @@ class VoucherCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {
-            // Logika Navigasi
-            if (isCategoryCard) {
-               Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => DentaPointScreen(initialFilterType: voucher.type),
-                ),
-              );
-            } else {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => VoucherDetailScreen(voucher: voucher),
-                ),
-              );
-            }
-          },
           borderRadius: BorderRadius.circular(10.0),
+          onTap: () {
+            // Navigasi ke Detail
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => VoucherDetailScreen(voucher: voucher),
+              ),
+            );
+          },
           child: Column(
             children: [
-              // Bagian ATAS: Gradien
+              // Bagian ATAS: Gradien & Judul
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.only(left: 16.0, right: 16.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                   decoration: BoxDecoration(
                     gradient: _getGradientForVoucherType(voucher.type),
                     borderRadius: const BorderRadius.only(
@@ -143,22 +99,34 @@ class VoucherCard extends StatelessWidget {
                     ),
                   ),
                   alignment: Alignment.bottomLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: Text(
-                      voucher.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        voucher.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18, // Sedikit diperbesar agar lebih jelas
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                      Text(
+                        '${voucher.pointsRequired} Poin',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              // Bagian BAWAH: Background Putih (Kadaluarsa)
+              // Bagian BAWAH: Info Kadaluarsa
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
@@ -177,11 +145,11 @@ class VoucherCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      voucher.expirationDate,
+                      expirationText,
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: Colors.black87,
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -196,7 +164,7 @@ class VoucherCard extends StatelessWidget {
 }
 
 // ------------------------------------------
-// 3. HALAMAN UTAMA: VOUCHER PENGGUNA (PAGE 1) - **DIPERBAIKI OVERFLOW DAN DICARIKAN**
+// 2. HALAMAN UTAMA: VOUCHER PENGGUNA (PAGE)
 // ------------------------------------------
 class VoucherPenggunaPage extends StatefulWidget {
   const VoucherPenggunaPage({super.key});
@@ -207,19 +175,47 @@ class VoucherPenggunaPage extends StatefulWidget {
 
 class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
   final TextEditingController _searchController = TextEditingController();
+  
+  // Menggunakan List<Voucher> sesuai model yang kita buat
   List<Voucher> _allVouchers = [];
   List<Voucher> _filteredVouchers = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    // Combine all vouchers into one list
-    _allVouchers = [
-      ...diskonPersenVouchers,
-      ...diskonHargaVouchers,
-      ...cashbackVouchers,
-    ];
-    _filteredVouchers = _allVouchers;
+    _loadVouchers();
+  }
+
+  Future<void> _loadVouchers() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final service = VoucherService();
+      
+      // PENTING: Gunakan getUserVouchers() untuk menampilkan voucher MILIK user.
+      // Jika ingin menampilkan semua katalog, ganti jadi getAllVouchers().
+      final vouchers = await service.getUserVouchers(); 
+
+      if (mounted) {
+        setState(() {
+          _allVouchers = vouchers;
+          _filteredVouchers = vouchers;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memuat voucher: $e')),
+        );
+      }
+    }
   }
 
   void _performSearch(String query) {
@@ -232,7 +228,7 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
         _filteredVouchers = _allVouchers
             .where((voucher) =>
                 voucher.title.toLowerCase().contains(query.toLowerCase()) ||
-                voucher.description.toLowerCase().contains(query.toLowerCase()))
+                (voucher.description?.toLowerCase().contains(query.toLowerCase()) ?? false))
             .toList();
       });
     }
@@ -247,10 +243,9 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
         automaticallyImplyLeading: false,
         elevation: 0,
         toolbarHeight: 90,
-        // --- START PERBAIKAN OVERFLOW ---
-        // 1. Pindahkan ikon ke leading
+        // --- Header Konsisten ---
         leading: Padding(
-          padding: const EdgeInsets.only(top: 30.0), // Atur nilai ini untuk menurunkan posisi
+          padding: const EdgeInsets.only(top: 30.0),
           child: IconButton(
             icon: const Icon(Icons.arrow_back_ios, size: 20, color: Color(0xFF0047AB)),
             onPressed: () {
@@ -258,41 +253,43 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
             },
           ),
         ),
-        // 2. Pindahkan teks ke title
         title: Padding(
-          padding: const EdgeInsets.only(top: 30.0), // Samakan nilai top dengan leading
+          padding: const EdgeInsets.only(top: 30.0),
           child: const Text(
-            'Voucher Pengguna',
+            'Voucher Saya', // Diganti "Voucher Saya" agar lebih personal
             style: TextStyle(
               fontFamily: 'Poppins',
-              fontWeight: FontWeight.w600, 
-              color: Color(0xFF0047AB), 
-              fontSize: 20
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0047AB),
+              fontSize: 20,
             ),
           ),
         ),
         titleSpacing: 0,
-        // --- END PERBAIKAN OVERFLOW ---
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Search Bar DAN Filter Icon - disamakan dengan denta_point_screen
+            // --- Search Bar & Filter ---
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search...',
+                      hintText: 'Cari voucher...',
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.0),
-                        borderSide: BorderSide(color:  Colors.blue.shade200, width: 1.5)
+                        borderSide: BorderSide(color: Colors.blue.shade200, width: 1.5),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(25.0),
+                        borderSide: BorderSide(color: Colors.blue.shade200, width: 1.5),
                       ),
                       filled: true,
-                      fillColor: const Color.fromARGB(255, 255, 255, 255),
+                      fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 0.0),
                     ),
                     onChanged: (value) {
@@ -307,32 +304,50 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
                     await showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
-                      // Gunakan FilterDentaPointSheet dari denta_point_screen.dart
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                      ),
                       builder: (context) => FilterDentaPointSheet(currentSelectedType: null),
                     );
                   },
                   icon: const Icon(Icons.filter_list),
                   color: const Color(0xFF0047AB),
+                  iconSize: 28,
                 ),
               ],
             ),
             const SizedBox(height: 20),
 
-            // Daftar Kategori Voucher
+            // --- Daftar Voucher ---
             Expanded(
-              child: _filteredVouchers.isEmpty
-                ? const Center(
-          child: Text('Tidak ada voucher yang ditemukan'),
-              )
-             : ListView.builder(
-          itemCount: _filteredVouchers.length,
-          itemBuilder: (context, index) {
-            final voucher = _filteredVouchers[index];
-            // --- PERBAIKAN: Ubah isCategoryCard menjadi false agar navigasi ke VoucherDetailScreen ---
-            return VoucherCard(voucher: voucher, isCategoryCard: false); //
-          },
-        ),
-),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _filteredVouchers.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.confirmation_number_outlined, 
+                                size: 60, color: Colors.grey.shade300),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Belum ada voucher',
+                                style: TextStyle(color: Colors.grey, fontSize: 16),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: _filteredVouchers.length,
+                          itemBuilder: (context, index) {
+                            final voucher = _filteredVouchers[index];
+                            return VoucherCard(
+                              voucher: voucher, 
+                              isCategoryCard: false // False -> Agar masuk ke detail screen
+                            );
+                          },
+                        ),
+            ),
           ],
         ),
       ),

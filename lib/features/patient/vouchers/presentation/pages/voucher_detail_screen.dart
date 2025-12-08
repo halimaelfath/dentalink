@@ -1,105 +1,95 @@
-// lib/voucher_detail_screen.dart
+// lib/features/vouchers/presentation/pages/voucher_detail_screen.dart
 
 import 'package:flutter/material.dart';
-import '../../../points/presentation/pages/denta_point_screen.dart'; // Import untuk Model Voucher
 
-class VoucherDetailScreen extends StatelessWidget {
+// Pastikan path ini benar
+import '../../../../../core/models/voucher_model.dart';
+import '../../../../../core/services/voucher_service.dart';
+
+class VoucherDetailScreen extends StatefulWidget {
   final Voucher voucher;
 
   const VoucherDetailScreen({
-    super.key, 
+    super.key,
     required this.voucher,
-  }); 
+  });
 
-  // Gradien konsisten berdasarkan tipe voucher
+  @override
+  State<VoucherDetailScreen> createState() => _VoucherDetailScreenState();
+}
+
+class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
+  // [Kode _getGradientForVoucherType dan _getMainColorForVoucherType DIBIARKAN SAMA]
+
   LinearGradient _getGradientForVoucherType(String type) {
-    switch (type) {
-      case 'Diskon Persen':
+    // ... (Kode Gradien) ...
+    switch (type.toLowerCase()) {
+      case 'discount':
         return const LinearGradient(
-          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], 
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
-      case 'Diskon Rupiah':
+      case 'cashback':
         return const LinearGradient(
-          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], 
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        );
-      case 'Cashback':
-        return const LinearGradient(
-          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)], 
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
       default:
         return const LinearGradient(
-          colors: [Color(0xFF6B8E23), Color(0xFF8FBC8F)],
+          colors: [Color(0xFF002E6A), Color(0xFF4DAFFF)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
     }
   }
 
-  // Warna utama konsisten berdasarkan tipe voucher
   Color _getMainColorForVoucherType(String type) {
-    switch (type) {
-      case 'Diskon Persen':
-        return const Color(0xFF002E6A); // darkBlue
-      case 'Diskon Rupiah':
-        return const Color(0xFF123800); // darkGreen
-      case 'Cashback':
-        return const Color(0xFF6E7200); // darkOlive
+    switch (type.toLowerCase()) {
+      case 'discount':
+        return const Color(0xFF002E6A);
+      case 'cashback':
+        return const Color(0xFF002E6A);
       default:
         return const Color(0xFF6B8E23);
     }
   }
-
+  
   @override
   Widget build(BuildContext context) {
-    final Color voucherMainColor = _getMainColorForVoucherType(voucher.type); 
-    
+    final Color voucherMainColor = _getMainColorForVoucherType(widget.voucher.type);
+
     return Scaffold(
+      // [Kode AppBar DIBIARKAN SAMA]
+      backgroundColor: const Color(0xFFFFFFFF),
       appBar: AppBar(
         automaticallyImplyLeading: false,
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
-        
-        // 1. Menambah tinggi AppBar (Sama seperti halaman lain)
         toolbarHeight: 90,
-
-        // 2. Posisi Tombol Back (Diturunkan 30px)
         leading: Padding(
           padding: const EdgeInsets.only(top: 30.0),
           child: IconButton(
             icon: const Icon(Icons.arrow_back_ios, size: 20, color: Color(0xFF2196F3)),
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
           ),
         ),
-
-        // 3. Posisi Teks "Kembali" (Diturunkan 30px)
         title: Padding(
           padding: const EdgeInsets.only(top: 30.0),
           child: GestureDetector(
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => Navigator.pop(context),
             child: const Text(
-              'Kembali', 
+              'Kembali',
               style: TextStyle(
-                fontFamily: 'Poppins',
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF0047AB), 
-                fontSize: 20
-              )
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0047AB),
+                  fontSize: 20),
             ),
           ),
         ),
-        
-        // Rapatkan jarak
         titleSpacing: 0,
       ),
       body: Stack(
@@ -107,26 +97,33 @@ class VoucherDetailScreen extends StatelessWidget {
           ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             children: [
-              // Judul Utama "Detail Voucher"
               const Text(
                 'Detail Voucher',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black),
               ),
               const SizedBox(height: 16),
 
-              // ... (SISA KODE SAMA SEPERTI SEBELUMNYA) ...
-              
               // --- Kartu Header ---
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 16.0),
                 decoration: BoxDecoration(
-                  gradient: _getGradientForVoucherType(voucher.type), 
+                  gradient: _getGradientForVoucherType(widget.voucher.type),
                   borderRadius: BorderRadius.circular(10.0),
                 ),
-                child: Text(
-                  voucher.title, 
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.voucher.title,
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${widget.voucher.pointsRequired} Poin',
+                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -137,48 +134,45 @@ class VoucherDetailScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: Colors.grey.shade300), 
+                  border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      voucher.title, 
+                      widget.voucher.title,
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${voucher.points} Points',
+                      'Butuh ${widget.voucher.pointsRequired} Poin',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: voucherMainColor),
                     ),
                     const SizedBox(height: 12),
-                    
                     Text(
-                      'Nikmati voucher diskon 25% dari DentaLink! Voucher ini memberikan potongan seperempat dari harga normal untuk layanan pemeriksaan gigi pilihan.',
+                      widget.voucher.description ?? 'Deskripsi tidak tersedia.',
                       style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'Gunakan kesempatan ini untuk menjaga kesehatan gigimu dengan harga yang lebih hemat – baik untuk dirimu sendiri maupun orang terdekat.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Selamat menikmati perawatan dengan senyum yang lebih cerah!',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
-                    ),
+                    if (widget.voucher.value > 0) ...[
+                      Text(
+                        'Nilai keuntungan: ${widget.voucher.value} ${widget.voucher.valueFormat == 'percentage' ? '%' : 'Rupiah'}',
+                        style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              
+
               // --- KARTU SYARAT & KETENTUAN ---
               Container(
                 padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: Colors.grey.shade300), 
+                  border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,14 +182,18 @@ class VoucherDetailScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const Divider(),
-                    Text( 
-                      '1. Voucher berlaku hingga tanggal ${voucher.expirationDate}.\n2. Tidak dapat digabungkan dengan promosi lain.\n3. Berlaku untuk layanan yang ditentukan.',
+                    Text(
+                      '1. ${widget.voucher.expirationDays != null ? 'Berlaku selama ${widget.voucher.expirationDays} hari setelah ditukarkan.' : 'Berlaku selamanya.'}',
                       style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    ),
+                    const Text(
+                      '2. Tidak dapat diuangkan.\n3. Gunakan saat melakukan pembayaran.',
+                      style: TextStyle(fontSize: 14, color: Colors.grey),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 100), 
+              const SizedBox(height: 100),
             ],
           ),
 
@@ -209,11 +207,18 @@ class VoucherDetailScreen extends StatelessWidget {
                 height: 50,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)], 
+                    colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)],
                     begin: Alignment.centerRight,
                     end: Alignment.centerLeft,
                   ),
                   borderRadius: BorderRadius.circular(12.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.blue.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -223,7 +228,10 @@ class VoucherDetailScreen extends StatelessWidget {
                       _showRedeemConfirmation(context);
                     },
                     child: const Center(
-                      child: Text('Redeem', style: TextStyle(color: Colors.white, fontSize: 18)),
+                      child: Text(
+                        'Tukarkan Sekarang',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ),
@@ -235,23 +243,73 @@ class VoucherDetailScreen extends StatelessWidget {
     );
   }
 
+  // --- LOGIC REDEEM TERBARU ---
   void _showRedeemConfirmation(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi Redeem'),
-        content: Text('Anda yakin ingin menukarkan ${voucher.points} poin untuk voucher ${voucher.title}?'),
+        title: const Text('Konfirmasi'),
+        content: Text(
+            'Tukar ${widget.voucher.pointsRequired} poin untuk "${widget.voucher.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
-            onPressed: () {
-              // Logika redeem di sini
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0062E4)),
+            onPressed: () async {
+              // 1. Tutup Dialog Konfirmasi
               Navigator.pop(context);
+
+              // 2. Tampilkan Loading Indicator
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (BuildContext context) {
+                  return const Center(child: CircularProgressIndicator());
+                },
+              );
+
+              try {
+                // 3. Panggil Service
+                final voucherService = VoucherService();
+                await voucherService.redeemVoucher(widget.voucher.voucherId);
+
+                if (mounted) {
+                  // 4. Tutup Loading (PENTING AGAR TIDAK STUCK)
+                  Navigator.pop(context); 
+
+                  // 5. Kembali ke halaman sebelumnya dengan result 'true'
+                  Navigator.pop(context, true);
+
+                  // 6. Tampilkan Sukses
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Berhasil! Voucher telah ditambahkan ke akun Anda.'),
+                      backgroundColor: Colors.green,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              } catch (e) {
+                // Handle Error
+                if (mounted) {
+                  Navigator.pop(context); // Tutup Loading (PENTING AGAR TIDAK STUCK)
+                  
+                  // Tampilkan Error (Pesan yang Lebih Bersih)
+                  String errorMessage = e.toString().replaceAll('Exception: ', '');
+                  
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(errorMessage),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
             },
-            child: const Text('Ya, Redeem'),
+            child: const Text('Ya, Tukar', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
