@@ -1,105 +1,115 @@
 import 'package:flutter/material.dart';
-import '../../../education/presentation/pages/education_layout.dart';
 import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/widgets/section_header.dart';
 import 'package:dentalink/core/models/article_model.dart';
 import 'package:dentalink/core/services/article_api_service.dart';
+import 'package:dentalink/core/utils/education_filter_helper.dart';
 
-class ArtikelPage extends StatefulWidget {
+class ArtikelContent extends StatefulWidget {
+  final String searchQuery;
+  final FilterOption filter; // Terima filter dari parent
+
+  const ArtikelContent({
+    super.key, 
+    required this.searchQuery, 
+    required this.filter
+  });
+
   @override
-  State<ArtikelPage> createState() => _ArtikelPageState();
+  State<ArtikelContent> createState() => _ArtikelContentState();
 }
 
-class _ArtikelPageState extends State<ArtikelPage> {
-  // Variabel untuk menampung request API
-  late Future<List<ArticleModel>> _articlesFuture;
+class _ArtikelContentState extends State<ArtikelContent> {
+  List<ArticleModel> _allArticles = [];
+  List<ArticleModel> _filteredArticles = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    // Panggil API fetchArticles() saat halaman pertama kali dibuat
-    _articlesFuture = ArticleApiService().fetchArticles();
+    _refreshData();
+  }
+
+  // Update data jika Parent (Search/Filter) berubah
+  @override
+  void didUpdateWidget(covariant ArtikelContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.searchQuery != oldWidget.searchQuery || 
+        widget.filter != oldWidget.filter) {
+      _applyFilter();
+    }
+  }
+
+  Future<void> _refreshData() async {
+    // Logic Refresh
+    try {
+      final data = await ArticleApiService().fetchArticles();
+      if (mounted) {
+        setState(() {
+          _allArticles = data;
+          _isLoading = false;
+          _applyFilter();
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _applyFilter() {
+    setState(() {
+      _filteredArticles = ContentFilterHelper.apply<ArticleModel>(
+        listData: _allArticles,
+        query: widget.searchQuery, // Pakai data dari widget
+        filterOption: widget.filter, // Pakai data dari widget
+        onGetTitle: (article) => article.title,
+        onGetSortProperty: (article) => article.id, 
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return EdukasiLayout(
-      selectedIndex: 1, // Tab 'Artikel' aktif
-      body: FutureBuilder<List<ArticleModel>>(
-        future: _articlesFuture,
-        builder: (context, snapshot) {
-          // 1. State Loading
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
-          } 
-          // 2. State Error
-          else if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: Colors.red),
-                    SizedBox(height: 8),
-                    Text("Gagal memuat artikel.", style: TextStyle(color: Colors.grey)),
-                    Text(snapshot.error.toString(), textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
-                    SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _articlesFuture = ArticleApiService().fetchArticles();
-                        });
-                      },
-                      child: Text("Coba Lagi"),
-                    )
-                  ],
-                ),
-              ),
-            );
-          } 
-          // 3. State Kosong (Data berhasil diambil tapi array kosong)
-          else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(child: Text("Belum ada artikel yang tersedia."));
-          }
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
 
-          // 4. State Sukses (Ada Data)
-          final articles = snapshot.data!;
+    return RefreshIndicator(
+      onRefresh: _refreshData,
+      color: const Color(0xFF2158A1),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        physics: const AlwaysScrollableScrollPhysics(), 
+        itemCount: _filteredArticles.length + 2, 
+        itemBuilder: (context, index) {
+          // Logic header & spacer
+           if (index == 0) {
+             return Column(
+               crossAxisAlignment: CrossAxisAlignment.start,
+               children: [
+                 SectionHeader(
+                   title: 'Artikel', 
+                   subtitle: widget.searchQuery.isEmpty 
+                       ? 'Daftar lengkap artikel' 
+                       : 'Hasil pencarian: ${_filteredArticles.length}'
+                 ),
+                 const SizedBox(height: 12),
+               ],
+             );
+           }
+           if (index == _filteredArticles.length + 1) return const SizedBox(height: 60);
 
-          return ListView.builder(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            // ItemCount: Header + Jumlah Data + Spacer Bawah
-            itemCount: articles.length + 2, 
-            itemBuilder: (context, index) {
-              // --- HEADER (Index 0) ---
-              if (index == 0) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionHeader(
-                      title: 'Semua Artikel',
-                      subtitle: 'Daftar lengkap artikel kesehatan gigi',
-                    ),
-                    SizedBox(height: 12),
-                  ],
-                );
-              }
+           final artikel = _filteredArticles[index - 1];
 
-              // --- SPACER BAWAH (Index Terakhir) ---
-              if (index == articles.length + 1) {
-                return SizedBox(height: 60);
-              }
-
-              // --- KONTEN (Index 1 s/d N) ---
-              // Kita ambil data ke-(index-1) karena index 0 dipakai header
-              final artikel = articles[index - 1];
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: ArticleCard(data: artikel), // Otomatis punya fitur klik & fetch detail
-              );
-            },
-          );
+           return Padding(
+             padding: const EdgeInsets.only(bottom: 14),
+             child: GestureDetector(
+               onTap: () {
+               },
+               child: ArticleCard(
+                 key: ValueKey(artikel.id), 
+                 data: artikel
+               ),
+             ),
+           );
         },
       ),
     );

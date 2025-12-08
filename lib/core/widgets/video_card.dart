@@ -22,6 +22,19 @@ class _VideoCardState extends State<VideoCard> {
     isSaved = widget.data.isSaved; 
   }
 
+  @override
+  void didUpdateWidget(covariant VideoCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Cek apakah data yang baru masuk berbeda dengan data lama
+    if (widget.data.isSaved != oldWidget.data.isSaved || 
+        widget.data.id != oldWidget.data.id) {
+      setState(() {
+        // Update status lokal mengikuti data baru dari parent (Search result)
+        isSaved = widget.data.isSaved;
+      });
+    }
+  }
+
   // --- FUNGSI TOGGLE ---
   void _handleToggleSave() async {
     // Optimistic Update (Ubah UI duluan)
@@ -82,11 +95,13 @@ class _VideoCardState extends State<VideoCard> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
+                  child: SizedBox(
+                    height: 200,
+                    width: double.infinity,
                     child: Image.network(
                       widget.data.thumbnailUrl,
                       width: double.infinity,
+                      height:200,
                       fit: BoxFit.cover,
                       errorBuilder: (c, o, s) => Container(color: Colors.black),
                     ),

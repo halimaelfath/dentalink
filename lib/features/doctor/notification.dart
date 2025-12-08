@@ -251,7 +251,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
 
     return Column(
       children: [
-        Hero(tag: "header_gradient", child: _buildHeader(context, unreadCount)),
+        _buildHeader(context, unreadCount),
         Expanded(child: _buildNotificationList()),
       ],
     );

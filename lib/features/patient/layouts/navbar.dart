@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-// Impor halaman home
+// Impor halaman-halaman
 import '../home/presentation/pages/home_screen.dart';
 import '../consultation/presentation/pages/consultation_screen.dart';
 import '../booking/presentation/pages/booking_schedule.dart';
-import '../education/presentation/pages/edukasi_general.dart';
+import '../education/presentation/pages/education_root.dart'; // PENTING: Gunakan Root, bukan General
 import '../profile/presentation/pages/profile_screen.dart';
 
 class MainPage extends StatefulWidget {
@@ -16,8 +16,11 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
-  // Variabel ini untuk melacak tab mana yang sedang aktif
+  // Variabel untuk melacak tab navbar utama
   late int _selectedIndex;
+  
+  // Variabel untuk melacak tab di dalam halaman Edukasi (0: General, 1: Artikel, dll)
+  int _educationTabIndex = 0; 
 
   @override
   void initState() {
@@ -25,32 +28,62 @@ class _MainPageState extends State<MainPage> {
     _selectedIndex = widget.initialIndex;
   }
 
-  // Daftar halaman/widget yang akan ditampilkan sesuai tab.
-  // Dibuat sebagai instance variable (bukan static) untuk menghindari masalah state.
-
-  // Fungsi yang akan dipanggil saat user menekan tab
+  // Fungsi yang dipanggil saat user menekan tab di bawah
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
+      // Jika user klik tab Edukasi (index 3) secara manual, reset ke sub-tab awal (General)
+      if (index == 3) {
+        _educationTabIndex = 0;
+      }
+    });
+  }
+
+  // Fungsi Khusus: Dipanggil dari Home untuk pindah ke Artikel
+  void _goToEducationArticles() {
+    setState(() {
+      _selectedIndex = 3; // Pindah Navbar ke Edukasi
+      _educationTabIndex = 1; // Pindah Tab Dalam ke Artikel
+    });
+  }
+
+  // Fungsi Khusus: Dipanggil dari Home untuk pindah ke Video
+  void _goToEducationVideos() {
+    setState(() {
+      _selectedIndex = 3; // Pindah Navbar ke Edukasi
+      _educationTabIndex = 2; // Pindah Tab Dalam ke Video
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // Pindahkan deklarasi daftar widget ke dalam build method.
-    // Ini adalah perbaikan kunci untuk masalah 'Duplicate GlobalKey'.
-    // Index mapping: 0=Home, 1=Konsultasi, 2=Booking, 3=Edukasi, 4=Profil
+    // Daftar halaman
     final List<Widget> widgetOptions = <Widget>[
-      const PatientHomeScreen(), // Index 0: Home
+      // Index 0: Home
+      PatientHomeScreen(
+        onGoToArticles: _goToEducationArticles, // Pass fungsi callback ke Article
+        onGoToVideos: _goToEducationVideos, // Pass fungsi callback ke Video
+        onGoToEducation: () => _onItemTapped(3), // Pass fungsi callback ke Education
+      ), 
+      
       const ConsultationScreen(), // Index 1: Konsultasi
+      
       const JadwalBookingScreen(), // Index 2: Booking
-      const EdukasiGeneralPage(), // Index 3: Edukasi (menggunakan EdukasiGeneralPage)
+      
+      // Index 3: Edukasi
+      EducationRootPage(
+        initialTabIndex: _educationTabIndex,
+      ), 
+      
       const ProfileScreen(), // Index 4: Profil
     ];
 
     return Scaffold(
-      // Menggunakan IndexedStack untuk menjaga state setiap halaman saat berpindah tab
-      body: IndexedStack(index: _selectedIndex, children: widgetOptions),
+      // Menggunakan IndexedStack untuk menjaga state halaman saat berpindah
+      body: IndexedStack(
+        index: _selectedIndex, 
+        children: widgetOptions
+      ),
 
       // --- BOTTOM NAVIGATION BAR ---
       bottomNavigationBar: SafeArea(
@@ -61,7 +94,8 @@ class _MainPageState extends State<MainPage> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                // Menggunakan withOpacity agar kompatibel dengan versi Flutter lama & baru
+                color: Colors.black.withOpacity(0.1), 
                 blurRadius: 8,
                 offset: const Offset(0, -3),
               ),
