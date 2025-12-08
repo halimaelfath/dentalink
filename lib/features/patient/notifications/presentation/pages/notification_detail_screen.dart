@@ -103,6 +103,13 @@ class NotificationDetail extends StatelessWidget {
                 'Nama Klinik DentaLink',
               ),
               const SizedBox(height: 5),
+              // 👤 Tambahan: Dokter
+              buildDetailRow(
+                Icons.person_outline,
+                'Dokter',
+                'drg. Siti Nurhaliza, Sp.KG',
+              ),
+              const SizedBox(height: 5),
               buildDetailRow(
                 Icons.location_on_outlined,
                 'Alamat',
