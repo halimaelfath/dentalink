@@ -6,6 +6,7 @@ import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:dentalink/core/services/auth_service.dart';
 
 // --- HELPER UNTUK UKURAN CAROUSEL ---
 double _sectionItemWidth(BuildContext context) {
@@ -364,8 +365,34 @@ class _HeaderBackground extends StatelessWidget {
 }
 
 // KONTEN HEADER (LOGO & PROFIL)
-class _HeaderContent extends StatelessWidget {
+class _HeaderContent extends StatefulWidget {
   const _HeaderContent();
+  @override
+  State<_HeaderContent> createState() => _HeaderContentState();
+}
+
+class _HeaderContentState extends State<_HeaderContent> {
+  final AuthService _authService = AuthService();
+  String _userName = 'Pengguna';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    // Pastikan auth data sudah di-load
+    await _authService.loadAuthData();
+    
+    if (mounted) {
+      final user = _authService.getCurrentUser();
+      setState(() {
+        _userName = user?.name ?? 'Pengguna';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -453,9 +480,9 @@ class _HeaderContent extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const Text(
-                        "Username235547",
-                        style: TextStyle(
+                      Text(
+                        _userName,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontFamily: 'Poppins',

@@ -20,7 +20,8 @@ const Color greyBackground = Color(0xFFF0F0F0);
 const Color greyBorder = Color(0xFF84BCEA);
 
 class JadwalBookingScreen extends StatefulWidget {
-  const JadwalBookingScreen({super.key});
+  final int initialIndex;
+  const JadwalBookingScreen({super.key, this.initialIndex = 0});
 
   @override
   State<JadwalBookingScreen> createState() => _JadwalBookingScreenState();
@@ -33,15 +34,20 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
   bool _isLoading = true;
 
   // 🔹 UI VARIABLES
-  final PageController _pageController = PageController();
-  int _currentPageIndex = 0;
+  late final PageController _pageController;
+  late int _currentPageIndex;
   int _selectedFilterIndex = 0; // 0=Semua, 1=Terjadwal, 2=Selesai, 3=Batal
   String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _fetchBookings(); // Ambil data saat layar dibuka
+    _currentPageIndex = widget.initialIndex.clamp(0, 1);
+    _pageController = PageController(initialPage: _currentPageIndex);
+
+    if (_currentPageIndex == 1) {
+      _fetchBookings(); // Ambil data jika langsung ke tab Booking Terjadwal
+    }
 
     _pageController.addListener(() {
       setState(() {

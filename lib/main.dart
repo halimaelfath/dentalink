@@ -175,6 +175,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _pendingUri = null;
     _handleDeepLink(uri);
   }
+
   @override
   Widget build(BuildContext context) {
     if (_pendingUri != null) {

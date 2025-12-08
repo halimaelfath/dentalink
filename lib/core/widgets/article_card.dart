@@ -122,21 +122,20 @@ class _ArticleCardState extends State<ArticleCard> {
         color: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         elevation: 2,
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             // --- GAMBAR ---
             Padding(
               padding: EdgeInsets.fromLTRB(14, 20, 14, 0),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 200,
-                  width: double.infinity,
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
                   child: Image.network(
                     widget.data.imageUrl,
-                    width: double.infinity,
-                    height: 200,
                     fit: BoxFit.cover,
                     errorBuilder: (c, o, s) => Container(color: Colors.grey),
                   ),
@@ -179,20 +178,36 @@ class _ArticleCardState extends State<ArticleCard> {
                   SizedBox(height: 14),
                   
                   // Judul
-                  Text(widget.data.title, style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(
+                    widget.data.title,
+                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   SizedBox(height: 14),
                   
                   // Footer
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(children: [
-                        CircleAvatar(radius: 10, backgroundColor: Colors.grey.shade300),
-                        SizedBox(width: 8),
-                        Text(widget.data.author, style: TextStyle(fontSize: 13))
-                      ]),
-
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircleAvatar(radius: 10, backgroundColor: Colors.grey.shade300),
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                widget.data.author,
+                                style: TextStyle(fontSize: 13),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(widget.data.date, style: TextStyle(color: Colors.grey, fontSize: 12)),
                           SizedBox(width: 12), 

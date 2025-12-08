@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/services/auth_service.dart';
 import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -12,8 +13,17 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _loadAuthData();
+  }
 
+  Future<void> _loadAuthData() async {
+    // Load auth data sebelum navigasi
+    await AuthService().loadAuthData();
+    
+    if (!mounted) return;
+    
     Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const WelcomeScreen()),

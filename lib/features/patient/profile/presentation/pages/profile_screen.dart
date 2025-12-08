@@ -7,6 +7,7 @@ import 'package:dentalink/models/patient_model.dart';
 // Import Screen yang digunakan
 import '../../../consultation/presentation/pages/history/consultation_history_screen.dart';
 import '../../../prescriptions/presentation/pages/resep_screen.dart';
+import '../../../booking/presentation/pages/booking_schedule.dart';
 import 'identity_screen.dart';
 // Asumsikan '/login' dan service AuthService sudah didefinisikan
 
@@ -644,7 +645,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: Icons.calendar_today_outlined,
                   title: 'Riwayat Booking',
                   onTap: () {
-                    Navigator.pushNamed(context, '/booking-screen');
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const JadwalBookingScreen(initialIndex: 1),
+                      ),
+                    );
                   },
                 ),
                 _buildMenuItem(

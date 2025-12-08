@@ -61,7 +61,7 @@ class AuthService {
   static User? _currentUser;
   static String? _accessToken;
   final ApiService _apiService = ApiService();
-  final String _tokenKey = 'auth_token';
+  final String _tokenKey = 'access_token'; // Ubah ke 'access_token' untuk konsistensi dengan service lain
   final String _userKey = 'user_data';
 
   // Login dengan API
@@ -171,17 +171,26 @@ class AuthService {
   Future<void> loadAuthData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(_tokenKey);
+      // Coba baca dari 'access_token' dulu, jika tidak ada coba 'auth_token' (untuk backward compatibility)
+      String? token = prefs.getString('access_token') ?? prefs.getString('auth_token');
       final userJson = prefs.getString(_userKey);
 
-      if (token != null && userJson != null) {
+      if (token != null) {
         _accessToken = token;
+        // Simpan ke key yang benar untuk konsistensi
+        if (prefs.getString('access_token') == null && prefs.getString('auth_token') != null) {
+          await prefs.setString('access_token', token);
+          await prefs.remove('auth_token'); // Hapus key lama
+        }
+      }
+
+      if (userJson != null) {
         final userData = json.decode(userJson) as Map<String, dynamic>;
         _currentUser = User.fromJson(userData);
       }
     } catch (e) {
-      // Jika ada error loading, clear data
-      await logout();
+      // Jika ada error loading, jangan langsung logout (mungkin user belum login)
+      print('Error loading auth data: $e');
     }
   }
 
