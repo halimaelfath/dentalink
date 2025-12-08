@@ -41,36 +41,40 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!mounted) return;
 
+    // ============================================
+    // LOGIN BERHASIL
+    // result = Map<String, dynamic> -> check success flag
+    // ============================================
     if (result['success'] == true) {
-      final user = _authService.getCurrentUser()!;
-      
-      // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
-      // Role sudah dinormalisasi di User.fromJson: "pasien" -> "patient", "dokter" -> "doctor"
-      if (user.role == 'doctor' || user.roleName == 'dokter') {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/doctor-home',
-          (route) => false,
-        );
-      } else {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/main',
-          (route) => false,
-        );
-      }
-      
-      // Tampilkan pesan sukses
+      // Show success message BEFORE navigation
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result['message'] ?? 'Login berhasil!'),
           backgroundColor: Colors.green,
         ),
       );
+
+      final user = _authService.getCurrentUser();
+
+      if (user != null) {
+        // Navigasi berdasarkan role
+        if (user.role == 'doctor' || user.roleName == 'dokter') {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/doctor-home',
+            (route) => false,
+          );
+        } else {
+          Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+        }
+      }
     } else {
+      // ============================================
+      // LOGIN GAGAL
+      // ============================================
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? 'Email atau password salah'),
+          content: Text(result['message'] ?? 'Login gagal'),
           backgroundColor: Colors.red,
         ),
       );
@@ -137,8 +141,10 @@ class _LoginPageState extends State<LoginPage> {
                   fontFamily: 'Istok Web',
                 ),
                 decoration: InputDecoration(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 15,
+                  ),
                   hintText: 'Email / Phone Number',
                   hintStyle: const TextStyle(
                     fontFamily: 'Istok Web',
@@ -147,13 +153,17 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF4DAFFF), width: 1.5),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF4DAFFF),
+                      width: 1.5,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF4DAFFF), width: 2),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF4DAFFF),
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
@@ -167,8 +177,10 @@ class _LoginPageState extends State<LoginPage> {
                   fontFamily: 'Istok Web',
                 ),
                 decoration: InputDecoration(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 15,
+                  ),
                   hintText: 'Password',
                   hintStyle: const TextStyle(
                     fontFamily: 'Istok Web',
@@ -177,13 +189,17 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF4DAFFF), width: 1.5),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF4DAFFF),
+                      width: 1.5,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF4DAFFF), width: 2),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF4DAFFF),
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
@@ -200,7 +216,8 @@ class _LoginPageState extends State<LoginPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const ResetPasswordPage()),
+                        builder: (context) => const ResetPasswordPage(),
+                      ),
                     );
                   },
                   child: const Text(
@@ -232,7 +249,9 @@ class _LoginPageState extends State<LoginPage> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text(
@@ -271,8 +290,6 @@ class _LoginPageState extends State<LoginPage> {
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF2158A1),
                           decoration: TextDecoration.underline,
-                          decorationColor: Color(0xFF2158A1),
-                          decorationThickness: 1.5,
                         ),
                       ),
                     ),

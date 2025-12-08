@@ -68,4 +68,14 @@ class ApiConstants {
   // Voucher endpoints
   static const String vouchersEndpoint = '/vouchers';
   static const String patientvouchersEndpoint = '/patient/vouchers';
+
+  // USER
+  static const String getUser = '/user'; // return user authenticated
+  static const String userProfile = '/user/profile'; // GET
+  static const String updateUserProfile = '/user/profile'; // PUT
+  static const String changePassword = '/user/change-password';
+
+  // PATIENT
+  static const String patientProfile = '/patient/profile';
+  static const String updatePatientProfile = '/patient/profile';
 }

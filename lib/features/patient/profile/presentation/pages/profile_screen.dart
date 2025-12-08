@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:dentalink/core/services/auth_service.dart';
+// Pastikan model User diimport dari sini atau sesuaikan path-nya
+import 'package:dentalink/core/services/patient_service.dart';
+import 'package:dentalink/models/patient_model.dart';
 // Import Screen yang digunakan
 import '../../../consultation/presentation/pages/history/consultation_history_screen.dart';
 import '../../../prescriptions/presentation/pages/resep_screen.dart';
@@ -35,8 +38,47 @@ class DotPatternPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  // Variabel State
+  PatientModel? patient;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // Memanggil fungsi load data saat aplikasi pertama kali dibuka
+    _loadUserData();
+  }
+
+  // --- LOGIC: LOAD USER DATA ---
+  Future<void> _loadUserData() async {
+    try {
+      // Menggunakan UserService yang sudah diimport di bagian paling atas file
+      final service = PatientService();
+      final result = await service.getPatientProfile();
+
+      if (mounted) {
+        setState(() {
+          patient = result;
+          loading = false;
+        });
+      }
+    } catch (e) {
+      print('Error loading user data: $e');
+      if (mounted) {
+        setState(() {
+          loading = false;
+        });
+      }
+    }
+  }
 
   // --- LOGIC: DIALOG LOGOUT ---
   Future<void> _showLogoutDialog(BuildContext context) async {
@@ -72,14 +114,17 @@ class ProfileScreen extends StatelessWidget {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: Color(0xFF2158A1),
+                      foregroundColor: const Color(0xFF2158A1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20.0),
-                        side: BorderSide(color: Colors.black12, width: 1.0),
+                        side: const BorderSide(
+                          color: Colors.black12,
+                          width: 1.0,
+                        ),
                       ),
-                      padding: EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    child: Text(
+                    child: const Text(
                       'Tidak, kembali',
                       style: TextStyle(
                         color: Colors.black,
@@ -93,19 +138,18 @@ class ProfileScreen extends StatelessWidget {
                     },
                   ),
                 ),
-                SizedBox(width: 10),
-
+                const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF2158A1),
+                      backgroundColor: const Color(0xFF2158A1),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20.0),
                       ),
-                      padding: EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    child: Text(
+                    child: const Text(
                       'Iya, lanjutkan',
                       style: TextStyle(
                         fontFamily: "Instrument Sans",
@@ -137,12 +181,7 @@ class ProfileScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          25,
-        ), // Padding disesuaikan
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 25),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -161,35 +200,47 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 // Gambar profil
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(50.0),
-                  child: Image.network(
-                    'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180', // Ganti dengan path gambar Anda
-                    width: 70,
-                    height: 70,
-                    fit: BoxFit.cover,
-                  ),
+                  borderRadius: BorderRadius.circular(50),
+                  child:
+                      (patient?.user?.profileImage != null &&
+                          patient!.user!.profileImage!.isNotEmpty)
+                      ? Image.network(
+                          patient!.user!.profileImage!,
+                          width: 70,
+                          height: 70,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) {
+                            return const Icon(
+                              Icons.person,
+                              size: 70,
+                              color: Colors.grey,
+                            );
+                          },
+                        )
+                      : const Icon(Icons.person, size: 70, color: Colors.grey),
                 ),
+
                 const SizedBox(width: 15),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
-                      'Tendou Souji',
-                      style: TextStyle(
+                      patient?.user?.fullName ?? 'Loading...',
+                      style: const TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         color: Colors.black,
                       ),
                     ),
-                    SizedBox(height: 1),
+                    const SizedBox(height: 1),
                     Text(
-                      'Gold Membership',
-                      style: TextStyle(
+                      patient?.user?.email ?? '',
+                      style: const TextStyle(
                         fontFamily: 'Instrument Sans',
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFD4AF37), // Warna emas
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey,
                       ),
                     ),
                   ],
@@ -197,7 +248,7 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 15), // Jarak antara info profil dan tombol
+            const SizedBox(height: 15),
             // Row Tombol Aksi
             Row(
               children: [
@@ -207,13 +258,14 @@ class ProfileScreen extends StatelessWidget {
                     height: 50,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        // Memastikan tombol tetap bisa diklik dan bernavigasi
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => const UserIdentityScreen(),
                           ),
-                        );
+                        ).then(
+                          (_) => _loadUserData(),
+                        ); // Tambahkan ini untuk refresh
                       },
                       icon: const Icon(
                         Icons.person_outline,
@@ -249,23 +301,17 @@ class ProfileScreen extends StatelessWidget {
                 // BADGE EMAS (Container kosong di gambar)
                 Expanded(
                   child: Container(
-                    height:
-                        50, // Sesuaikan tinggi agar sejajar dengan tombol di sebelahnya
+                    height: 50,
                     decoration: BoxDecoration(
-                      color: const Color(
-                        0xFFFFE28A,
-                      ), // Warna kuning cerah di gambar
+                      color: const Color(0xFFFFE28A),
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
                         color: const Color(0xFFC09B42),
                         width: 1,
-                      ), // Border emas
+                      ),
                     ),
                     child: Center(
-                      child: Image.asset(
-                        'assets/images/gold.png', // Ganti dengan path gambar badge gigi emas Anda
-                        height: 40, // Sesuaikan ukuran gambar badge
-                      ),
+                      child: Image.asset('assets/images/gold.png', height: 40),
                     ),
                   ),
                 ),
@@ -340,10 +386,7 @@ class ProfileScreen extends StatelessWidget {
                   color: Colors.black12,
                 ),
                 ListTile(
-                  leading: const Icon(
-                    Icons.access_time,
-                    color: Colors.black,
-                  ), // Ikon jam untuk Riwayat Konsultasi
+                  leading: const Icon(Icons.access_time, color: Colors.black),
                   title: const Text("Riwayat Konsultasi", style: titleStyle),
                   trailing: const Icon(
                     Icons.chevron_right,
@@ -370,7 +413,7 @@ class ProfileScreen extends StatelessWidget {
                   leading: const Icon(
                     Icons.history_toggle_off,
                     color: Colors.black,
-                  ), // Ikon untuk Rekaman Ulasan
+                  ),
                   title: const Text("Rekaman Ulasan", style: titleStyle),
                   trailing: const Icon(
                     Icons.chevron_right,
@@ -437,7 +480,7 @@ class ProfileScreen extends StatelessWidget {
                   leading: const Icon(
                     Icons.laptop_chromebook,
                     color: Colors.black,
-                  ), // Ikon untuk Voucher
+                  ),
                   title: const Text("Voucher Pengguna", style: titleStyle),
                   trailing: const Icon(
                     Icons.chevron_right,
@@ -455,9 +498,9 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 ListTile(
                   leading: Image.asset(
-                    'assets/images/Tooth.png', // Ganti dengan path asset gambar gigi Anda
-                    width: 24, // Sesuaikan ukuran
-                    color: Colors.black, // Beri warna hitam
+                    'assets/images/Tooth.png',
+                    width: 24,
+                    color: Colors.black,
                   ),
                   title: const Text("Denta Poin Pengguna", style: titleStyle),
                   trailing: const Icon(
@@ -472,7 +515,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 25),
 
-          // ===== SECTION 3 — KEAMANAN & AKUN (Hanya Judul) =====
+          // ===== SECTION 3 — KEAMANAN & AKUN =====
           const Text(
             "Keamanan & Akun",
             style: TextStyle(
@@ -522,17 +565,14 @@ class ProfileScreen extends StatelessWidget {
           children: [
             // Bagian Ubah Password
             ListTile(
-              leading: const Icon(
-                Icons.lock_outline,
-                color: Colors.black,
-              ), // Ikon gembok
+              leading: const Icon(Icons.lock_outline, color: Colors.black),
               title: const Text("Ubah Password", style: ubahPassStyle),
               trailing: const Icon(Icons.chevron_right, color: Colors.black),
               onTap: () => Navigator.pushNamed(context, '/reset-password'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16.0),
             ),
 
-            // Bagian Logout (Warna Merah)
+            // Bagian Logout
             InkWell(
               onTap: () => _showLogoutDialog(context),
               borderRadius: const BorderRadius.only(
@@ -549,8 +589,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16.0,
-                  vertical:
-                      13.0, // Disesuaikan agar ikon dan teks berada di tengah
+                  vertical: 13.0,
                 ),
                 child: Row(
                   children: [
@@ -675,17 +714,19 @@ class ProfileScreen extends StatelessWidget {
   // --- WIDGET UTAMA: BUILD METHOD ---
   @override
   Widget build(BuildContext context) {
+    if (loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
-      appBar: null,
       body: ListView(
+        padding: EdgeInsets.zero, // Menghilangkan padding default ListView
         children: [
           // BAGIAN 1: HEADER PROFIL (BIRU)
           Stack(
-            clipBehavior:
-                Clip.none, // Memastikan Card bisa keluar dari batas Stack
+            clipBehavior: Clip.none,
             children: [
-              // 🔹 Header with gradient and dot pattern (Kode dari Anda)
               Container(
                 height: 240,
                 decoration: const BoxDecoration(
@@ -707,7 +748,7 @@ class ProfileScreen extends StatelessWidget {
 
               // 🔸 KARTU PROFIL (POSISI RELATIF DI DALAM STACK)
               Positioned(
-                top: 100, // Geser ke bawah agar terlihat di bagian biru
+                top: 100,
                 left: 0,
                 right: 0,
                 child: _buildProfileCard(context),
@@ -715,16 +756,15 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(
-            height: 68,
-          ), // Jarak antara kartu putih dengan menu pertama
-          // BAGIAN 2: MENU UTAMA (Aktivitas & Reward)
+          const SizedBox(height: 68),
+
+          // BAGIAN 2: MENU UTAMA
           _buildMainMenu(context),
 
-          // BAGIAN 3: MENU AKSI (Ubah Password & Logout)
+          // BAGIAN 3: MENU AKSI
           _buildActionMenu(context),
 
-          const SizedBox(height: 25), // Padding di akhir
+          const SizedBox(height: 25),
         ],
       ),
     );

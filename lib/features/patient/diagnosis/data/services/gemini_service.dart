@@ -147,7 +147,7 @@ class GeminiService {
         'diagnosis': diagnosis,
         'severity':
             'sedang', // Gunakan 'sedang' bukan 'unknown' agar UI bisa handle
-        'description': description + ' Detail: $errorMessage',
+        'description': '$description Detail: $errorMessage',
         'suggestions': [
           'Periksa koneksi internet Anda',
           'Pastikan API key Gemini valid',
@@ -362,8 +362,8 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
         'severity': 'sedang',
         'description': responseText.isNotEmpty
             ? (responseText.length > 200
-                  ? responseText.substring(0, 200) + '...'
-                  : responseText)
+                ? '${responseText.substring(0, 200)}...'
+                : responseText)
             : 'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat',
         'suggestions': _getDefaultSuggestions(),
         'recommendation': 'ya',
