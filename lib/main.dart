@@ -20,11 +20,10 @@ import 'package:dentalink/features/patient/auth/presentation/pages/reset_passwor
 import 'package:dentalink/features/patient/article/presentation/pages/artikel.dart';
 import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
 import 'package:dentalink/features/patient/video/presentation/pages/video.dart';
-
-// Import home pasien (class = PatientHomeScreen)
 import 'package:dentalink/features/patient/layouts/navbar.dart';
 import 'features/patient/education/presentation/pages/edukasi_general.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -44,7 +43,7 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final AppLinks _appLinks;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   Uri? _pendingUri;
@@ -53,6 +52,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _appLinks = AppLinks();
     _handleInitialUri();
     _handleIncomingLinks();
@@ -61,7 +61,17 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      // Aplikasi benar-benar ditutup
+      ChatService.dispose();
+    }
+    // Untuk state lain (paused/resumed) kita biarkan koneksi tetap aktif
   }
 
   Future<void> _handleInitialUri() async {
@@ -118,7 +128,6 @@ class _MyAppState extends State<MyApp> {
     _pendingUri = null;
     _handleDeepLink(uri);
   }
-
   @override
   Widget build(BuildContext context) {
     if (_pendingUri != null) {

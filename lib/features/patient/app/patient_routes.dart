@@ -32,45 +32,47 @@ import '../vouchers/presentation/pages/voucher_page.dart';
 
 class PatientRoutes {
   static Map<String, WidgetBuilder> get routes => {
-    '/home': (context) => const PatientHomeScreen(),
-    '/main': (context) => const MainPage(),
-    '/profile': (context) => const ProfileScreen(),
-    '/edit-profil': (context) => const EditProfilePage(),
-    '/identity': (context) => const UserIdentityScreen(),
-    '/consultation-history': (context) => const ConsultationHistoryScreen(),
-    '/booking-screen': (context) => const JadwalBookingScreen(),
-    '/select-doctor': (context) => const ConsultationScreen(),
-    '/booking-klinik': (context) => const KlinikListScreen(),
-    '/booking-berhasil': (context) => const BookingBerhasilPage(),
-    '/detail-booking': (context) => const DetailBookingScreen(),
-    '/resep': (context) => const ResepDokterPage(),
-    '/denta-points': (context) => const DentaPointScreen(),
-    '/vouchers': (context) => const VoucherPenggunaPage(),
-    '/notifications': (context) => const NotificationScreen(),
-    '/notification-detail': (context) => const NotificationDetail(),
-    '/chat': (context) {
-      final args =
-          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-      return ChatScreen(
-        doctorName: args?['doctorName'] ?? 'Dokter',
-        doctorRole: args?['doctorRole'] ?? 'Spesialis',
-        doctorAvatar: args?['doctorAvatar'] ?? 'assets/images/ava.jpg',
-        isOnline: args?['isOnline'] ?? false,
-      );
-    },
-    '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
-    '/review': (context) => const ReviewDokterPage(),
-    '/review-form': (context) => const ReviewPage(),
-    '/review-berhasil': (context) => const ReviewBerhasilPage(),
-    '/profil-dokter': (context) => const ProfilDokterPage(),
-    '/consultation': (context) => const ConsultationScreen(),
-    '/diagnosis': (context) => const DiagnosisScreen(),
-    '/konfirmasi': (context) => const KonfirmasiPage(),
-    '/all-screens': (context) => const AllScreensPage(),
-    '/login': (context) => const LoginScreen(),
-    '/register': (context) => const RegisterScreen(),
-    '/forgot-password': (context) => const ResetPasswordPage(),
-    '/reset-password': (context) => const ResetPasswordPage(),
-    '/update-password': (context) => const UpdatePasswordPage(),
-  };
+        '/home': (context) => const PatientHomeScreen(),
+        '/main': (context) => const MainPage(),
+        '/profile': (context) => const ProfileScreen(),
+        '/edit-profil': (context) => const EditProfilePage(),
+        '/identity': (context) => const UserIdentityScreen(),
+        '/consultation-history': (context) =>
+            const ConsultationHistoryScreen(),
+        '/booking-screen': (context) => const JadwalBookingScreen(),
+        '/select-doctor': (context) => const ConsultationScreen(),
+        '/booking-klinik': (context) => const KlinikListScreen(),
+        '/booking-berhasil': (context) => const BookingBerhasilPage(),
+        '/detail-booking': (context) => const DetailBookingScreen(),
+        '/resep': (context) => const ResepDokterPage(),
+        '/denta-points': (context) => const DentaPointScreen(),
+        '/vouchers': (context) => const VoucherPenggunaPage(),
+        '/notifications': (context) => const NotificationScreen(),
+        '/notification-detail': (context) => const NotificationDetail(),
+        '/chat': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments
+              as Map<String, dynamic>?;
+          return ChatScreen(
+            doctorId: args?['doctorId'],
+            doctorName: args?['doctorName'],
+            doctorRole: args?['doctorRole'] ?? 'Spesialis',
+            doctorAvatar: args?['doctorAvatar'] ?? 'assets/images/ava.jpg',
+            isOnline: args?['isOnline'] ?? false,
+          );
+        },
+        '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
+        '/review': (context) => const ReviewDokterPage(),
+        '/review-form': (context) => const ReviewPage(),
+        '/review-berhasil': (context) => const ReviewBerhasilPage(),
+        '/profil-dokter': (context) => const ProfilDokterPage(),
+        '/consultation': (context) => const ConsultationScreen(),
+        '/diagnosis': (context) => const DiagnosisScreen(),
+        '/konfirmasi': (context) => const KonfirmasiPage(),
+        '/all-screens': (context) => const AllScreensPage(),
+        '/login': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+        '/forgot-password': (context) => const ResetPasswordPage(),
+        '/reset-password': (context) => const ResetPasswordPage(),
+        '/update-password': (context) => const UpdatePasswordPage(),
+      };
 }

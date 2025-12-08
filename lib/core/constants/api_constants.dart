@@ -1,11 +1,15 @@
 class ApiConstants {
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
+  /// Base URL (gunakan ini untuk semua endpoint baru)
+  static const String BASE_URL = 'http://127.0.0.1:8000/api';
+
+  /// Kompatibilitas dengan kode lama yang memakai `baseUrl`
+  static const String baseUrl = BASE_URL;
 
   // imageUrl
   static const String articleBaseUrl =
       '$baseUrl/images/articles/'; // ubah ip-nya sesuai yang kalian pakai
 
-  // Auth endpoints
+  // ===== Auth (lama, path only - dipakai ApiService) =====
   static const String loginEndpoint = '/login';
   static const String registerEndpoint = '/register';
   static const String logoutEndpoint = '/logout';
@@ -43,4 +47,21 @@ class ApiConstants {
 
   // Timeout untuk request (dalam detik)
   static const int requestTimeout = 30;
+
+  // ===== Chat / Message endpoints (full URL style) =====
+  static const String MESSAGES_CONTACTS = '$BASE_URL/messages/contacts';
+  static const String MESSAGES_DOCTORS = '$BASE_URL/messages/doctors';
+  static const String MESSAGES_SEARCH = '$BASE_URL/messages/search';
+  static const String MESSAGES_HISTORY = '$BASE_URL/messages'; // + /{user_id}
+  static const String MESSAGES_SEND = '$BASE_URL/messages';
+  static const String MESSAGES_READ = '$BASE_URL/messages'; // + /{user_id}/read
+
+  // Authentication endpoints (full URL style, jika diperlukan)
+  static const String LOGIN = '$BASE_URL/login';
+  static const String REGISTER = '$BASE_URL/register';
+  static const String LOGOUT = '$BASE_URL/logout';
+  static const String USER = '$BASE_URL/user';
+
+  // Users endpoints
+  static const String USERS = '$BASE_URL/users';
 }

@@ -1,35 +1,33 @@
 import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:dentalink/features/patient/doctors/presentation/pages/doctor_profile_screen.dart';
+import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
+import 'package:dentalink/core/constants/api_constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-// --- MODEL PESAN ---
-class ChatMessage {
-  final String? text;
-  final Uint8List? imageBytes;
-  final bool isMe;
-  final DateTime timestamp;
-  final bool isImage;
-
-  ChatMessage({
-    this.text,
-    this.imageBytes,
-    required this.isMe,
-    required this.timestamp,
-    this.isImage = false,
-  });
-}
+// --- LAYAR CHAT (PASIEN) ---
+// Kita gunakan StatefulWidget untuk mengelola TextEditingController
 
 class ChatScreen extends StatefulWidget {
-  // --- 1. TERIMA DATA DOKTER DI SINI ---
-  final String doctorName;
+  final int? doctorId; // NOTE: For patient view, this is the DOCTOR's ID that patient is chatting with
+  final String? doctorName; // NOTE: For patient view, this is the DOCTOR's name
   final String doctorRole;   // Spesialis
   final String doctorAvatar; // Path asset avatar
   final bool isOnline;
 
   const ChatScreen({
     super.key,
-    required this.doctorName,
+    this.doctorId,
+    this.doctorName,
     required this.doctorRole,
     required this.doctorAvatar,
     required this.isOnline,
@@ -41,42 +39,428 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
+  List<Message> _messages = [];
+  int? _currentUserId; // Patient's ID
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
-  final List<ChatMessage> _messages = [];
+  Timer? _statusPollingTimer; // Timer for polling doctor's status
 
   @override
-  void dispose() {
-    _textController.dispose();
-    _scrollController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _initializeChat();
+
+    // Start polling for doctor's online status every 5 seconds
+    _startStatusPolling();
+
+    // Tambahkan listener untuk update status real-time via WebSocket
+    ChatService.addStatusUpdateListener(_handleStatusUpdate);
+  }
+
+  void _startStatusPolling() {
+    if (widget.doctorId != null) {
+      _statusPollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+        await _updateDoctorStatus();
+      });
+    }
+  }
+
+  Future<void> _updateDoctorStatus() async {
+    if (widget.doctorId == null) return;
+
+    try {
+      final doctor = await ChatService.getDoctorById(widget.doctorId!);
+      if (doctor != null && mounted) {
+        // Update status dokter jika berubah
+        if (doctor.isOnline != widget.isOnline) {
+          // Update widget state secara tidak langsung
+          // Kita update field lokal untuk mencerminkan perubahan status
+          setState(() {
+            // Tidak bisa langsung mengubah widget, jadi kita perlu
+            // mempertimbangkan pendekatan lain untuk UI
+          });
+
+          // Update AppBar untuk mencerminkan status baru
+          // Dalam kasus ini, kita bisa memperbarui tampilan status
+          _updateAppBarStatus(doctor.isOnline ?? false);
+        }
+      }
+    } catch (e) {
+      print('Gagal mengupdate status dokter: $e');
+    }
+  }
+
+  void _updateAppBarStatus(bool newStatus) {
+    // Update the UI to reflect new status
+    // Since we can't directly change widget properties,
+    // we need to maintain internal state
+    if (mounted) {
+      setState(() {
+        // Update internal state to reflect new online status
+        _doctorIsOnline = newStatus;
+      });
+    }
+  }
+
+  // Tambahkan variabel untuk menyimpan status dokter terbaru
+  bool? _doctorIsOnline;
+
+  Future<void> _initializeChat() async {
+    // Cek apakah doctorId ada - jika tidak ada, tampilkan error
+    if (widget.doctorId == null) {
+      print('Error: doctorId is null, cannot start chat session');
+      // Tidak lanjutkan inisialisasi
+      return;
+    }
+
+    // Ambil ID pengguna saat ini dari shared preferences - sesuaikan dengan auth service Anda
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? userJson = prefs.getString('user');
+    if (userJson != null) {
+      final userData = json.decode(userJson);
+      _currentUserId = userData['id'];
+    } else {
+      // Jika tidak ada info user dari 'user', coba dari auth service atau user endpoint
+      // Ambil user dari API
+      try {
+        final token = prefs.getString('auth_token');
+        if (token != null) {
+          final response = await http.get(
+            Uri.parse('${ApiConstants.BASE_URL}/user'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          );
+
+          if (response.statusCode == 200) {
+            final userData = json.decode(response.body)['data'];
+            _currentUserId = userData['id'];
+            // Simpan ke shared preferences untuk digunakan nanti
+            await prefs.setString('user', json.encode(userData));
+          }
+        }
+      } catch (e) {
+        print('Error getting user data: $e');
+      }
+
+      // Jika tetap tidak bisa mendapatkan user ID, set ke null dan tampilkan error
+      if (_currentUserId == null) {
+        print('Error: Tidak bisa mendapatkan ID user saat ini');
+      }
+    }
+
+    // Set callback untuk membuat konsultasi saat socket terhubung
+    ChatService.setWebSocketConnectedCallback(() async {
+      print('WebSocket terhubung, membuat konsultasi aktif dengan dokter ${widget.doctorId}');
+      try {
+        await ChatService.createConsultationWithDoctor(widget.doctorId!);
+        print('Konsultasi aktif berhasil dibuat melalui WebSocket connection');
+      } catch (e) {
+        print('Gagal membuat konsultasi saat WebSocket terhubung: $e');
+      }
+    });
+
+    // Pastikan WebSocket terkoneksi
+    try {
+      await ChatService.connectWebSocket();
+      print('WebSocket connected successfully');
+    } catch (e) {
+      print('Failed to connect WebSocket: $e');
+    }
+
+    // Buka sesi chat dengan dokter (widget.doctorId)
+    try {
+      await ChatService.openChatSession(widget.doctorId!, widget.doctorName ?? 'Unknown');
+      print('Chat session opened with doctor ID: ${widget.doctorId}');
+    } catch (e) {
+      print('Failed to open chat session: $e');
+    }
+
+    // Mendapatkan riwayat pesan (gabungan dari API, lokal, dan offline)
+    try {
+      final messages = await ChatService.getCombinedMessages(widget.doctorId!); // widget.doctorId adalah ID dokter
+      setState(() {
+        _messages = messages;
+      });
+    } catch (e) {
+      print('Gagal memuat pesan: $e');
+    }
+
+    // Mendengarkan pesan real-time dengan pendekatan listener
+    ChatService.addMessageListener(_handleNewMessage);
+  }
+
+  void _handleNewMessage(Map<String, dynamic> messageData) async {
+    try {
+      final senderId = messageData['sender_id'];
+      final receiverId = messageData['receiver_id'];
+      final content = messageData['message'];
+      final type = messageData['type'] ?? 'text';
+      final timestampStr = messageData['timestamp'];
+
+      // Pastikan _currentUserId sudah diinisialisasi
+      if (_currentUserId == null) {
+        print('_currentUserId belum diinisialisasi');
+        return;
+      }
+
+      // Hanya proses pesan jika:
+      // 1. Pesan datang dari dokter yang sedang diajak chat (dan bukan dari pengguna saat ini)
+      // 2. Atau pesan dikirim ke pengguna saat ini (tapi dari dokter)
+      bool isFromDoctor = widget.doctorId != null && senderId == widget.doctorId;
+      bool isToCurrentUser = receiverId == _currentUserId;
+
+      if (isFromDoctor && isToCurrentUser) {
+        // Ini adalah pesan dari dokter ke pengguna saat ini, tambahkan ke UI
+        // Parse timestamp dengan benar
+        final timestamp = timestampStr != null ? DateTime.parse(timestampStr) : DateTime.now();
+
+        // Buat pesan baru dari data yang diterima
+        final receivedMessage = Message(
+          id: messageData['id'],
+          senderId: senderId,
+          receiverId: receiverId,
+          message: content,
+          type: type, // Gunakan type dari data
+          timestamp: timestampStr,
+          isRead: messageData['is_read'],
+          senderName: messageData['sender_name'] ?? messageData['sender_username'] ?? 'Unknown',
+          isReceived: true, // Penting: tandai bahwa ini pesan diterima
+          status: 'received', // Tandai status sebagai diterima
+        );
+
+        // Cek apakah pesan ini sudah ada di daftar (untuk mencegah duplikasi)
+        bool messageExists = _messages.any((msg) =>
+          msg.id != null && messageData['id'] != null && msg.id == messageData['id'] ||
+          (msg.message == content && msg.timestamp == timestampStr)
+        );
+
+        if (!messageExists) {
+          if (mounted) {
+            setState(() {
+              _messages.add(receivedMessage);
+            });
+          }
+
+          // Simpan pesan ke lokal
+          await ChatService.saveLocalMessage(widget.doctorId!, receivedMessage);
+
+          // Scroll ke pesan terbaru
+          _scrollToBottom();
+        }
+      } else if (senderId == _currentUserId && receiverId == widget.doctorId) {
+        // Ini adalah pesan yang dikirim dari pengguna saat ini dan mungkin di-echo oleh server
+        // Di sini kita bisa memperbarui status pesan lokal yang sudah dikirim sebelumnya
+        final sentMessageId = messageData['id'];
+        final messageIndex = _messages.indexWhere((msg) =>
+          msg.senderId == _currentUserId &&
+          msg.receiverId == widget.doctorId &&
+          msg.message == content &&
+          msg.status != 'sent' // Hanya update jika belum dalam status 'sent'
+        );
+
+        if (messageIndex != -1 && mounted) {
+          setState(() {
+            _messages[messageIndex] = _messages[messageIndex].copyWith(
+              id: sentMessageId,
+              status: 'sent' // Perbarui status menjadi 'sent'
+            );
+          });
+        }
+      }
+    } catch (e) {
+      print('Error handling received message: $e');
+    }
+  }
+
+  // Handle update status real-time dari WebSocket
+  void _handleStatusUpdate(Map<String, dynamic> statusData) {
+    if (mounted && widget.doctorId != null) {
+      final userId = statusData['user_id'];
+      final isOnline = statusData['is_online'];
+
+      // Hanya update jika ini adalah dokter yang sedang di-chat
+      if (userId == widget.doctorId) {
+        // Update status dokter secara real-time
+        if (_doctorIsOnline != isOnline) {
+          setState(() {
+            _doctorIsOnline = isOnline;
+          });
+        }
+      }
+    }
   }
 
   void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  // Function to upload image to server
+  Future<String> _uploadImage(XFile imageFile) async {
+    try {
+      // Get auth token
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      String? token = prefs.getString('auth_token');
+
+      if (token == null) {
+        print('No auth token found');
+        return '';
+      }
+
+      // Read file bytes
+      List<int> fileBytes = await imageFile.readAsBytes();
+      String fileName = imageFile.name;
+
+      // Create multipart request
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('${ApiConstants.BASE_URL}/messages/upload'),
+      );
+      request.headers['Authorization'] = 'Bearer $token';
+      request.headers['Accept'] = 'application/json';
+
+      // Create multipart file
+      var multipartFile = http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+        contentType: MediaType('image', imageFile.mimeType?.split('/')[1] ?? 'jpeg'),
+      );
+
+      request.files.add(multipartFile);
+      request.fields['receiver_id'] = widget.doctorId.toString();
+      request.fields['type'] = 'image';
+
+      var response = await request.send();
+      var responseString = await response.stream.bytesToString();
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        var responseData = json.decode(responseString);
+        String? fileUrl = responseData['data']['file_url'] ?? responseData['file_url'];
+        return fileUrl ?? '';
+      } else {
+        print('Upload failed: ${response.statusCode}, ${responseString}');
+        return '';
+      }
+    } catch (e) {
+      print('Error uploading image: $e');
+      return '';
+    }
+  }
+
+  // Helper function to get auth token - this replaces the previous sync version
+  // We'll update the Image.network widget to use the async version
+
+  // Function to download and save image to local storage
+  Future<void> _downloadAndSaveImage(String imageUrl) async {
+    try {
+      // Get application documents directory
+      final directory = await getApplicationDocumentsDirectory();
+      final fileName = imageUrl.split('/').last; // Get filename from URL
+      final filePath = '${directory.path}/$fileName';
+
+      // Check if file already exists locally
+      final file = File(filePath);
+      if (await file.exists()) {
+        // File already exists, maybe open it directly
+        _openImage(filePath);
+        return;
+      }
+
+      // Download image
+      final response = await http.get(Uri.parse(imageUrl),
+        headers: {'Authorization': 'Bearer ${await _getTokenAsync()}'});
+
+      if (response.statusCode == 200) {
+        // Write the file in local storage
+        await file.writeAsBytes(response.bodyBytes);
+
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gambar disimpan di perangkat: $fileName')),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal mengunduh gambar')),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error downloading image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error saat menyimpan gambar: $e')),
         );
       }
-    });
+    }
+  }
+
+  // Helper function to get token asynchronously
+  Future<String> _getTokenAsync() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token') ?? '';
+  }
+
+  // Helper function to open saved image
+  Future<void> _openImage(String filePath) async {
+    // For now, just show an alert that file exists
+    if (mounted) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Gambar Tersimpan'),
+          content: Text('Gambar tersimpan di: $filePath'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('OK'),
+            )
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    // Hapus listener saat screen di dispose
+    ChatService.removeMessageListener(_handleNewMessage);
+    ChatService.removeStatusUpdateListener(_handleStatusUpdate); // Hapus listener status update
+    _textController.dispose();
+    _scrollController.dispose(); // Tambahkan dispose scroll controller
+
+    // Cancel polling timer
+    _statusPollingTimer?.cancel();
+
+    // Hapus WebSocket connected callback
+    ChatService.clearWebSocketConnectedCallback();
+
+    // Jangan putuskan koneksi WebSocket saat pindah screen
+    // Koneksi WebSocket akan putus saat logout atau aplikasi benar-benar ditutup
+    // ChatService.disconnect();
+
+    // Tutup sesi chat saat screen dispose
+    ChatService.closeChatSession();
+
+    super.dispose();
   }
 
   void _handleSendText() {
     if (_textController.text.trim().isEmpty) return;
 
-    setState(() {
-      _messages.add(ChatMessage(
-        text: _textController.text.trim(),
-        isMe: true,
-        timestamp: DateTime.now(),
-        isImage: false,
-      ));
-      _textController.clear();
-    });
-    _scrollToBottom();
+    // Use the existing WebSocket logic to send the message
+    _handleSendMessage();
   }
 
   Future<void> _handleImageSelection() async {
@@ -87,23 +471,78 @@ class _ChatScreenState extends State<ChatScreen> {
       );
 
       if (pickedFile != null) {
-        final Uint8List bytes = await pickedFile.readAsBytes();
-        setState(() {
-          _messages.add(ChatMessage(
-            imageBytes: bytes,
-            isMe: true,
-            timestamp: DateTime.now(),
-            isImage: true,
-          ));
-        });
-        _scrollToBottom();
+        // Upload image to server first
+        String imageUrl = await _uploadImage(pickedFile);
+
+        if (imageUrl.isNotEmpty) {
+          // Create a local message to show in UI
+          final localMessage = Message(
+            senderId: _currentUserId,
+            receiverId: widget.doctorId,
+            message: imageUrl, // Use the uploaded image URL
+            type: 'image', // Set message type as image
+            timestamp: DateTime.now().toIso8601String(),
+            isRead: false,
+            status: 'sending',
+          );
+
+          // Add to UI temporarily
+          if (mounted) {
+            setState(() {
+              _messages.add(localMessage);
+            });
+          }
+
+          // Scroll to bottom
+          _scrollToBottom();
+
+          // Send via WebSocket
+          if (ChatService.isConnected && widget.doctorId != null) {
+            ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, imageUrl, 'image');
+
+            // Update status after sending
+            final index = _messages.indexWhere((msg) =>
+              msg.senderId == localMessage.senderId &&
+              msg.timestamp == localMessage.timestamp &&
+              msg.message == localMessage.message
+            );
+            if (index != -1 && mounted) {
+              setState(() {
+                _messages[index] = localMessage.copyWith(status: 'sent');
+              });
+            }
+          } else if (widget.doctorId != null) {
+            // Save as offline message
+            await ChatService.saveOfflineMessage(widget.doctorId!, localMessage);
+            if (mounted) {
+              setState(() {
+                _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
+              });
+            }
+          }
+        } else {
+          print("Failed to upload image");
+        }
       }
     } catch (e) {
+      print("Error picking or uploading image: $e");
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Tampilkan error screen jika doctorId null
+    if (widget.doctorId == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Chat Error'),
+        ),
+        body: const Center(
+          child: Text('Tidak dapat membuka layar chat: Informasi dokter tidak lengkap'),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: _buildCustomAppBar(),
@@ -113,12 +552,26 @@ class _ChatScreenState extends State<ChatScreen> {
             child: _messages.isEmpty
                 ? _buildEmptyState()
                 : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                    controller: _scrollController, // Tambahkan controller
+                    // Tidak perlu reverse karena data sudah urut
+                    padding: const EdgeInsets.all(10.0),
                     itemCount: _messages.length,
                     itemBuilder: (context, index) {
                       final message = _messages[index];
-                      return _ChatBubble(message: message);
+                      // Cek apakah pesan ini dari pengguna saat ini (pasien) atau bukan
+                      // Karena pesan dari WebSocket selalu dari lawan bicara,
+                      // maka jika pesan memiliki isReceived: true, itu pasti bukan dari kita
+                      final isFromCurrentPatient = message.senderId == _currentUserId;
+                      final isReceivedViaWebSocket = message.isReceived == true;
+
+                      // Jika pesan diterima dari WebSocket, itu berarti dari lawan bicara (dokter)
+                      final isMe = isReceivedViaWebSocket ? false : isFromCurrentPatient;
+
+                      return _ChatBubble(
+                        dataMessage: message,
+                        isMe: isMe,
+                        onImageTap: _downloadAndSaveImage,
+                      );
                     },
                   ),
           ),
@@ -139,6 +592,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   PreferredSizeWidget _buildCustomAppBar() {
+    // Gunakan status terbaru jika tersedia, jika tidak gunakan dari widget
+    bool currentStatus = _doctorIsOnline ?? widget.isOnline;
+
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 1,
@@ -148,7 +604,7 @@ class _ChatScreenState extends State<ChatScreen> {
         onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
-      
+
       // --- BAGIAN INI MEMBUNGKUS JUDUL AGAR BISA DIKLIK ---
       title: InkWell(
         onTap: () {
@@ -157,10 +613,12 @@ class _ChatScreenState extends State<ChatScreen> {
             context,
             MaterialPageRoute(
               builder: (context) => ProfilDokterPage(
-                doctorName: widget.doctorName,
+                doctorId: widget.doctorId,
+                doctorName: widget.doctorName ?? 'Dokter',
                 doctorRole: widget.doctorRole,
                 doctorAvatar: widget.doctorAvatar,
-                isOnline: widget.isOnline,
+                isOnline: currentStatus,
+                doctorSchedules: null, // Jadwal dokter akan diambil dari API di halaman profil jika null
               ),
             ),
           );
@@ -172,7 +630,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 CircleAvatar(
                   radius: 22,
                   backgroundColor: Colors.grey,
-                  backgroundImage: AssetImage(widget.doctorAvatar),
+                  backgroundImage: widget.doctorAvatar.isNotEmpty ? AssetImage(widget.doctorAvatar) : null,
+                  onBackgroundImageError: widget.doctorAvatar.isNotEmpty ? (_, __) {} : null,
                   child: widget.doctorAvatar.isEmpty ? const Icon(Icons.person, color: Colors.white) : null,
                 ),
                 Positioned(
@@ -182,7 +641,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     width: 12,
                     height: 12,
                     decoration: BoxDecoration(
-                      color: widget.isOnline ? Colors.green : Colors.grey,
+                      color: currentStatus ? Colors.green : Colors.grey,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
@@ -195,7 +654,7 @@ class _ChatScreenState extends State<ChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.doctorName,
+                  widget.doctorName ?? 'Dokter',
                   style: const TextStyle(
                     color: Color(0xFF1A237E),
                     fontWeight: FontWeight.bold,
@@ -272,17 +731,121 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+
+  // Fungsi untuk menangani pengiriman pesan
+  Future<void> _handleSendMessage() async {
+    if (_textController.text.trim().isEmpty || _currentUserId == null || widget.doctorId == null) return;
+
+    final text = _textController.text.trim();
+    _textController.clear();
+
+    // Buat pesan lokal untuk ditampilkan di UI sementara
+    final localMessage = Message(
+      senderId: _currentUserId,
+      receiverId: widget.doctorId,
+      message: text,
+      type: 'text',
+      timestamp: DateTime.now().toIso8601String(),
+      isRead: false,
+      status: 'sending', // Tandai sedang dikirim
+    );
+
+    // Tambahkan ke list dan tampilkan di UI
+    if (mounted) {
+      setState(() {
+        _messages.add(localMessage);
+      });
+    }
+
+    // Simpan pesan ke lokal
+    if (widget.doctorId != null) {
+      await ChatService.saveLocalMessage(widget.doctorId!, localMessage);
+    }
+
+    // Scroll ke pesan terbaru
+    _scrollToBottom();
+
+    // Kirim pesan melalui WebSocket untuk real-time delivery
+    if (ChatService.isConnected && widget.doctorId != null) {
+      ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
+
+      // Update status pesan setelah dikirim melalui WebSocket
+      final index = _messages.indexWhere((msg) =>
+        msg.senderId == localMessage.senderId &&
+        msg.timestamp == localMessage.timestamp &&
+        msg.message == localMessage.message
+      );
+      if (index != -1 && mounted) {
+        setState(() {
+          _messages[index] = localMessage.copyWith(status: 'sent');
+        });
+      }
+    } else {
+      // Jika WebSocket tidak terhubung, coba kirim via API
+      try {
+        final apiResponse = await ChatService.sendMessage(widget.doctorId!, text, 'text');
+        print('Pesan berhasil dikirim ke API');
+
+        final index = _messages.indexWhere((msg) =>
+          msg.senderId == localMessage.senderId &&
+          msg.timestamp == localMessage.timestamp &&
+          msg.message == localMessage.message
+        );
+        if (index != -1 && mounted) {
+          setState(() {
+            _messages[index] = localMessage.copyWith(status: 'sent');
+          });
+        }
+      } catch (e) {
+        print('Gagal mengirim pesan: $e');
+
+        // Simpan sebagai offline message
+        if (widget.doctorId != null) {
+          await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'offline'));
+          if (mounted) {
+            setState(() {
+              _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
+            });
+          }
+        }
+      }
+    }
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
-  final ChatMessage message;
+  final Message dataMessage;
+  final bool isMe;
+  final Function(String) onImageTap; // Callback untuk tap pada gambar
 
-  const _ChatBubble({required this.message});
+  const _ChatBubble({
+    required this.dataMessage,
+    required this.isMe,
+    required this.onImageTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isMe = message.isMe;
-    final timeString = "${message.timestamp.hour.toString().padLeft(2, '0')}:${message.timestamp.minute.toString().padLeft(2, '0')}";
+    final messageContent = dataMessage.message ?? '';
+    final isImage = dataMessage.type == 'image';
+
+    DateTime timestamp;
+    if (dataMessage.timestamp != null && dataMessage.timestamp!.isNotEmpty) {
+      // Parse the ISO 8601 timestamp string - it should handle timezone offset (+07:00) correctly
+      try {
+        timestamp = DateTime.parse(dataMessage.timestamp!);
+        // Since the API returns time in +07:00 format, and the device is in Indonesia timezone,
+        // we shouldn't need additional adjustment. The time should already be correct.
+        // However, if there's still an issue, we'll skip any manual adjustment for now.
+      } catch (e) {
+        // Fallback to current time if parsing fails
+        timestamp = DateTime.now();
+      }
+    } else {
+      timestamp = DateTime.now();
+    }
+
+    final timeString = "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -312,19 +875,50 @@ class _ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (message.isImage && message.imageBytes != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.memory(
-                  message.imageBytes!,
-                  fit: BoxFit.cover,
+            if (isImage)
+              GestureDetector(
+                onTap: () {
+                  // Callback untuk tap pada gambar
+                  onImageTap(messageContent);
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxWidth: 200, // Maksimal lebar gambar
+                      maxHeight: 200, // Maksimal tinggi gambar
+                    ),
+                    child: Image.network(
+                      messageContent, // URL gambar
+                      fit: BoxFit.contain,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          width: 100,
+                          height: 100,
+                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(Icons.broken_image, color: Colors.grey),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               )
             else
               Padding(
                 padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
                 child: Text(
-                  message.text ?? '',
+                  messageContent,
                   style: const TextStyle(color: Colors.black87, fontSize: 15),
                 ),
               ),

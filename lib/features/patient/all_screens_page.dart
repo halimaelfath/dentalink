@@ -21,7 +21,6 @@ class AllScreensPage extends StatelessWidget {
       _RouteItem('Denta Points', '/denta-points'),
       _RouteItem('Vouchers', '/vouchers'),
       _RouteItem('Notifikasi', '/notifications'),
-      _RouteItem('Chat', '/chat'),
       _RouteItem('Rekaman Ulasan', '/rekaman-ulasan'),
       _RouteItem('Review', '/review'),
       _RouteItem('Profil Dokter', '/profil-dokter'),

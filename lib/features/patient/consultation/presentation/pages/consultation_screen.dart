@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/constants/colors.dart';
-
-// Import the file containing the popup function
+import 'package:dentalink/core/services/message_service.dart';
 import 'package:dentalink/features/patient/confirmation/presentation/pages/confirmation_screen_doctor.dart';
 
 class ConsultationScreen extends StatefulWidget {
@@ -23,7 +22,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   @override
   void initState() {
     super.initState();
-    _loadDummyDoctors();
+    _loadDoctors();
     _searchController.addListener(_filterDoctors);
   }
 
@@ -34,59 +33,24 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     super.dispose();
   }
 
-  void _loadDummyDoctors() {
-    Future.delayed(const Duration(seconds: 1), () {
-      List<User> dummyData = [
-        User(
-          id: 1,
-          name: 'dr. Bagas',
-          email: 'Spesialis Konservasi Gigi',
-          avatar: 'assets/images/ava_bagas.jpg',
-          isOnline: true,
-        ),
-        User(
-          id: 2,
-          name: 'dr. Tchaikovsky',
-          email: 'Spesialis Bedah Gigi',
-          avatar: 'assets/images/ava_tchai.jpg',
-          isOnline: false,
-        ),
-        User(
-          id: 3,
-          name: 'dr. Ghozy Pertama',
-          email: 'Spesialis Konservasi Gigi',
-          avatar: 'assets/images/ava_ghozy1.jpg',
-          isOnline: false,
-        ),
-        User(
-          id: 4,
-          name: 'dr. Ghozy Second Account',
-          email: 'Spesialis Behel',
-          avatar: 'assets/images/ava_ghozy2.jpg',
-          isOnline: true,
-        ),
-        User(
-          id: 5,
-          name: 'dr. Javes Saint Claire',
-          email: 'Spesialis Ligma',
-          avatar: 'assets/images/ava.jpg',
-          isOnline: true,
-        ),
-        User(
-          id: 6,
-          name: 'dr. Joseph Makmur',
-          email: 'Spesialis Behel',
-          avatar: 'assets/images/ava_joseph.jpg',
-          isOnline: true,
-        ),
-      ];
+  Future<void> _loadDoctors() async {
+    try {
+      final doctors = await MessageService.getDoctors();
       setState(() {
-        _allDoctors = dummyData;
-        _displayedDoctors = dummyData;
+        _allDoctors = doctors;
+        _displayedDoctors = doctors;
         _isLoading = false;
       });
       _filterDoctors();
-    });
+    } catch (e) {
+      print('Error loading doctors: $e');
+      // Fallback to error state or empty list
+      setState(() {
+        _allDoctors = [];
+        _displayedDoctors = [];
+        _isLoading = false;
+      });
+    }
   }
 
   void _filterDoctors() {
@@ -98,14 +62,13 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
     setState(() {
       _displayedDoctors = _allDoctors.where((doctor) {
-        final nameSanitized = doctor.name!.toLowerCase().replaceAll(
-          nonAlphabetic,
-          '',
-        );
-        final specialtySanitized = doctor.email!.toLowerCase().replaceAll(
-          nonAlphabetic,
-          '',
-        );
+        final nameSanitized =
+            doctor.name!.toLowerCase().replaceAll(nonAlphabetic, '');
+        final specialtySanitized =
+            (doctor.specialization ?? '').toLowerCase().replaceAll(
+                  nonAlphabetic,
+                  '',
+                );
         bool matchesSearch =
             nameSanitized.contains(query) || specialtySanitized.contains(query);
         bool matchesStatus = true;
@@ -371,7 +334,7 @@ class DoctorCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4.0),
                       Text(
-                        doctor.email ?? 'Spesialis',
+                        doctor.specialization ?? 'Spesialis',
                         style: const TextStyle(
                           fontFamily: 'Istok Web',
                           fontSize: 14,
@@ -405,9 +368,9 @@ class DoctorCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
+              ),
               ],
-            ),
+          ),
           ),
         ),
       ),

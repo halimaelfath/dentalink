@@ -61,7 +61,7 @@ class AuthService {
   static User? _currentUser;
   static String? _accessToken;
   final ApiService _apiService = ApiService();
-  final String _tokenKey = 'access_token';
+  final String _tokenKey = 'auth_token';
   final String _userKey = 'user_data';
 
   // Login dengan API

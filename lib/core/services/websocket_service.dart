@@ -1,127 +1,232 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/models/user.dart';
+import 'dart:convert';
+import 'package:dentalink/core/utils/server_config.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 
 class WebSocketService {
   static IO.Socket? _socket;
-  static String? _authToken;
+  static bool _isConnected = false;
+  static List<Function(Map<String, dynamic>)> _messageListeners = [];
+  static List<Function(Map<String, dynamic>)> _statusUpdateListeners = [];
   static StreamController<Message>? _messageStreamController;
   static Stream<Message>? _messageStream;
-  
-  static Future<void> initialize() async {
-    _messageStreamController = StreamController<Message>.broadcast();
-    _messageStream = _messageStreamController!.stream;
 
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    _authToken = prefs.getString('access_token');
-
-    _connect();
-  }
-  
-  static void _connect() {
-    if (_authToken == null) {
+  // Inisialisasi koneksi WebSocket
+  static Future<void> connect() async {
+    if (_isConnected) {
+      print('WebSocket already connected');
       return;
     }
-    
-    _socket = IO.io(
-      'http://localhost:6001', // Ganti dengan URL server socket.io Anda
-      IO.OptionBuilder()
-          .setTransports(['websocket'])
-          .enableForceNewConnection()
-          .setExtraHeaders({'Authorization': 'Bearer $_authToken'})
+
+    // Ambil token dari shared preferences
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? token = prefs.getString('auth_token'); // Sesuaikan dengan nama token Anda
+
+    if (token == null) {
+      print('No token found, cannot connect to WebSocket');
+      return;
+    }
+
+    try {
+      // Connect ke WebSocket server
+      String websocketUrl = ServerConfig.websocketUrl; // Gunakan URL dari ServerConfig
+
+      _socket = IO.io(
+        websocketUrl,
+        IO.OptionBuilder()
+          .setTransports(['websocket']) // Hanya gunakan websocket
+          .enableAutoConnect()
+          .enableReconnection()
+          .setTimeout(20000) // Set timeout 20 detik
+          .setQuery({'token': token}) // Kirim token untuk otentikasi
           .build(),
-    );
-    
-    _socket!.onConnect((data) {
-    });
-    
-    _socket!.onDisconnect((data) {
-    });
-    
-    _socket!.on('receive_message', (data) {
-      if (_messageStreamController != null && _messageStreamController!.isClosed == false) {
-        Message message = Message.fromJson(data);
-        _messageStreamController!.add(message);
-      }
-    });
-    
-    _socket!.on('user_typing', (data) {
-      // Handle typing indicator
-    });
-    
-    _socket!.on('user_stop_typing', (data) {
-      // Handle stop typing indicator
-    });
-  }
-  
-  static void sendMessage(int? senderId, int? receiverId, String message, String type) {
-    if (_socket != null && _socket!.connected) {
-      final payload = {
-        'sender_id': senderId,
-        'receiver_id': receiverId,
-        'message': message,
-        'type': type,
-        'timestamp': DateTime.now().toIso8601String(),
-      };
-      
-      _socket!.emit('send_message', payload);
+      );
+
+      _socket!.onConnect((data) {
+        print('Connected to WebSocket server');
+        _isConnected = true;
+
+        // Kirim pesan offline yang tertunda
+        _sendOfflineMessages();
+      });
+
+      _socket!.onDisconnect((data) {
+        print('Disconnected from WebSocket server: $data');
+        _isConnected = false;
+      });
+
+      _socket!.onConnectError((data) {
+        print('Connection error: $data');
+        _isConnected = false;
+      });
+
+      _socket!.on('connect_error', (data) {
+        print('Detailed connection error: $data');
+        _isConnected = false;
+      });
+
+      _socket!.on('message_received', (data) {
+        print('Message received: $data');
+        // Panggil semua listener dengan data pesan
+        for (var listener in _messageListeners) {
+          listener(data);
+        }
+
+        // Tambahkan pesan ke stream untuk listener
+        try {
+          Message message = Message.fromJson(data);
+          if (_messageStreamController != null && !_messageStreamController!.isClosed) {
+            _messageStreamController!.add(message);
+          }
+        } catch (e) {
+          print('Error parsing received message: $e');
+          // Coba parsing manual jika struktur data berbeda
+          try {
+            // Buat pesan dengan struktur yang diterima dari websocket
+            Message message = Message(
+              id: data['id'],
+              senderId: data['sender_id'],
+              receiverId: data['receiver_id'],
+              message: data['message'],
+              type: data['type'] ?? 'text',
+              timestamp: data['timestamp'],
+              isRead: data['is_read'] ?? false,
+              senderName: data['sender_name'] ?? data['sender_username'] ?? 'Unknown',
+              isReceived: true,
+              status: 'received',
+            );
+            if (_messageStreamController != null && !_messageStreamController!.isClosed) {
+              _messageStreamController!.add(message);
+            }
+          } catch (parseError) {
+            print('Error creating message manually: $parseError');
+          }
+        }
+      });
+
+      // Tambahkan listener untuk status update
+      _socket!.on('status_update', (data) {
+        print('Status update received: $data');
+        // Panggil semua listener status update jika ada
+        // Misalnya listener untuk update status dokter di sisi pasien
+        for (var listener in _statusUpdateListeners) {
+          listener(data);
+        }
+      });
+
+    } catch (e) {
+      print('WebSocket connection error: $e');
+      _isConnected = false;
     }
   }
-  
-  static Stream<Message> get messageStream {
-    return _messageStream!;
+
+  // Subscribe ke private channel pengguna
+  static void subscribeToUserChannel(int userId) {
+    if (_socket != null && _isConnected) {
+      _socket!.emit('subscribe', {
+        'channel': 'chat.$userId'
+      });
+    }
   }
-  
+
+  // Kirim pesan ke pengguna lain
+  static void sendMessage(int? senderId, int? receiverId, String message, String type) {
+    if (_socket != null && _isConnected) {
+      _socket!.emit('send_message', {
+        'sender_id': senderId, // Tambahkan sender_id untuk kejelasan
+        'receiver_id': receiverId,
+        'message': message,
+        'type': type
+      });
+    }
+  }
+
+  // Kirim update status ke semua pengguna
+  static void sendStatusUpdate(int userId, String userName, bool isOnline) {
+    if (_socket != null && _isConnected) {
+      _socket!.emit('status_update', {
+        'user_id': userId,
+        'user_name': userName,
+        'is_online': isOnline
+      });
+    }
+  }
+
+  // Cek koneksi
+  static bool isConnected() {
+    return _isConnected;
+  }
+
+  // Disconnect dari WebSocket
   static void disconnect() {
     if (_socket != null) {
       _socket!.disconnect();
-      _socket = null;
+      _isConnected = false;
     }
-    
-    if (_messageStreamController != null) {
+  }
+
+  // Hanya tutup stream controller saat aplikasi benar-benar ditutup
+  static void dispose() {
+    if (_socket != null) {
+      _socket!.disconnect();
+      _isConnected = false;
+    }
+
+    if (_messageStreamController != null && !_messageStreamController!.isClosed) {
       _messageStreamController!.close();
-      _messageStreamController = null;
     }
   }
-  
+
+  // Method untuk join chat room
   static void joinChatRoom(String roomId) {
-    if (_socket != null && _socket!.connected) {
-      _socket!.emit('join_room', {'room_id': roomId});
-    }
+    // Tidak diperlukan karena koneksi otomatis ke channel pengguna
   }
-  
+
+  // Method untuk leave chat room
   static void leaveChatRoom(String roomId) {
-    if (_socket != null && _socket!.connected) {
-      _socket!.emit('leave_room', {'room_id': roomId});
-    }
+    // Tidak diperlukan karena koneksi otomatis
   }
-  
+
+  // Method untuk menandakan sedang mengetik
   static void startTyping(int? receiverId) {
-    if (_socket != null && _socket!.connected) {
-      _socket!.emit('start_typing', {
-        'sender_id': getCurrentUserId(),
-        'receiver_id': receiverId
-      });
-    }
+    // Fungsi untuk mengetik bisa ditambahkan nanti
   }
-  
+
+  // Method untuk menandakan selesai mengetik
   static void stopTyping(int? receiverId) {
-    if (_socket != null && _socket!.connected) {
-      _socket!.emit('stop_typing', {
-        'sender_id': getCurrentUserId(),
-        'receiver_id': receiverId
-      });
-    }
+    // Fungsi untuk mengetik bisa ditambahkan nanti
   }
-  
-  static int? getCurrentUserId() {
-    // Implementasi sesuai dengan autentikasi Anda
-    return null;
+
+  // Getter untuk message stream
+  static Stream<Message> get messageStream => _messageStream!;
+
+  // Fungsi untuk menambahkan listener pesan
+  static void addMessageListener(Function(Map<String, dynamic>) listener) {
+    _messageListeners.add(listener);
   }
-  
-  static bool get isConnected {
-    return _socket != null && _socket!.connected;
+
+  // Fungsi untuk menghapus listener pesan
+  static void removeMessageListener(Function(Map<String, dynamic>) listener) {
+    _messageListeners.remove(listener);
+  }
+
+  // Fungsi untuk menambahkan listener status update
+  static void addStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    _statusUpdateListeners.add(listener);
+  }
+
+  // Fungsi untuk menghapus listener status update
+  static void removeStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    _statusUpdateListeners.remove(listener);
+  }
+
+  // Kirim pesan offline yang tertunda
+  static Future<void> _sendOfflineMessages() async {
+    // Panggil fungsi dari ChatService untuk mengirim pesan offline
+    ChatService.sendOfflineMessages();
   }
 }

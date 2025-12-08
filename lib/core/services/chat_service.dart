@@ -1,8 +1,14 @@
-import 'package:dentalink/core/models/message.dart';
-import 'package:dentalink/core/models/user.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
 import 'package:dentalink/core/services/message_service.dart';
-import 'package:dentalink/core/services/notification_service.dart';
+import 'package:dentalink/core/services/local_chat_service.dart';
+import 'package:dentalink/core/services/chat_session_service.dart';
+import 'package:dentalink/core/models/message.dart';
+import 'package:dentalink/core/models/user.dart';
+import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/constants/api_constants.dart';
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -11,8 +17,7 @@ class ChatService {
 
   // Inisialisasi layanan-layanan
   static Future<void> initialize() async {
-    await WebSocketService.initialize();
-    await NotificationService.initialize();
+    await WebSocketService.connect();
   }
 
   // Method untuk mendapatkan pesan
@@ -20,8 +25,19 @@ class ChatService {
     return await MessageService.getMessages(userId);
   }
 
-  // Method untuk mendapatkan kontak
+  // Method untuk mendapatkan kontak (pengguna yang pernah berinteraksi)
   static Future<List<User>> getContacts() async {
+    return await MessageService.getContacts();
+  }
+
+  // Method untuk mendapatkan semua pasien (jika diperlukan untuk dokter)
+  static Future<List<User>> getAllPatients() async {
+    return await MessageService.getUsersByRole('pasien');
+  }
+
+  // Method untuk mendapatkan semua kontak berdasarkan riwayat pesan
+  static Future<List<User>> getAllContactsByMessages() async {
+    // Get all user IDs from messages where current user is involved
     return await MessageService.getContacts();
   }
 
@@ -30,20 +46,48 @@ class ChatService {
     return await MessageService.getDoctors();
   }
 
+  // Method untuk mendapatkan status dokter secara spesifik
+  static Future<User?> getDoctorById(int doctorId) async {
+    return await MessageService.getDoctorById(doctorId);
+  }
+
   // Method untuk mencari pengguna
   static Future<List<User>> searchUsers(String query) async {
     return await MessageService.searchUsers(query);
   }
 
-  // Method untuk mengirim pesan
-  static Future<Message> sendMessage(int receiverId, String message, String type) async {
-    // Kirim ke server
-    Message serverMessage = await MessageService.sendMessage(receiverId, message, type);
-    
-    // Kirim melalui WebSocket untuk real-time
-    WebSocketService.sendMessage(serverMessage.senderId, serverMessage.receiverId, serverMessage.message!, serverMessage.type!);
-    
-    return serverMessage;
+  // Method untuk mengirim pesan melalui WebSocket (utama untuk real-time)
+  static void sendRealTimeMessage(
+    int? senderId,
+    int? receiverId,
+    String message,
+    String type,
+  ) {
+    if (WebSocketService.isConnected()) {
+      WebSocketService.sendMessage(senderId, receiverId, message, type);
+    } else {
+      print('WebSocket not connected, message will be sent via API only');
+    }
+  }
+
+  // Method untuk mengirim pesan ke server (untuk riwayat)
+  static Future<Message> sendMessage(
+    int receiverId,
+    String message,
+    String type,
+  ) async {
+    try {
+      return await MessageService.sendMessage(receiverId, message, type);
+    } catch (e) {
+      print('Gagal mengirim pesan via API: $e');
+      // Jika API gagal, kembalikan pesan dengan data lokal sementara
+      return Message(
+        message: message,
+        type: type,
+        timestamp: DateTime.now().toIso8601String(),
+        isRead: false,
+      );
+    }
   }
 
   // Method untuk menandai pesan sebagai dibaca
@@ -57,6 +101,11 @@ class ChatService {
   // Method untuk berhenti dari WebSocket
   static void disconnect() {
     WebSocketService.disconnect();
+  }
+
+  // Method untuk dispose WebSocket saat aplikasi benar-benar ditutup
+  static void dispose() {
+    WebSocketService.dispose();
   }
 
   // Method untuk bergabung ke room chat
@@ -80,5 +129,789 @@ class ChatService {
   }
 
   // Getter untuk koneksi WebSocket
-  static bool get isConnected => WebSocketService.isConnected;
+  static bool get isConnected => WebSocketService.isConnected();
+
+  // Fungsi untuk membuka sesi chat
+  static Future<void> openChatSession(int userId, String userName) async {
+    await ChatSessionService.openSession(userId, userName);
+  }
+
+  // Fungsi untuk mendapatkan sesi chat aktif
+  static Future<Map<String, dynamic>?> getActiveSession() async {
+    return await ChatSessionService.getActiveSession();
+  }
+
+  // Fungsi untuk menutup sesi chat
+  static Future<void> closeChatSession() async {
+    await ChatSessionService.closeSession();
+  }
+
+  // Fungsi untuk mengecek apakah sedang ada sesi aktif
+  static Future<bool> isSessionActive(int userId) async {
+    return await ChatSessionService.isActiveSession(userId);
+  }
+
+  // Fungsi untuk mendapatkan pesan offline (menggunakan LocalChatService karena ChatSessionService sudah digunakan)
+  static Future<List<Message>> getOfflineMessagesForUser(int userId) async {
+    return await LocalChatService.getOfflineMessages(userId);
+  }
+
+  // Fungsi untuk menghapus pesan offline setelah dikirim (menggunakan LocalChatService karena ChatSessionService sudah digunakan)
+  static Future<void> clearOfflineMessagesForUser(int userId) async {
+    await LocalChatService.clearOfflineMessages(userId);
+  }
+
+  // Fungsi untuk mengirim pesan offline saat koneksi kembali
+  static Future<void> sendOfflineMessages() async {
+    // Ini sekarang akan dipanggil dari WebSocketService saat koneksi kembali
+    // Kita tetap jaga fungsinya untuk kompatibilitas
+    try {
+      final session = await getActiveSession();
+      if (session != null) {
+        final userId = session['user_id'] as int;
+        final offlineMessages = await getOfflineMessagesForUser(userId);
+
+        for (var message in offlineMessages) {
+          // Kirim melalui WebSocket
+          if (isConnected) {
+            sendRealTimeMessage(
+              message.senderId,
+              message.receiverId,
+              message.message!,
+              message.type!,
+            );
+
+            // Hapus dari offline setelah berhasil dikirim
+            await clearOfflineMessagesForUser(userId);
+          }
+        }
+      }
+    } catch (e) {
+      print('Error sending offline messages: $e');
+    }
+  }
+
+  // Fungsi untuk menyimpan pesan ke lokal
+  static Future<void> saveLocalMessage(int receiverId, Message message) async {
+    await LocalChatService.saveMessage(receiverId, message);
+  }
+
+  // Fungsi untuk menyimpan banyak pesan ke lokal
+  static Future<void> saveLocalMessages(
+    int receiverId,
+    List<Message> messages,
+  ) async {
+    await LocalChatService.saveMessages(receiverId, messages);
+  }
+
+  // Fungsi untuk mendapatkan pesan lokal
+  static Future<List<Message>> getLocalMessages(int receiverId) async {
+    return await LocalChatService.getMessages(receiverId);
+  }
+
+  // Fungsi untuk menyimpan pesan offline
+  static Future<void> saveOfflineMessage(
+    int receiverId,
+    Message message,
+  ) async {
+    await LocalChatService.saveOfflineMessage(receiverId, message);
+  }
+
+  // Fungsi untuk mendapatkan pesan offline
+  static Future<List<Message>> getOfflineMessages(int receiverId) async {
+    return await LocalChatService.getOfflineMessages(receiverId);
+  }
+
+  // Fungsi untuk menghapus pesan offline setelah dikirim
+  static Future<void> clearOfflineMessages(int receiverId) async {
+    await LocalChatService.clearOfflineMessages(receiverId);
+  }
+
+  // Fungsi untuk menggabungkan pesan lokal, offline, dan dari API
+  static Future<List<Message>> getCombinedMessages(int userId) async {
+    // Ambil pesan dari API
+    List<Message> apiMessages = [];
+    try {
+      apiMessages = await MessageService.getMessages(userId);
+    } catch (e) {
+      print('Gagal mengambil pesan dari API: $e');
+    }
+
+    // Ambil pesan dari lokal
+    List<Message> localMessages = await LocalChatService.getMessages(userId);
+
+    // Ambil pesan offline
+    List<Message> offlineMessages = await LocalChatService.getOfflineMessages(
+      userId,
+    );
+
+    // Gabungkan dan urutkan berdasarkan timestamp
+    List<Message> allMessages = [
+      ...apiMessages,
+      ...localMessages,
+      ...offlineMessages,
+    ];
+    allMessages.sort(
+      (a, b) =>
+          DateTime.parse(a.timestamp!).compareTo(DateTime.parse(b.timestamp!)),
+    );
+
+    return allMessages;
+  }
+
+  // Method untuk menambahkan listener pesan
+  static void addMessageListener(Function(Map<String, dynamic>) listener) {
+    WebSocketService.addMessageListener(listener);
+  }
+
+  // Method untuk menghapus listener pesan
+  static void removeMessageListener(Function(Map<String, dynamic>) listener) {
+    WebSocketService.removeMessageListener(listener);
+  }
+
+  // Method untuk menambahkan listener status update
+  static void addStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+    WebSocketService.addStatusUpdateListener(listener);
+  }
+
+  // Method untuk menghapus listener status update
+  static void removeStatusUpdateListener(
+    Function(Map<String, dynamic>) listener,
+  ) {
+    WebSocketService.removeStatusUpdateListener(listener);
+  }
+
+  // Callback untuk notifikasi koneksi WebSocket
+  static Function()? _onWebSocketConnected;
+
+  // Method untuk mengatur callback saat WebSocket terhubung
+  static void setWebSocketConnectedCallback(Function() callback) {
+    _onWebSocketConnected = callback;
+  }
+
+  // Method untuk menghapus callback
+  static void clearWebSocketConnectedCallback() {
+    _onWebSocketConnected = null;
+  }
+
+  // Method untuk menghubungkan WebSocket setelah login
+  static Future<void> connectWebSocket() async {
+    await WebSocketService.connect();
+
+    // Jika terkoneksi, kirim pesan offline yang tertunda
+    if (isConnected) {
+      await sendOfflineMessages();
+
+      // Panggil callback jika WebSocket terhubung
+      _onWebSocketConnected?.call();
+    }
+  }
+
+  // Method untuk mengupdate status online pengguna
+  static Future<void> updateUserOnlineStatus(bool isOnline) async {
+    await MessageService.updateUserOnlineStatus(isOnline);
+  }
+
+  // Fungsi baru untuk mengelola konsultasi - mulai konsultasi
+  static Future<ConsultationModel.Consultation> startConsultation(
+    int patientId,
+  ) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: json.encode({'patient_id': patientId}),
+      );
+
+      if (response.statusCode == 201) {
+        return ConsultationModel.Consultation.fromJson(
+          json.decode(response.body)['data'],
+        );
+      } else {
+        throw Exception(
+          'Failed to start consultation: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      print('Error starting consultation: $e');
+      throw e;
+    }
+  }
+
+  // Fungsi baru untuk mengakhiri konsultasi
+  static Future<ConsultationModel.Consultation> endConsultation(
+    int consultationId,
+  ) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/$consultationId/end'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return ConsultationModel.Consultation.fromJson(
+          json.decode(response.body)['data'],
+        );
+      } else {
+        throw Exception(
+          'Failed to end consultation: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      print('Error ending consultation: $e');
+      throw e;
+    }
+  }
+
+  // Fungsi baru untuk mendapatkan konsultasi aktif
+  static Future<List<ConsultationModel.Consultation>>
+  getActiveConsultations() async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa mengambil konsultasi aktif');
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        return data
+            .map((json) => ConsultationModel.Consultation.fromJson(json))
+            .toList();
+      } else {
+        print(
+          'Gagal mengambil konsultasi aktif: ${response.statusCode} - ${response.body}',
+        );
+        return [];
+      }
+    } catch (e) {
+      print('Error mengambil konsultasi aktif: $e');
+      return [];
+    }
+  }
+
+  // Fungsi baru untuk mendapatkan konsultasi yang telah diakhiri
+  static Future<List<ConsultationModel.Consultation>>
+  getEndedConsultations() async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print(
+        'Tidak ada token auth, tidak bisa mengambil konsultasi yang diakhiri',
+      );
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/ended'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        return data
+            .map((json) => ConsultationModel.Consultation.fromJson(json))
+            .toList();
+      } else {
+        print(
+          'Gagal mengambil konsultasi yang diakhiri: ${response.statusCode} - ${response.body}',
+        );
+        return [];
+      }
+    } catch (e) {
+      print('Error mengambil konsultasi yang diakhiri: $e');
+      return [];
+    }
+  }
+
+  // Fungsi untuk memeriksa apakah ada konsultasi aktif dengan dokter tertentu
+  static Future<bool> hasActiveConsultationWithDoctor(int doctorId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('Tidak ada token auth, tidak bisa memeriksa konsultasi aktif');
+      return false;
+    }
+
+    try {
+      // Try both patient and doctor consultation endpoints since the API might have different access patterns
+      // First try patient-specific endpoint (more likely for patients)
+      var response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/patient'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      // If that doesn't work, try the generic active consultations endpoint
+      if (response.statusCode != 200) {
+        response = await http.get(
+          Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        );
+      }
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body)['data'];
+        final consultations = data
+            .map((json) => ConsultationModel.Consultation.fromJson(json))
+            .toList();
+
+        // Cari apakah ada konsultasi aktif dengan dokter ini
+        for (ConsultationModel.Consultation consultation in consultations) {
+          if ((consultation.doctorId == doctorId ||
+                  (consultation.doctor?.userId == doctorId) ||
+                  (consultation.doctor?.user?.id == doctorId)) &&
+              consultation.status == 'open') {
+            return true;
+          }
+        }
+
+        return false;
+      } else {
+        print(
+          'Gagal mengambil konsultasi aktif: ${response.statusCode} - ${response.body}',
+        );
+        return false;
+      }
+    } catch (e) {
+      print('Error mengambil konsultasi aktif: $e');
+      return false;
+    }
+  }
+
+  // Fungsi untuk membuat konsultasi baru dengan dokter tertentu
+  static Future<ConsultationModel.Consultation> createConsultationWithDoctor(
+    int doctorId,
+  ) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      throw Exception('No auth token available');
+    }
+
+    // Ambil ID pengguna saat ini
+    int? currentUserId = await _getCurrentUserId();
+    if (currentUserId == null) {
+      throw Exception(
+        'Cannot create consultation: unable to get current user ID',
+      );
+    }
+
+    // Ambil doctor_id yang valid dari tabel doctors
+    int? actualDoctorId = await _getDoctorIdByUserId(doctorId);
+
+    // Jika kita tidak bisa mendapatkan doctor_id yang valid, coba gunakan id yang diberikan
+    // Tapi dengan pengecekan tambahan bahwa ini mungkin bukan user_id tapi doctor_id
+    int targetDoctorId = actualDoctorId ?? doctorId;
+
+    try {
+      print(
+        'Attempting to create consultation with doctor ID: $targetDoctorId (original: $doctorId)',
+      );
+
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/start-new'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: json.encode({'doctor_id': targetDoctorId}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print(
+          'Consultation created successfully with doctor ID: $targetDoctorId',
+        );
+        return ConsultationModel.Consultation.fromJson(
+          json.decode(response.body)['data'],
+        );
+      } else {
+        throw Exception(
+          'Failed to create consultation: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      print(
+        'Error creating consultation with doctor ID: $targetDoctorId (original: $doctorId), error: $e',
+      );
+
+      // Coba sekali lagi langsung dengan doctorId aslinya (mungkin user_id langsung diterima)
+      print(
+        'Retrying consultation creation with original doctor ID: $doctorId',
+      );
+      try {
+        final retryResponse = await http.post(
+          Uri.parse('${ApiConstants.BASE_URL}/consultations/start-new'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: json.encode({'doctor_id': doctorId}),
+        );
+
+        if (retryResponse.statusCode == 200 ||
+            retryResponse.statusCode == 201) {
+          print(
+            'Consultation created successfully with original doctor ID: $doctorId',
+          );
+          return ConsultationModel.Consultation.fromJson(
+            json.decode(retryResponse.body)['data'],
+          );
+        } else {
+          throw Exception(
+            'Failed to create consultation on retry: ${retryResponse.statusCode} - ${retryResponse.body}',
+          );
+        }
+      } catch (retryError) {
+        print(
+          'Retry failed to create consultation with doctor ID: $doctorId, error: $retryError',
+        );
+
+        // Jika tetap gagal, gunakan error asli
+        rethrow;
+      }
+    }
+  }
+
+  // Fungsi pembantu untuk mendapatkan patient_id berdasarkan user_id
+  static Future<int?> _getPatientIdByUserId(int userId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('No auth token available for getting patient ID');
+      return null;
+    }
+
+    try {
+      // Coba ambil semua pasien
+      final response = await http.get(
+        Uri.parse(
+          '${ApiConstants.BASE_URL}/messages/users-by-role?role=pasien',
+        ),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> patients = json.decode(response.body)['data'];
+
+        // Cari pasien dengan user_id yang cocok
+        for (var patient in patients) {
+          if ((patient['id'] ?? patient['user_id']) == userId) {
+            // Jika pasien memiliki field patient_id, gunakan itu
+            if (patient.containsKey('patient') && patient['patient'] != null) {
+              // Jika ada nested object 'patient', ambil id-nya
+              final patientObj = patient['patient'] as Map<String, dynamic>;
+              if (patientObj.containsKey('patient_id')) {
+                return patientObj['patient_id'];
+              }
+              if (patientObj.containsKey('id')) {
+                return patientObj['id'];
+              }
+            }
+            // Jika tidak ada nested object, coba ambil dari root object
+            if (patient.containsKey('patient_id')) {
+              return patient['patient_id'];
+            }
+            if (patient.containsKey('id')) {
+              return patient['id'];
+            }
+          }
+        }
+
+        print('Patient not found for user_id: $userId');
+        return null;
+      } else {
+        print(
+          'Failed to fetch patients: ${response.statusCode} - ${response.body}',
+        );
+        return null;
+      }
+    } catch (e) {
+      print('Error getting patient ID by user ID: $e');
+      return null;
+    }
+  }
+
+  // Fungsi untuk mendapatkan konsultasi aktif dengan pasien berdasarkan user_id
+  static Future<ConsultationModel.Consultation?>
+  getActiveConsultationWithPatientByUserId(int userId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('No auth token available for getting active consultation');
+      return null;
+    }
+
+    try {
+      // Ambil patient_id berdasarkan user_id
+      int? patientId = await _getPatientIdByUserId(userId);
+      if (patientId == null) {
+        print('Could not find patient ID for user ID: $userId');
+        return null;
+      }
+
+      // Ambil semua konsultasi aktif untuk dokter
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> consultations = json.decode(response.body)['data'];
+
+        // Cari konsultasi aktif dengan pasien tertentu
+        for (var consultation in consultations) {
+          final consultationObj = ConsultationModel.Consultation.fromJson(
+            consultation,
+          );
+          if (consultationObj.patientId == patientId &&
+              consultationObj.status == 'open') {
+            return consultationObj;
+          }
+        }
+
+        print(
+          'No active consultation found with patient (user ID: $userId, patient ID: $patientId)',
+        );
+        return null;
+      } else {
+        print(
+          'Failed to get active consultations: ${response.statusCode} - ${response.body}',
+        );
+        return null;
+      }
+    } catch (e) {
+      print(
+        'Error getting active consultation with patient user ID: $userId, error: $e',
+      );
+      return null;
+    }
+  }
+
+  // Fungsi untuk mendapatkan konsultasi aktif dengan pasien tertentu (menggunakan patient_id langsung)
+  static Future<ConsultationModel.Consultation?>
+  getActiveConsultationWithPatient(int patientId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('No auth token available for getting active consultation');
+      return null;
+    }
+
+    try {
+      // Ambil semua konsultasi aktif untuk dokter
+      final response = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> consultations = json.decode(response.body)['data'];
+
+        // Cari konsultasi aktif dengan pasien tertentu
+        for (var consultation in consultations) {
+          final consultationObj = ConsultationModel.Consultation.fromJson(
+            consultation,
+          );
+          if (consultationObj.patientId == patientId &&
+              consultationObj.status == 'open') {
+            return consultationObj;
+          }
+        }
+
+        print('No active consultation found with patient ID: $patientId');
+        return null;
+      } else {
+        print(
+          'Failed to get active consultations: ${response.statusCode} - ${response.body}',
+        );
+        return null;
+      }
+    } catch (e) {
+      print(
+        'Error getting active consultation with patient ID: $patientId, error: $e',
+      );
+      return null;
+    }
+  }
+
+  // Fungsi untuk mengecek apakah konsultasi dengan pasien tertentu masih aktif
+  static Future<bool> isConsultationActiveWithPatient(int userId) async {
+    final consultation = await getActiveConsultationWithPatientByUserId(userId);
+    return consultation != null;
+  }
+
+  // Fungsi untuk mengakhiri konsultasi dengan pasien tertentu
+  static Future<ConsultationModel.Consultation?> endConsultationWithPatient(
+    int userId,
+  ) async {
+    // Dapatkan konsultasi aktif dengan pasien
+    final consultation = await getActiveConsultationWithPatientByUserId(userId);
+
+    if (consultation == null) {
+      print('No active consultation found with user ID: $userId to end');
+      return null;
+    }
+
+    // Akhiri konsultasi - menggunakan fungsi yang sudah ada
+    try {
+      final result = await endConsultation(consultation.consultationId!);
+      print('Successfully ended consultation with user ID: $userId');
+      return result;
+    } catch (e) {
+      print('Failed to end consultation with user ID: $userId');
+      rethrow;
+    }
+  }
+
+  // Fungsi pembantu untuk mengambil token
+  static Future<String?> _getToken() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString('auth_token');
+  }
+
+  // Fungsi pembantu untuk mendapatkan ID pengguna saat ini
+  static Future<int?> _getCurrentUserId() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    String? userJson = prefs.getString('user');
+
+    if (userJson != null) {
+      final userData = json.decode(userJson);
+      return userData['id'] ?? userData['user_id'];
+    } else {
+      // Jika tidak ada info user di shared preferences, ambil dari API
+      final token = prefs.getString('auth_token');
+      if (token != null) {
+        try {
+          final response = await http.get(
+            Uri.parse('${ApiConstants.BASE_URL}/user'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          );
+
+          if (response.statusCode == 200) {
+            final userData = json.decode(response.body)['data'];
+            int? userId = userData['id'] ?? userData['user_id'];
+            // Simpan ke shared preferences untuk digunakan nanti
+            await prefs.setString('user', json.encode(userData));
+            return userId;
+          }
+        } catch (e) {
+          print('Error getting current user ID: $e');
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // Fungsi pembantu untuk mendapatkan doctor_id berdasarkan user_id
+  static Future<int?> _getDoctorIdByUserId(int userId) async {
+    final String? token = await _getToken();
+    if (token == null) {
+      print('No auth token available for getting doctor ID');
+      return null;
+    }
+
+    try {
+      // Coba ambil informasi dokter berdasarkan user_id dari endpoint dokter
+      final doctorsResponse = await http.get(
+        Uri.parse('${ApiConstants.BASE_URL}/messages/doctors'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (doctorsResponse.statusCode == 200) {
+        final List<dynamic> doctors = json.decode(doctorsResponse.body)['data'];
+
+        // Cari dokter dengan user_id yang cocok
+        for (var doctor in doctors) {
+          if ((doctor['id'] ?? doctor['user_id']) == userId) {
+            // Cek apakah dokter memiliki nested object 'doctor' dengan doctor_id
+            if (doctor.containsKey('doctor') && doctor['doctor'] != null) {
+              final doctorObj = doctor['doctor'] as Map<String, dynamic>?;
+              if (doctorObj != null) {
+                if (doctorObj.containsKey('doctor_id')) {
+                  return doctorObj['doctor_id'];
+                }
+                if (doctorObj.containsKey('id')) {
+                  return doctorObj['id'];
+                }
+              }
+            }
+            // Cek field direct di object dokter
+            if (doctor.containsKey('doctor_id')) {
+              return doctor['doctor_id'];
+            }
+            if (doctor.containsKey('id')) {
+              return doctor['id'];
+            }
+          }
+        }
+      }
+
+      print(
+        'Doctor not found for user_id: $userId, returning userId as fallback',
+      );
+      // Jika tidak ditemukan, kembalikan userId sebagai fallback (mungkin itu memang doctor_id)
+      return userId;
+    } catch (e) {
+      print('Error getting doctor ID by user ID: $e, using userId as fallback');
+      // Jika terjadi error, kembalikan userId sebagai fallback
+      return userId;
+    }
+  }
 }
