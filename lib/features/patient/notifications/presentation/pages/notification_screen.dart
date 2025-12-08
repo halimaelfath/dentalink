@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'notification_detail_screen.dart';
 import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
 import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
+import 'package:dentalink/controllers/notification_controller.dart';
 
 final Booking sampleBooking = Booking(
   imageUrl: 'assets/Rectangle 898.png',
@@ -12,13 +14,38 @@ final Booking sampleBooking = Booking(
   status: BookingStatus.dibatalkan,
 );
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
+
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  final NotificationController _controller = NotificationController();
 
   // Warna utama
   static const Color _primaryBlue = Color(0xFF2158A1);
   static const Color _accentBlue = Color(0xFF4DAFFF);
   static const Color _backgroundColor = Color(0xFFF5F5F5);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.loadNotifications();
+    _controller.addListener(_onControllerUpdate);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerUpdate);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onControllerUpdate() {
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,31 +140,31 @@ class NotificationScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
+                      text: TextSpan(
+                        style: const TextStyle(
                           fontFamily: 'InstrumentSans',
                           fontSize: 14,
                           color: Colors.white,
                           fontWeight: FontWeight.w400,
                         ),
                         children: [
-                          TextSpan(text: 'Anda memiliki '),
+                          const TextSpan(text: 'Anda memiliki '),
                           TextSpan(
-                            text: '2 ',
-                            style: TextStyle(
+                            text: '${_controller.unreadCount} ',
+                            style: const TextStyle(
                               color: Color(0xFFFFFFFF),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          TextSpan(
+                          const TextSpan(
                             text: 'notifikasi ',
                             style: TextStyle(
                               color: Color(0xFFFFFFFF),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          TextSpan(
-                            text: 'hari ini',
+                          const TextSpan(
+                            text: 'baru',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w400,
@@ -169,22 +196,55 @@ class NotificationScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationList(BuildContext context) {
+    if (_controller.isLoading) {
+      return const Expanded(
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_controller.error != null) {
+      return Expanded(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                _controller.error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => _controller.loadNotifications(),
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_controller.notifications.isEmpty) {
+      return const Expanded(
+        child: Center(
+          child: Text('Tidak ada notifikasi'),
+        ),
+      );
+    }
+
     return Expanded(
       child: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
         ),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            _buildNotificationItem(
-              context: context,
-              title: 'Berhasil',
-              subtitle: 'Booking telah berhasil',
-              time: '30 Menit yang lalu',
-              hasRedDot: true,
-            ),
-            Center(
+        child: RefreshIndicator(
+          onRefresh: () => _controller.loadNotifications(),
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: _controller.notifications.length,
+            separatorBuilder: (context, index) => Center(
               child: Container(
                 width: 300,
                 child: const Divider(
@@ -194,26 +254,40 @@ class NotificationScreen extends StatelessWidget {
                 ),
               ),
             ),
-            _buildNotificationItem(
-              context: context,
-              title: 'Detail Booking',
-              subtitle: 'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
-              time: '15 Menit yang lalu',
-              hasRedDot: true,
-              iconPath: 'assets/images/Btn-detail_booking.png',
-              booking: sampleBooking,
-            ),
-            Center(
-              child: Container(
-                width: 300,
-                child: const Divider(
-                  height: 1,
-                  thickness: 0.3,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ],
+            itemBuilder: (context, index) {
+              final notification = _controller.notifications[index];
+              // Adjust keys based on your actual API response
+              final title = notification['title'] ?? notification['type'] ?? 'Notifikasi';
+              final message = notification['message'] ?? notification['data']?['message'] ?? 'Tidak ada pesan';
+              final createdAt = notification['created_at'] ?? DateTime.now().toIso8601String();
+              final isRead = notification['read_at'] != null;
+              
+              String timeStr = '';
+              try {
+                final date = DateTime.parse(createdAt);
+                final now = DateTime.now();
+                final diff = now.difference(date);
+                if (diff.inMinutes < 60) {
+                  timeStr = '${diff.inMinutes} Menit yang lalu';
+                } else if (diff.inHours < 24) {
+                  timeStr = '${diff.inHours} Jam yang lalu';
+                } else {
+                  timeStr = DateFormat('dd MMM yyyy').format(date);
+                }
+              } catch (e) {
+                timeStr = 'Baru saja';
+              }
+
+              return _buildNotificationItem(
+                context: context,
+                title: title,
+                subtitle: message,
+                time: timeStr,
+                hasRedDot: !isRead,
+                notificationId: notification['id'],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -225,11 +299,16 @@ class NotificationScreen extends StatelessWidget {
     required String subtitle,
     required String time,
     required bool hasRedDot,
+    int? notificationId,
     String iconPath = 'assets/images/Btn-back.png',
     Booking? booking,
   }) {
     return GestureDetector(
       onTap: () {
+        if (notificationId != null && hasRedDot) {
+          _controller.markAsRead(notificationId);
+        }
+
         if (booking != null) {
           Navigator.push(
             context,
@@ -250,6 +329,7 @@ class NotificationScreen extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        color: hasRedDot ? Colors.blue.withOpacity(0.05) : Colors.transparent,
         child: Row(
           children: [
             Image.asset(
@@ -257,28 +337,43 @@ class NotificationScreen extends StatelessWidget {
               height: 60,
               width: 60,
               fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.notifications, size: 40, color: Colors.blue),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontFamily: 'InstrumentSans',
+                          fontSize: 14,
+                          color: Colors.grey,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      if (hasRedDot)
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'InstrumentSans',
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: hasRedDot ? FontWeight.bold : FontWeight.w600,
                       color: Colors.black87,
                     ),
                   ),
