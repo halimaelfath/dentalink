@@ -19,6 +19,7 @@ class MyApp extends StatelessWidget {
         ...PatientRoutes.routes,
         '/doctor-home': (context) => const DoctorHomeScreen(),
         '/splash': (context) => const Splash_Screen(),
+      
       },
       home: const Splash_Screen(),
     );

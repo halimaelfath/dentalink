@@ -12,35 +12,26 @@ class NotificationDetail extends StatelessWidget {
         elevation: 0.5,
         toolbarHeight: 60.0,
         leading: Center(
-          child: Container(
-            width: 29,
-            height: 29,
-            margin: const EdgeInsets.only(left: 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF84BCEA),
-              borderRadius: BorderRadius.circular(5.0),
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Color(0xFF2158A1),
             ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Color(0xFF2158A1),
-              ),
-              onPressed: () => Navigator.pop(context),
-              iconSize: 18.0,
-            ),
+            onPressed: () => Navigator.pop(context),
+            iconSize: 18.0,
           ),
         ),
         title: const Text(
-          'Kembali',
+          'Booking Berhasil',
           style: TextStyle(
             color: Color(0xFF2158A1),
             fontSize: 20,
-            fontWeight: FontWeight.w400,
-            fontFamily: 'Istok Web',
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
           ),
         ),
-        titleSpacing: 7.0,
+        titleSpacing: -10.0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -110,6 +101,13 @@ class NotificationDetail extends StatelessWidget {
                 Icons.home_outlined,
                 'Klinik',
                 'Nama Klinik DentaLink',
+              ),
+              const SizedBox(height: 5),
+              // 👤 Tambahan: Dokter
+              buildDetailRow(
+                Icons.person_outline,
+                'Dokter',
+                'drg. Siti Nurhaliza, Sp.KG',
               ),
               const SizedBox(height: 5),
               buildDetailRow(
