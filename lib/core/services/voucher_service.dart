@@ -64,6 +64,37 @@ class VoucherService {
   // FUNGSI UTAMA
   // ===========================================================================
 
+  /// 0. Mengambil Saldo Poin Pasien (BARU DITAMBAHKAN)
+  // --- FUNGSI getPatientPoints DI VoucherService.dart ---
+  
+  Future<int> getPatientPoints() async {
+    try {
+      final headers = await _getHeaders();
+      
+      // PERBAIKAN: Gunakan 'patient/patient/points' sesuai struktur api.php
+      final response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}/patient/patient/points'), 
+        headers: headers,
+      );
+
+      final dynamic body = _handleResponse(response);
+
+      // ... (sisa kode parsing sama) ...
+      if (body is Map) {
+        if (body.containsKey('points')) {
+          return body['points']?.toInt() ?? 0;
+        }
+        if (body.containsKey('data') && body['data'] is Map && body['data'].containsKey('points')) {
+             return body['data']['points']?.toInt() ?? 0;
+        }
+      }
+      return 0;
+    } catch (e) {
+      print('Gagal mengambil poin: $e');
+      return 0;
+    }
+  }
+
   /// 1. Mengambil Semua Voucher (Katalog)
   Future<List<Voucher>> getAllVouchers() async {
     try {
@@ -86,16 +117,18 @@ class VoucherService {
 
       return dataList.map((json) => Voucher.fromJson(json)).toList();
     } catch (e) {
-      if (e is ApiException) rethrow;
-      throw ApiException('Gagal memuat daftar voucher: $e', 0);
+      // Return list kosong biar UI tidak error/stuck jika katalog gagal
+      print("Error Catalog: $e");
+      return []; 
     }
   }
 
   /// 2. Mengambil Voucher Milik User (My Vouchers)
+  // --- GANTI FUNGSI getUserVouchers DENGAN INI ---
   Future<List<Voucher>> getUserVouchers() async {
     try {
       final headers = await _getHeaders();
-      // Endpoint biasanya berbeda, misal: /patient-vouchers atau /my-vouchers
+      // Gunakan URL yang sudah terbukti berhasil (404 sudah hilang kan?)
       final response = await http.get(
         Uri.parse('${ApiConstants.baseUrl}/patient/vouchers'), 
         headers: headers,
@@ -110,7 +143,27 @@ class VoucherService {
         dataList = responseBody;
       }
 
-      return dataList.map((json) => Voucher.fromJson(json)).toList();
+      // --- BAGIAN INI YANG MEMPERBAIKI KARTU KOSONG ---
+      // DI DALAM FUNGSI getUserVouchers
+
+      return dataList.map((json) {
+        if (json['voucher'] != null) {
+          var vData = json['voucher'];
+          
+          // --- HAPUS BARIS INI (PENYEBAB ERROR) ---
+          // vData['expiration_days'] = json['expires_at']; 
+          // ----------------------------------------
+
+          // Biarkan baris ini (Code biasanya String, jadi aman)
+          vData['code'] = json['code']; 
+          
+          return Voucher.fromJson(vData);
+        }
+        
+        return Voucher.fromJson(json);
+      }).toList();
+      // ------------------------------------------------
+
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException('Gagal memuat voucher saya: $e', 0);
@@ -121,8 +174,10 @@ class VoucherService {
   Future<bool> redeemVoucher(int voucherId) async {
     try {
       final headers = await _getHeaders();
+      // Endpoint POST untuk redeem voucher
+      // Pastikan backend mengharapkan di /vouchers/redeem
       final response = await http.post(
-        Uri.parse('${ApiConstants.baseUrl}/patient/vouchers'), // Endpoint Redeem
+        Uri.parse('${ApiConstants.baseUrl}/vouchers/redeem'), 
         headers: headers,
         body: json.encode({
           'voucher_id': voucherId, // Mengirim ID sesuai format database (snake_case)
