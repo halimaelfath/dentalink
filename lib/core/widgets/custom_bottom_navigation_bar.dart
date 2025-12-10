@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/notification_tracker_service.dart';
+import 'package:provider/provider.dart';
 
-class CustomBottomNavigationBar extends StatelessWidget {
+class CustomBottomNavigationBar extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<CustomBottomNavigationBarItem> items;
@@ -14,45 +16,59 @@ class CustomBottomNavigationBar extends StatelessWidget {
   });
 
   @override
+  State<CustomBottomNavigationBar> createState() => _CustomBottomNavigationBarState();
+}
+
+class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
+  @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(26),
-              spreadRadius: 1,
-              blurRadius: 10,
+    return Consumer<NotificationTrackerService>(
+      builder: (context, notificationService, child) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(26),
+                  spreadRadius: 1,
+                  blurRadius: 10,
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: SizedBox(
-            height: kBottomNavigationBarHeight + 4,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(items.length, (index) {
-                final item = items[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                  child: NavItem(
-                    icon: item.icon,
-                    label: item.label,
-                    isSelected: index == currentIndex,
-                    onTap: () => onTap(index),
-                    customIcon: item.customIcon,
-                    // Tambahkan ini: Mengirim status red dot ke NavItem
-                    showRedDot: item.showRedDot,
-                  ),
-                );
-              }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: SizedBox(
+                height: kBottomNavigationBarHeight + 4,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(widget.items.length, (index) {
+                    final item = widget.items[index];
+                    // For consultation tab, use notification tracker service
+                    bool showRedDot = item.showRedDot;
+                    if (item.label == 'Konsultasi' || item.label == 'Consultation') {
+                      showRedDot = notificationService.hasUnreadConsultations;
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                      child: NavItem(
+                        icon: item.icon,
+                        label: item.label,
+                        isSelected: index == widget.currentIndex,
+                        onTap: () => widget.onTap(index),
+                        customIcon: item.customIcon,
+                        showRedDot: showRedDot,
+                      ),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -68,7 +84,7 @@ class CustomBottomNavigationBarItem {
     required this.icon,
     required this.label,
     this.customIcon,
-    this.showRedDot = true, // Default false (mati)
+    this.showRedDot = false, // Default false (tidak aktif)
   });
 }
 

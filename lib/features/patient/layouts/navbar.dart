@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-// Impor halaman home
+import 'package:provider/provider.dart';
 import '../home/presentation/pages/home_screen.dart';
 import '../consultation/presentation/pages/consultation_screen.dart';
 import '../booking/presentation/pages/booking_schedule.dart';
 import '../articles/presentation/pages/artikel_screen.dart';
 import '../profile/presentation/pages/profile_screen.dart';
+import '../../../core/services/notification_tracker_service.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -80,92 +81,143 @@ class _MainPageState extends State<MainPage> {
 
   /// Method untuk membangun item navigasi dengan icon gigi dari assets.
   Widget _buildNavItemWithToothIcon(String label, int index) {
-    final bool isSelected = _selectedIndex == index;
+    return Consumer<NotificationTrackerService>(
+      builder: (context, notificationService, child) {
+        final bool isSelected = _selectedIndex == index;
+        bool showRedDot = notificationService.hasUnreadConsultations;
 
-    // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
-    if (isSelected) {
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(16.0),
-            ),
+        // Jika item terpilih, tampilkan widget dengan latar belakang gradien.
+        if (isSelected) {
+          return Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 10.0,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    'assets/navbar/tooth.png',
-                    width: 20.0,
-                    height: 20.0,
-                    color: Colors.white,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Icon(Icons.error, color: Colors.white, size: 20.0);
-                    },
+              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.0,
-                        fontWeight: FontWeight.bold,
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8.0,
+                        vertical: 10.0,
                       ),
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/navbar/tooth.png',
+                            width: 20.0,
+                            height: 20.0,
+                            color: Colors.white,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(Icons.error, color: Colors.white, size: 20.0);
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.0,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Show red dot if there are unread messages
+                    if (showRedDot)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        // Jika item tidak terpilih, tampilkan widget biasa dengan icon gigi outline.
+        return Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              InkWell(
+                onTap: () => _onItemTapped(index),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/navbar/tooth_outline.png',
+                      width: 24.0,
+                      height: 24.0,
+                      color: Colors.black,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(Icons.error, color: Colors.black, size: 24.0);
+                      },
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: const TextStyle(color: Colors.black, fontSize: 14.0),
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Show red dot if there are unread messages
+              if (showRedDot)
+                Positioned(
+                  right: 20,
+                  top: 0,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white,
+                        width: 1.5,
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
-        ),
-      );
-    }
-
-    // Jika item tidak terpilih, tampilkan widget biasa dengan icon gigi outline.
-    return Expanded(
-      child: InkWell(
-        onTap: () => _onItemTapped(index),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/navbar/tooth_outline.png',
-              width: 24.0,
-              height: 24.0,
-              color: Colors.black,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, color: Colors.black, size: 24.0);
-              },
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.black, fontSize: 14.0),
-                maxLines: 1,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 

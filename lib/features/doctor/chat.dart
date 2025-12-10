@@ -10,6 +10,7 @@ import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 import 'resep.dart'; // Impor file resep Anda
 import 'confirmation_end.dart'; // Import the confirmation file
 
@@ -65,14 +66,43 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  // Fungsi untuk menghapus duplikasi pesan berdasarkan ID dan konten
+  List<Message> _removeDuplicateMessages(List<Message> messages) {
+    Set<String> uniqueKeys = <String>{};
+    List<Message> uniqueMessages = <Message>[];
+
+    for (Message message in messages) {
+      // Buat key unik berdasarkan ID (jika tersedia), atau kombinasi konten, timestamp, dan pihak terlibat
+      String key;
+      if (message.id != null) {
+        key = 'id_${message.id}';
+      } else {
+        // Gunakan kombinasi yang sangat spesifik untuk menghindari kesamaan yang tidak diinginkan
+        key = 'content_${message.message}_timestamp_${message.timestamp}_sender_${message.senderId}_receiver_${message.receiverId}';
+      }
+
+      if (!uniqueKeys.contains(key)) {
+        uniqueKeys.add(key);
+        uniqueMessages.add(message);
+      } else {
+        // Cetak log untuk debugging jika ditemukan duplikat
+        print('Mendeteksi pesan duplikat: ${message.message}');
+      }
+    }
+
+    return uniqueMessages;
+  }
+
   Future<void> _loadMessages() async {
     // Load messages from API when returning to the chat screen
     try {
-      // Jika konsultasi sudah berakhir, tidak perlu mengambil pesan
+      // Jika konsultasi sudah berakhir, tidak perlu mengambil pesan baru
       if (_isSessionEnded) {
-        setState(() {
-          _messages = [];
-        });
+        if (mounted) {
+          setState(() {
+            _messages = [];
+          });
+        }
         return;
       }
 
@@ -87,7 +117,14 @@ class _ChatScreenState extends State<ChatScreen> {
       }
 
       // Gunakan endpoint yang spesifik untuk konsultasi aktif
-      final messages = await ChatService.getActiveConsultationMessages(widget.doctorId!); // widget.doctorId adalah ID pasien
+      List<Message> messages = [];
+      try {
+        messages = await ChatService.getActiveConsultationMessages(widget.doctorId!); // widget.doctorId adalah ID pasien
+      } catch (e) {
+        print('Gagal mengambil pesan dari konsultasi aktif, menggunakan fallback: $e');
+        // Jika gagal mengambil dari konsultasi aktif, ambil semua pesan dari pengguna ini
+        messages = await ChatService.getMessages(widget.doctorId!);
+      }
 
       // Ambil juga pesan lokal untuk konsultasi aktif ini
       final localMessages = await ChatService.getLocalMessages(widget.doctorId!);
@@ -96,23 +133,25 @@ class _ChatScreenState extends State<ChatScreen> {
       List<Message> combinedMessages = [...messages, ...localMessages];
 
       // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
+      // TAPI hanya lakukan filter jika kita tahu ada konsultasi aktif
       if (activeConsultation != null) {
         int activeConsultationId = activeConsultation.consultationId!;
         combinedMessages = combinedMessages.where((message) {
-          // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
+          // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
           if (message.toJson().containsKey('consultation_id') &&
               message.toJson()['consultation_id'] != null) {
-            // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
             return message.toJson()['consultation_id'] == activeConsultationId;
           } else {
-            // Jika pesan tidak memiliki consultation_id, kita abaikan untuk mencegah pesan lama muncul
-            return false;
+            // Jika pesan tidak memiliki consultation_id, tampilkan saja
+            // (ini mungkin pesan lama sebelum sistem konsultasi aktif diterapkan)
+            return true;
           }
         }).toList();
-      } else {
-        // Jika tidak ada konsultasi aktif, tidak tampilkan pesan apapun
-        combinedMessages = [];
       }
+      // Jika tidak ada konsultasi aktif, tampilkan semua pesan yang sudah difilter untuk pengguna ini
+
+      // Hapus duplikasi pesan berdasarkan ID dan timestamp
+      combinedMessages = _removeDuplicateMessages(combinedMessages);
 
       // Urutkan pesan
       combinedMessages.sort((a, b) {
@@ -121,19 +160,37 @@ class _ChatScreenState extends State<ChatScreen> {
         return timeA.compareTo(timeB);
       });
 
-      setState(() {
-        _messages = combinedMessages;
-      });
+      if (mounted) {
+        setState(() {
+          _messages = combinedMessages;
+        });
+      }
     } catch (e) {
-      print('Gagal memuat pesan dari konsultasi aktif: $e');
+      print('Gagal memuat pesan: $e');
       // Fallback ke endpoint umum jika endpoint aktif gagal
       try {
         final messages = await ChatService.getMessages(widget.doctorId!); // widget.doctorId adalah ID pasien
-        setState(() {
-          _messages = messages;
+
+        // Urutkan juga pesan fallback
+        messages.sort((a, b) {
+          DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+          DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+          return timeA.compareTo(timeB);
         });
+
+        if (mounted) {
+          setState(() {
+            _messages = messages;
+          });
+        }
       } catch (fallbackError) {
         print('Fallback juga gagal: $fallbackError');
+        if (mounted) {
+          // Jika fallback juga gagal, set ke list kosong
+          setState(() {
+            _messages = [];
+          });
+        }
       }
     }
   }
@@ -333,6 +390,23 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) {
       _loadMessages();
     }
+
+    // Mark messages as read when chat is opened
+    if (widget.doctorId != null) {
+      ChatService.markMessagesAsReadForUser(widget.doctorId!);
+    }
+
+    // Update unread message count in notification tracker
+    if (widget.doctorId != null) {
+      // Clear any unread notifications for this user
+      NotificationTrackerService().markAsRead(widget.doctorId!);
+    }
+
+    // Refresh pesan untuk memastikan mendapatkan pesan terbaru
+    // yang mungkin diterima saat tidak di layar chat
+    if (mounted) {
+      _loadMessages();
+    }
   }
 
   void _handleNewMessage(Map<String, dynamic> messageData) async {
@@ -396,10 +470,22 @@ class _ChatScreenState extends State<ChatScreen> {
         );
 
         // Cek apakah pesan ini sudah ada di daftar (untuk mencegah duplikasi)
-        bool messageExists = _messages.any((msg) =>
-          msg.id != null && messageData['id'] != null && msg.id == messageData['id'] ||
-          (msg.message == content && msg.timestamp == timestampStr)
-        );
+        String newMessageKey = messageData['id']?.toString() ??
+                              '${content}_${timestampStr}_${senderId}_${receiverId}';
+        bool messageExists = _messages.any((msg) {
+          String existingMessageKey = msg.id?.toString() ??
+                                      '${msg.message}_${msg.timestamp}_${msg.senderId}_${msg.receiverId}';
+          return existingMessageKey == newMessageKey;
+        });
+
+        // Cek juga berdasarkan message content dan timestamp jika ID tidak tersedia
+        if (!messageExists && messageData['id'] == null) {
+          messageExists = _messages.any((msg) {
+            return msg.message == content &&
+                   msg.timestamp == timestampStr &&
+                   msg.senderId == senderId;
+          });
+        }
 
         if (!messageExists) {
           if (mounted && !_isSessionEnded) {

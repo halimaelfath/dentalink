@@ -296,7 +296,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         items: [
           CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
           CustomBottomNavigationBarItem(icon: Icons.article, label: 'Artikel'),
-          CustomBottomNavigationBarItem(icon: Icons.local_hospital, label: 'Konsultasi', customIcon: Image.asset('assets/navbar/tooth.png', width: 20, height: 20)),
+          CustomBottomNavigationBarItem(icon: Icons.local_hospital, label: 'Konsultasi', customIcon: Image.asset('assets/navbar/tooth.png', width: 20, height: 20), showRedDot: true),
           CustomBottomNavigationBarItem(icon: Icons.notifications_none, label: 'Notifikasi'),
           CustomBottomNavigationBarItem(icon: Icons.account_circle, label: 'Profil'),
         ],

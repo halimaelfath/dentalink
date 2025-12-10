@@ -9,6 +9,7 @@ import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/constants/api_constants.dart';
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 
 class ChatService {
   static final ChatService _instance = ChatService._internal();
@@ -228,11 +229,16 @@ class ChatService {
     // Ambil pesan offline
     List<Message> offlineMessages = await LocalChatService.getOfflineMessages(userId);
 
-    // Gabungkan dan urutkan berdasarkan timestamp
+    // Gabungkan pesan dan hapus duplikasi
     List<Message> allMessages = [...apiMessages, ...localMessages, ...offlineMessages];
-    allMessages.sort((a, b) => DateTime.parse(a.timestamp!).compareTo(DateTime.parse(b.timestamp!)));
 
-    return allMessages;
+    // Hapus duplikasi menggunakan fungsi helper
+    List<Message> uniqueMessages = _removeDuplicateMessages(allMessages);
+
+    // Urutkan berdasarkan timestamp
+    uniqueMessages.sort((a, b) => DateTime.parse(a.timestamp!).compareTo(DateTime.parse(b.timestamp!)));
+
+    return uniqueMessages;
   }
 
   // Method untuk menambahkan listener pesan
@@ -998,8 +1004,42 @@ class ChatService {
     }
   }
 
+  // Fungsi untuk menghapus duplikasi pesan
+  static List<Message> _removeDuplicateMessages(List<Message> messages) {
+    Set<String> uniqueKeys = <String>{};
+    List<Message> uniqueMessages = <Message>[];
+
+    for (Message message in messages) {
+      // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
+      String key = message.id?.toString() ??
+                  '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+
+      if (!uniqueKeys.contains(key)) {
+        uniqueKeys.add(key);
+        uniqueMessages.add(message);
+      }
+    }
+
+    return uniqueMessages;
+  }
+
   // Fungsi untuk membersihkan pesan lokal untuk user tertentu (untuk membuat sesi baru yang bersih)
   static Future<void> clearLocalMessagesForUser(int userId) async {
     await LocalChatService.clearChatHistory(userId);
+  }
+
+  // Fungsi untuk menandai pesan dari user tertentu sebagai sudah dibaca
+  static void markMessagesAsReadForUser(int userId) {
+    NotificationTrackerService().markAsRead(userId);
+  }
+
+  // Fungsi untuk mendapatkan jumlah total pesan belum dibaca
+  static int getUnreadMessageCount() {
+    return NotificationTrackerService().hasUnreadConsultations ? 1 : 0; // Simplified - returns 1 if any unread messages exist
+  }
+
+  // Fungsi untuk mendapatkan jumlah pesan belum dibaca untuk user tertentu
+  static int getUnreadCountForUser(int userId) {
+    return NotificationTrackerService().getUnreadCount(userId);
   }
 }

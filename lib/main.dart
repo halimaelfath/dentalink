@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:dentalink/features/doctor/splash_screen.dart';
 import 'package:dentalink/features/doctor/home_screen.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
 import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,15 +47,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'DentaLink',
-      debugShowCheckedModeBanner: false,
-      routes: {
-        ...PatientRoutes.routes,
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/splash': (context) => const Splash_Screen(),
-      },
-      home: const Splash_Screen(),
+    return ChangeNotifierProvider(
+      create: (context) => NotificationTrackerService(),
+      child: MaterialApp(
+        title: 'DentaLink',
+        debugShowCheckedModeBanner: false,
+        routes: {
+          ...PatientRoutes.routes,
+          '/doctor-home': (context) => const DoctorHomeScreen(),
+          '/splash': (context) => const Splash_Screen(),
+        },
+        home: const Splash_Screen(),
+      ),
     );
   }
 }
