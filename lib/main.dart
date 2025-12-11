@@ -211,7 +211,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             const EducationRootPage(), // Untuk Edukasi Cukup ini
         '/denta-points': (context) => const DentaPointScreen(),
         '/notifications': (context) => const NotificationScreen(),
-        '/notification-detail': (context) => const NotificationDetail(),
+        '/notification-detail': (context) {
+          final args =
+              ModalRoute.of(context)?.settings.arguments
+                  as Map<String, dynamic>? ??
+              {};
+          return NotificationDetail(notification: args);
+        },
         '/resep': (context) => const ResepDokterPage(),
         '/vouchers': (context) => const VoucherPenggunaPage(),
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
