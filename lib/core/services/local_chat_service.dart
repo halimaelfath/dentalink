@@ -48,22 +48,55 @@ class LocalChatService {
     }
   }
 
-  // Mendapatkan pesan-pesan dari lokal (konsultasi aktif saja - untuk sistem sesi yang ketat)
+  // Mendapatkan pesan-pesan dari lokal (konsultasi aktif dan lokal umum)
   static Future<List<Message>> getMessages(int receiverId) async {
-    // Ambil pesan dari konsultasi aktif saja
-    List<Message> activeConsultationMessages = await ConsultationSessionService.getActiveConsultationMessages();
+    List<Message> allMessages = [];
 
-    // Kita TIDAK mengambil pesan dari lokal umum untuk memastikan hanya pesan dari konsultasi aktif yang muncul
-    // Ini memastikan bahwa pesan dari konsultasi lama tidak muncul setelah sesi ditutup
+    // Ambil pesan dari konsultasi aktif (jika ada)
+    List<Message> activeConsultationMessages = await ConsultationSessionService.getActiveConsultationMessages();
+    allMessages.addAll(activeConsultationMessages);
+
+    // Juga ambil pesan dari lokal umum (pesan yang disimpan ketika tidak ada konsultasi aktif)
+    final prefs = await SharedPreferences.getInstance();
+    String? historyJson = prefs.getString('${_chatHistoryKey}$receiverId');
+
+    if (historyJson != null) {
+      Map<String, dynamic> history = json.decode(historyJson);
+      List<dynamic> messagesData = history['messages'] ?? [];
+
+      for (var messageData in messagesData) {
+        try {
+          Message message = Message.fromJson(messageData);
+          allMessages.add(message);
+        } catch (e) {
+          print('Gagal mengkonversi pesan dari lokal: $e');
+        }
+      }
+    }
+
+    // Hapus duplikat berdasarkan ID atau kombinasi konten dan timestamp
+    Set<String> uniqueKeys = <String>{};
+    List<Message> uniqueMessages = <Message>[];
+
+    for (Message message in allMessages) {
+      // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
+      String key = message.id?.toString() ??
+                  '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+
+      if (!uniqueKeys.contains(key)) {
+        uniqueKeys.add(key);
+        uniqueMessages.add(message);
+      }
+    }
 
     // Urutkan berdasarkan timestamp
-    activeConsultationMessages.sort((a, b) {
+    uniqueMessages.sort((a, b) {
       DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
       DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
       return timeA.compareTo(timeB);
     });
 
-    return activeConsultationMessages;
+    return uniqueMessages;
   }
 
   // Mendapatkan riwayat chat dari lokal
@@ -112,7 +145,24 @@ class LocalChatService {
     String? offlineMessagesJson = prefs.getString(key);
     if (offlineMessagesJson != null) {
       final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
-      return messagesJson.map((json) => Message.fromJson(json)).toList();
+      List<Message> messages = messagesJson.map((json) => Message.fromJson(json)).toList();
+
+      // Hapus duplikat berdasarkan ID atau kombinasi konten dan timestamp
+      Set<String> uniqueKeys = <String>{};
+      List<Message> uniqueMessages = <Message>[];
+
+      for (Message message in messages) {
+        // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
+        String key = message.id?.toString() ??
+                    '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+
+        if (!uniqueKeys.contains(key)) {
+          uniqueKeys.add(key);
+          uniqueMessages.add(message);
+        }
+      }
+
+      return uniqueMessages;
     }
 
     return [];

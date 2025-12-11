@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-
-// Patient feature screens
+import 'package:provider/provider.dart';
 import 'package:dentalink/features/doctor/home_screen.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
 import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
@@ -23,6 +22,7 @@ import 'package:dentalink/features/patient/reviews/presentation/pages/review_rec
 import 'package:dentalink/features/patient/video/presentation/pages/video_show.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 
 // Import screens
 import 'screens/login_screen.dart';
@@ -182,102 +182,105 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => _processPendingUri());
     }
 
-    return MaterialApp(
-      navigatorKey: DeepLinkService.navigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'DentaLink',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        fontFamily: 'InstrumentSans',
-        scaffoldBackgroundColor: Colors.white,
-      ),
-      initialRoute: '/',
-      routes: {
-        // Core Routes
-        '/': (context) => const SplashScreen(),
-        '/welcome': (context) => const WelcomeScreen(),
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
+    return ChangeNotifierProvider(
+      create: (_) => NotificationTrackerService(),
+      child: MaterialApp(
+        navigatorKey: DeepLinkService.navigatorKey,
+        debugShowCheckedModeBanner: false,
+        title: 'DentaLink',
+        theme: ThemeData(
+          primarySwatch: Colors.blue,
+          fontFamily: 'InstrumentSans',
+          scaffoldBackgroundColor: Colors.white,
+        ),
+        initialRoute: '/',
+        routes: {
+          // Core Routes
+          '/': (context) => const SplashScreen(),
+          '/welcome': (context) => const WelcomeScreen(),
+          '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
 
-        // Patient Routes
-        '/main': (context) => const MainPage(),
-        '/patient_home': (context) => const MainPage(),
-        '/doctor-home': (context) => const DoctorHomeScreen(),
-        '/diagnosis': (context) => const DiagnosisScreen(),
-        '/booking-klinik': (context) => const MainPage(initialIndex: 2),
-        '/booking-screen': (context) => const JadwalBookingScreen(),
-        '/consultation': (context) => const ConsultationScreen(),
-        '/education': (context) =>
-            const EducationRootPage(), // Untuk Edukasi Cukup ini
-        '/denta-points': (context) => const DentaPointScreen(),
-        '/notifications': (context) => const NotificationScreen(),
-        '/notification-detail': (context) {
-          final args =
-              ModalRoute.of(context)?.settings.arguments
-                  as Map<String, dynamic>? ??
-              {};
-          return NotificationDetail(notification: args);
+          // Patient Routes
+          '/main': (context) => const MainPage(),
+          '/patient_home': (context) => const MainPage(),
+          '/doctor-home': (context) => const DoctorHomeScreen(),
+          '/diagnosis': (context) => const DiagnosisScreen(),
+          '/booking-klinik': (context) => const MainPage(initialIndex: 2),
+          '/booking-screen': (context) => const JadwalBookingScreen(),
+          '/consultation': (context) => const ConsultationScreen(),
+          '/education': (context) =>
+              const EducationRootPage(), // Untuk Edukasi Cukup ini
+          '/denta-points': (context) => const DentaPointScreen(),
+          '/notifications': (context) => const NotificationScreen(),
+          '/notification-detail': (context) {
+            final args =
+                ModalRoute.of(context)?.settings.arguments
+                    as Map<String, dynamic>? ??
+                {};
+            return NotificationDetail(notification: args);
+          },
+          '/resep': (context) => const ResepDokterPage(),
+          '/vouchers': (context) => const VoucherPenggunaPage(),
+          '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
+          '/reset-password': (context) => const ResetPasswordPage(),
         },
-        '/resep': (context) => const ResepDokterPage(),
-        '/vouchers': (context) => const VoucherPenggunaPage(),
-        '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
-        '/reset-password': (context) => const ResetPasswordPage(),
-      },
 
-      // --- INTERCEPTOR ROUTE (Mencegah Error Halaman Tidak Ditemukan) ---
-      onGenerateRoute: (settings) {
-        final name = settings.name;
+        // --- INTERCEPTOR ROUTE (Mencegah Error Halaman Tidak Ditemukan) ---
+        onGenerateRoute: (settings) {
+          final name = settings.name;
 
-        // Cek apakah ini Deep Link Path (/video/..., /article/...)
-        if (name != null) {
-          if (name.startsWith('/video/') ||
-              name.startsWith('/article/') ||
-              name.startsWith('/open/')) {
-            return MaterialPageRoute(
-              builder: (context) => const MainPage(initialIndex: 3),
-              settings: settings,
-            );
+          // Cek apakah ini Deep Link Path (/video/..., /article/...)
+          if (name != null) {
+            if (name.startsWith('/video/') ||
+                name.startsWith('/article/') ||
+                name.startsWith('/open/')) {
+              return MaterialPageRoute(
+                builder: (context) => const MainPage(initialIndex: 3),
+                settings: settings,
+              );
+            }
           }
-        }
 
-        // 2. Cek Patient Routes Lainnya
-        final routeBuilder = PatientRoutes.routes[settings.name];
-        if (routeBuilder != null) {
-          return MaterialPageRoute(builder: routeBuilder, settings: settings);
-        }
+          // 2. Cek Patient Routes Lainnya
+          final routeBuilder = PatientRoutes.routes[settings.name];
+          if (routeBuilder != null) {
+            return MaterialPageRoute(builder: routeBuilder, settings: settings);
+          }
 
-        return null; // Biarkan jatuh ke onUnknownRoute jika benar-benar salah
-      },
+          return null; // Biarkan jatuh ke onUnknownRoute jika benar-benar salah
+        },
 
-      onUnknownRoute: (settings) {
-        return MaterialPageRoute(
-          builder: (context) => Scaffold(
-            appBar: AppBar(title: const Text('Halaman Tidak Ditemukan')),
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Route "${settings.name}" tidak ditemukan',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      '/',
-                      (route) => false,
+        onUnknownRoute: (settings) {
+          return MaterialPageRoute(
+            builder: (context) => Scaffold(
+              appBar: AppBar(title: const Text('Halaman Tidak Ditemukan')),
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Route "${settings.name}" tidak ditemukan',
+                      style: const TextStyle(fontSize: 16),
                     ),
-                    child: const Text('Kembali ke Home'),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        '/',
+                        (route) => false,
+                      ),
+                      child: const Text('Kembali ke Home'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

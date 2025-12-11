@@ -14,6 +14,7 @@ import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 // Import halaman review dokter
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_doctor_screen.dart';
 
@@ -96,11 +97,6 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       }
 
-      // Simpan pesan ke lokal
-      if (widget.doctorId != null) {
-        await ChatService.saveLocalMessage(widget.doctorId!, localMessage);
-      }
-
       // Scroll ke pesan terbaru
       _scrollToBottom();
 
@@ -120,32 +116,13 @@ class _ChatScreenState extends State<ChatScreen> {
           });
         }
       } else {
-        // Jika WebSocket tidak terhubung, kirim via API
-        try {
-          final apiResponse = await ChatService.sendMessage(widget.doctorId!, openingMessage, 'text');
-          print('Pesan pembukaan berhasil dikirim ke API');
-
-          final index = _messages.indexWhere((msg) =>
-            msg.senderId == localMessage.senderId &&
-            msg.timestamp == localMessage.timestamp &&
-            msg.message == localMessage.message
-          );
-          if (index != -1 && mounted) {
+        // Simpan sebagai offline message jika WebSocket tidak terhubung
+        if (widget.doctorId != null) {
+          await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'offline'));
+          if (mounted) {
             setState(() {
-              _messages[index] = localMessage.copyWith(status: 'sent');
+              _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
             });
-          }
-        } catch (e) {
-          print('Gagal mengirim pesan pembukaan: $e');
-
-          // Simpan sebagai offline message
-          if (widget.doctorId != null) {
-            await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'offline'));
-            if (mounted) {
-              setState(() {
-                _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
-              });
-            }
           }
         }
       }
@@ -315,6 +292,9 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
+    // Bersihkan cache pesan WebSocket untuk user ini saat membuka chat
+    ChatService.clearWebSocketMessageCache(widget.doctorId!);
+
     // Ambil ID pengguna saat ini dari shared preferences - sesuaikan dengan auth service Anda
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? userJson = prefs.getString('user');
@@ -398,7 +378,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
 
-    if (activeConsultation != null) {
+    if (activeConsultation != null && activeConsultation.consultationId != null) {
       // Buka sesi konsultasi aktif
       await ConsultationSessionService.openConsultationSession(
         activeConsultation.consultationId!,
@@ -429,7 +409,7 @@ class _ChatScreenState extends State<ChatScreen> {
         List<Message> combinedMessages = [...messages, ...localMessages];
 
         // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
-        if (activeConsultation != null) {
+        if (activeConsultation != null && activeConsultation.consultationId != null) {
           int activeConsultationId = activeConsultation.consultationId!;
           combinedMessages = combinedMessages.where((message) {
             // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
@@ -479,9 +459,55 @@ class _ChatScreenState extends State<ChatScreen> {
     // Mendengarkan pesan real-time dengan pendekatan listener
     ChatService.addMessageListener(_handleNewMessage);
 
-    // Muat pesan terbaru setelah WebSocket siap
-    if (mounted) {
-      _loadMessages();
+    // Muat riwayat pesan dari API SEKALI SAJA saat inisialisasi
+    // untuk memberikan konteks pesan sebelumnya
+    try {
+      // Ambil ID konsultasi aktif
+      List<ConsultationModel.Consultation> activeConsultations = await ChatService.getActiveConsultations();
+      ConsultationModel.Consultation? activeConsultation;
+      for (var consultation in activeConsultations) {
+        if (consultation.doctor?.user?.id == widget.doctorId) {
+          activeConsultation = consultation;
+          break;
+        }
+      }
+
+      List<Message> initialMessages = [];
+      if (activeConsultation != null && activeConsultation.consultationId != null) {
+        // Ambil pesan berdasarkan consultation_id
+        initialMessages = await ChatService.getMessagesByConsultation(activeConsultation.consultationId!);
+      } else {
+        // Jika tidak ada konsultasi aktif, ambil pesan umum
+        initialMessages = await ChatService.getMessages(widget.doctorId!);
+      }
+
+      // Filter dan urutkan pesan
+      initialMessages = ChatService.removeDuplicateMessages(initialMessages);
+      initialMessages.sort((a, b) {
+        DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+        DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+        return timeA.compareTo(timeB);
+      });
+
+      if (mounted) {
+        setState(() {
+          _messages = initialMessages;
+        });
+      }
+    } catch (e) {
+      print('Gagal memuat riwayat pesan awal: $e');
+      // Tetap lanjutkan dan gunakan _loadMessages untuk menampilkan pesan kosong jika perlu
+    }
+
+    // Mark messages as read when chat is opened
+    if (widget.doctorId != null) {
+      ChatService.markMessagesAsReadForUser(widget.doctorId!);
+    }
+
+    // Update unread message count in notification tracker
+    if (widget.doctorId != null) {
+      // Clear any unread notifications for this user
+      NotificationTrackerService().markAsRead(widget.doctorId!);
     }
   }
 
@@ -519,6 +545,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final content = messageData['message'];
       final type = messageData['type'] ?? 'text';
       final timestampStr = messageData['timestamp'];
+      final consultationId = messageData['consultation_id'];
 
       // Pastikan _currentUserId sudah diinisialisasi
       if (_currentUserId == null) {
@@ -551,25 +578,15 @@ class _ChatScreenState extends State<ChatScreen> {
           status: 'received', // Tandai status sebagai diterima
         );
 
-        // Cek apakah pesan ini sudah ada di daftar (untuk mencegah duplikasi)
-        bool messageExists = _messages.any((msg) =>
-          msg.id != null && messageData['id'] != null && msg.id == messageData['id'] ||
-          (msg.message == content && msg.timestamp == timestampStr)
-        );
-
-        if (!messageExists) {
-          if (mounted) {
-            setState(() {
-              _messages.add(receivedMessage);
-            });
-          }
-
-          // Simpan pesan ke lokal
-          await ChatService.saveLocalMessage(widget.doctorId!, receivedMessage);
-
-          // Scroll ke pesan terbaru
-          _scrollToBottom();
+        // Tambahkan langsung ke state tanpa pengecekan duplikat untuk sekarang
+        if (mounted) {
+          setState(() {
+            _messages.add(receivedMessage);
+          });
         }
+
+        // Scroll ke pesan terbaru
+        _scrollToBottom();
       } else if (senderId == _currentUserId && receiverId == widget.doctorId) {
         // Ini adalah pesan yang dikirim dari pengguna saat ini dan di-echo oleh server WebSocket
         // Di sini kita bisa memperbarui status pesan lokal yang sudah dikirim sebelumnya
@@ -822,14 +839,18 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+
   Future<void> _loadMessages() async {
-    // Load messages from API when returning to the chat screen
+    // Load messages dari state lokal saat kembali ke room chat
+    // Kita tidak mengambil pesan dari API lagi, hanya menampilkan pesan yang sudah diterima via WebSocket
     try {
-      // Jika konsultasi sudah berakhir, tidak perlu mengambil pesan
+      // Jika konsultasi sudah berakhir, tidak perlu menampilkan pesan
       if (_isConsultationClosed) {
-        setState(() {
-          _messages = [];
-        });
+        if (mounted) {
+          setState(() {
+            _messages = [];
+          });
+        }
         return;
       }
 
@@ -843,54 +864,48 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
 
-      // Gunakan endpoint yang spesifik untuk konsultasi aktif
-      final messages = await ChatService.getActiveConsultationMessages(widget.doctorId!); // widget.doctorId adalah ID dokter
-
-      // Ambil juga pesan lokal untuk konsultasi aktif ini
-      final localMessages = await ChatService.getLocalMessages(widget.doctorId!);
-
-      // Gabungkan pesan dari API dan lokal
-      List<Message> combinedMessages = [...messages, ...localMessages];
-
-      // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
-      if (activeConsultation != null) {
-        int activeConsultationId = activeConsultation.consultationId!;
-        combinedMessages = combinedMessages.where((message) {
-          // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
-          if (message.toJson().containsKey('consultation_id') &&
-              message.toJson()['consultation_id'] != null) {
-            // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
-            return message.toJson()['consultation_id'] == activeConsultationId;
-          } else {
-            // Jika pesan tidak memiliki consultation_id, kita abaikan untuk mencegah pesan lama muncul
-            return false;
-          }
-        }).toList();
-      } else {
-        // Jika tidak ada konsultasi aktif, tidak tampilkan pesan apapun
-        combinedMessages = [];
-      }
-
-      // Urutkan pesan
-      combinedMessages.sort((a, b) {
-        DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
-        DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
-        return timeA.compareTo(timeB);
-      });
-
-      setState(() {
-        _messages = combinedMessages;
-      });
-    } catch (e) {
-      print('Gagal memuat pesan dari konsultasi aktif: $e');
-      // Fallback ke endpoint umum jika endpoint aktif gagal
-      try {
-        final messages = await ChatService.getCombinedMessages(widget.doctorId!); // widget.doctorId adalah ID dokter
+      if (mounted) {
         setState(() {
-          _messages = messages;
+          // Gunakan pesan-pesan yang sudah ada di state, hanya filter berdasarkan konsultasi aktif
+          if (activeConsultation != null) {
+            // Filter pesan hanya yang sesuai dengan konsultasi aktif
+            List<Message> filteredMessages = _messages.where((message) {
+              // Jika pesan memiliki consultation_id, cocokkan dengan konsultasi aktif
+              if (message.toJson().containsKey('consultation_id') && message.toJson()['consultation_id'] != null && activeConsultation?.consultationId != null) {
+                return message.toJson()['consultation_id'] == activeConsultation!.consultationId;
+              }
+              // Jika pesan tidak memiliki consultation_id, tampilkan semua pesan karena mungkin dari sebelum sistem konsultasi
+              return true;
+            }).toList();
+
+            _messages = ChatService.removeDuplicateMessages(filteredMessages);
+          } else {
+            // Jika tidak ada konsultasi aktif, tampilkan semua pesan
+            _messages = ChatService.removeDuplicateMessages(_messages);
+          }
+
+          // Urutkan pesan
+          _messages.sort((a, b) {
+            DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+            DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+            return timeA.compareTo(timeB);
+          });
         });
-      } catch (fallbackError) {
-        print('Fallback juga gagal: $fallbackError');
+      }
+    } catch (e) {
+      print('Gagal memfilter pesan saat load: $e');
+      if (mounted) {
+        setState(() {
+          // Jika terjadi error, tampilkan pesan yang ada dengan menghapus duplikat
+          _messages = ChatService.removeDuplicateMessages(_messages);
+
+          // Urutkan pesan
+          _messages.sort((a, b) {
+            DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+            DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+            return timeA.compareTo(timeB);
+          });
+        });
       }
     }
   }
@@ -1329,20 +1344,13 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     }
 
-    // Simpan pesan ke lokal
-    if (widget.doctorId != null) {
-      await ChatService.saveLocalMessage(widget.doctorId!, localMessage);
-    }
-
     // Scroll ke pesan terbaru
     _scrollToBottom();
 
-    // Kirim pesan ke API terlebih dahulu untuk membuat konsultasi baru jika belum ada
+    // Kirim pesan melalui WebSocket untuk real-time delivery dan penyimpanan ke database
     try {
-      final apiResponse = await ChatService.sendMessage(widget.doctorId!, text, 'text');
-      print('Pesan berhasil dikirim ke API');
-
-      // Kirim juga melalui WebSocket untuk real-time delivery
+      // Kirim melalui WebSocket untuk real-time delivery
+      // Socket.IO server akan menyimpan pesan ke database
       if (ChatService.isConnected && widget.doctorId != null) {
         ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
 
@@ -1358,27 +1366,20 @@ class _ChatScreenState extends State<ChatScreen> {
           });
         }
       } else {
-        // Jika WebSocket tidak terhubung, update status sebagai terkirim via API
-        final index = _messages.indexWhere((msg) =>
-          msg.senderId == localMessage.senderId &&
-          msg.timestamp == localMessage.timestamp &&
-          msg.message == localMessage.message
-        );
-        if (index != -1 && mounted) {
-          setState(() {
-            _messages[index] = localMessage.copyWith(status: 'sent');
-          });
+        // Simpan sebagai offline message jika WebSocket tidak terhubung
+        if (widget.doctorId != null) {
+          await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'offline'));
+          if (mounted) {
+            setState(() {
+              _messages[_messages.length - 1] = localMessage.copyWith(status: 'offline');
+            });
+          }
         }
       }
     } catch (e) {
-      print('Gagal mengirim pesan: $e');
+      print('Gagal mengirim pesan via WebSocket: $e');
 
-      // Jika API gagal, tetap kirim via WebSocket dan simpan sebagai offline
-      if (ChatService.isConnected && widget.doctorId != null) {
-        ChatService.sendRealTimeMessage(_currentUserId, widget.doctorId, text, 'text');
-      }
-
-      // Simpan sebagai offline message
+      // Simpan sebagai offline message jika ada error
       if (widget.doctorId != null) {
         await ChatService.saveOfflineMessage(widget.doctorId!, localMessage.copyWith(status: 'offline'));
         if (mounted) {

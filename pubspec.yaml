@@ -38,6 +38,8 @@ dependencies:
   flutter_widget_from_html: ^0.10.0 # Untuk render HTML konten artikel
   app_links: ^6.3.0
   youtube_player_iframe: ^5.2.2
+  provider: ^6.1.2
+  provider: ^6.1.2
 
 dev_dependencies:
   flutter_test:

@@ -6,6 +6,7 @@ import 'package:dentalink/core/models/user.dart';
 import 'dart:convert';
 import 'package:dentalink/core/utils/server_config.dart';
 import 'package:dentalink/core/services/chat_service.dart';
+import 'package:dentalink/core/services/notification_tracker_service.dart';
 
 class WebSocketService {
   static IO.Socket? _socket;
@@ -71,6 +72,27 @@ class WebSocketService {
 
       _socket!.on('message_received', (data) {
         print('Message received: $data');
+
+        // Check if this is an incoming message (not sent by current user)
+        // Using Future.microtask to handle async operation
+        Future.microtask(() async {
+          SharedPreferences prefs = await SharedPreferences.getInstance();
+          String? userJson = prefs.getString('user');
+          int? currentUserId;
+
+          if (userJson != null) {
+            final userData = json.decode(userJson);
+            currentUserId = userData['id'] ?? userData['user_id'];
+          }
+
+          int? senderId = data['sender_id'];
+
+          // If this is an incoming message from another user, increment unread count
+          if (senderId != null && currentUserId != null && senderId != currentUserId) {
+            NotificationTrackerService().addUnreadMessage(senderId);
+          }
+        });
+
         // Panggil semua listener dengan data pesan
         for (var listener in _messageListeners) {
           listener(data);
