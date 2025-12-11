@@ -79,4 +79,7 @@ class ApiConstants {
   // PATIENT
   static const String patientProfile = '/patient/profile';
   static const String updatePatientProfile = '/patient/profile';
+
+  // Notification endpoints
+  static const String notificationsEndpoint = '/notifications';
 }

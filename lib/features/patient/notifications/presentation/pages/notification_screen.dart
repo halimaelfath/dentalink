@@ -1,29 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:dentalink/features/patient/notifications/presentation/controllers/notification_controller.dart';
 import 'notification_detail_screen.dart';
-import 'package:dentalink/features/patient/booking/presentation/pages/canceled_detail_booking_screen.dart';
-import 'package:dentalink/features/patient/booking/presentation/pages/booking_schedule.dart';
-import 'package:dentalink/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 
-final Booking sampleBooking = Booking(
-  id: 1,
-  imageUrl: 'assets/Rectangle 898.png',
-  clinicName: 'Yharnam Clinic',
-  clinicAddress: 'Jl. Disana, belok kiri, belok kanan, lokasi di Kanan Jalan',
-  date: '10 Oktober 2025',
-  time: '11:00 - 13:00',
-  status: BookingStatus.dibatalkan,
-  doctorName: 'Dr. Sample',
-  treatmentPlan: 'Konsultasi',
-  complaint: 'Sakit gigi',
-);
-
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
-  // Warna utama
-  static const Color _primaryBlue = Color(0xFF2158A1);
-  static const Color _accentBlue = Color(0xFF4DAFFF);
-  static const Color _backgroundColor = Color(0xFFF5F5F5);
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  final NotificationController _controller = NotificationController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.loadNotifications();
+    _controller.addListener(_onControllerUpdate);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerUpdate);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onControllerUpdate() {
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,27 +37,21 @@ class NotificationScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // 🟦 Background gradasi biru dengan gambar dan lengkungan bawah (sama dengan edukasi)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: Container(
-              width: double.infinity,
               height: 180,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(40),
-                ),
-                image: const DecorationImage(
+              decoration: const BoxDecoration(
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
+                image: DecorationImage(
                   image: AssetImage('assets/images/frame.png'),
                   fit: BoxFit.cover,
                 ),
               ),
             ),
           ),
-
-          // Konten utama
           SafeArea(
             child: Column(
               children: [
@@ -74,20 +74,13 @@ class NotificationScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Tombol Kembali
             GestureDetector(
-              onTap: () {
-                Navigator.pop(context);
-              },
+              onTap: () => Navigator.pop(context),
               child: Row(
-                children: [
-                  const Icon(
-                    Icons.arrow_back_ios,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
+                children: const [
+                  Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
+                  SizedBox(width: 4),
+                  Text(
                     'Kembali',
                     style: TextStyle(
                       fontFamily: 'Poppins',
@@ -100,7 +93,6 @@ class NotificationScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // Header Notifikasi
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -118,52 +110,67 @@ class NotificationScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
+                      text: TextSpan(
+                        style: const TextStyle(
                           fontFamily: 'InstrumentSans',
                           fontSize: 14,
                           color: Colors.white,
-                          fontWeight: FontWeight.w400,
                         ),
                         children: [
-                          TextSpan(text: 'Anda memiliki '),
+                          const TextSpan(text: 'Anda memiliki '),
                           TextSpan(
-                            text: '2 ',
-                            style: TextStyle(
-                              color: Color(0xFFFFFFFF),
-                              fontWeight: FontWeight.bold,
-                            ),
+                            text: '${_controller.unreadCount} ',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          TextSpan(
+                          const TextSpan(
                             text: 'notifikasi ',
-                            style: TextStyle(
-                              color: Color(0xFFFFFFFF),
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          TextSpan(
-                            text: 'hari ini',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
+                          const TextSpan(text: 'baru'),
                         ],
                       ),
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEFF6FF),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.filter_list,
-                    color: Color(0xFF1258E3),
-                    size: 24,
-                  ),
+                Row(
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _controller.loadNotifications(),
+                        borderRadius: BorderRadius.circular(50),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.refresh,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEFF6FF),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.filter_list,
+                        color: Color(0xFF1258E3),
+                        size: 24,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -174,51 +181,82 @@ class NotificationScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationList(BuildContext context) {
+    if (_controller.isLoading) {
+      return const Expanded(child: Center(child: CircularProgressIndicator()));
+    }
+
+    if (_controller.error != null) {
+      return Expanded(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(_controller.error!, style: const TextStyle(color: Colors.red)),
+              ElevatedButton(
+                onPressed: () => _controller.loadNotifications(),
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_controller.notifications.isEmpty) {
+      return const Expanded(child: Center(child: Text('Tidak ada notifikasi')));
+    }
+
     return Expanded(
       child: Container(
-        decoration: const BoxDecoration(color: Colors.white),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            _buildNotificationItem(
-              context: context,
-              title: 'Berhasil',
-              subtitle: 'Booking telah berhasil',
-              time: '30 Menit yang lalu',
-              hasRedDot: true,
+        color: Colors.white,
+        child: RefreshIndicator(
+          onRefresh: () => _controller.loadNotifications(),
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: _controller.notifications.length,
+            separatorBuilder: (context, index) => const Divider(
+              indent: 24,
+              endIndent: 24,
+              thickness: 0.5,
             ),
-            Center(
-              child: Container(
-                width: 300,
-                child: const Divider(
-                  height: 1,
-                  thickness: 0.3,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-            _buildNotificationItem(
-              context: context,
-              title: 'Detail Booking',
-              subtitle:
-                  'Pemesanan Anda telah dikonfirmasi. Ketuk untuk melihat detail pemesanan',
-              time: '15 Menit yang lalu',
-              hasRedDot: true,
-              iconPath: 'assets/images/Btn-detail_booking.png',
-              booking: sampleBooking,
-              shouldNavigate: false, // Tidak navigasi kemana-mana
-            ),
-            Center(
-              child: Container(
-                width: 300,
-                child: const Divider(
-                  height: 1,
-                  thickness: 0.3,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ],
+            itemBuilder: (context, index) {
+              final notification = _controller.notifications[index];
+
+              final id = notification['notification_id'];
+              final title = notification['title'] ?? 'Info';
+              final message = notification['message'] ?? '-';
+
+              final isReadInt = notification['is_read'];
+              final bool isRead = (isReadInt == 1 || isReadInt == true);
+
+              final createdAt = notification['created_at'];
+
+              String timeStr;
+              try {
+                final date = DateTime.parse(createdAt);
+                final diff = DateTime.now().difference(date);
+                if (diff.inMinutes < 60) {
+                  timeStr = '${diff.inMinutes} Menit lalu';
+                } else if (diff.inHours < 24) {
+                  timeStr = '${diff.inHours} Jam lalu';
+                } else {
+                  timeStr = DateFormat('dd MMM yyyy').format(date);
+                }
+              } catch (e) {
+                timeStr = 'Baru saja';
+              }
+
+              return _buildNotificationItem(
+                context: context,
+                title: title,
+                subtitle: message,
+                time: timeStr,
+                hasRedDot: !isRead,
+                notificationId: id,
+                fullNotificationData: notification,
+              );
+            },
+          ),
         ),
       ),
     );
@@ -230,97 +268,96 @@ class NotificationScreen extends StatelessWidget {
     required String subtitle,
     required String time,
     required bool hasRedDot,
-    String iconPath = 'assets/images/Btn-back.png',
-    Booking? booking,
-    bool shouldNavigate = true, // Parameter baru untuk kontrol navigasi
+    int? notificationId,
+    Map<String, dynamic>? fullNotificationData,
   }) {
-    return GestureDetector(
-      onTap: () {
-        // Hanya navigasi jika shouldNavigate = true
-        if (shouldNavigate) {
-          if (booking != null) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          if (notificationId != null && hasRedDot) {
+            _controller.markAsRead(notificationId);
+          }
+
+          if (fullNotificationData != null) {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => CanceledDetailBookingScreen(booking: booking),
+                builder: (context) => NotificationDetail(
+                  notification: fullNotificationData,
+                ),
               ),
-            );
-          } else {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NotificationDetail()),
             );
           }
-        }
-        // Jika shouldNavigate = false, tidak melakukan apa-apa (tetap di halaman ini)
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Row(
-          children: [
-            Image.asset(iconPath, height: 60, width: 60, fit: BoxFit.contain),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    time,
-                    style: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          color: hasRedDot ? Colors.blue.withOpacity(0.05) : Colors.transparent,
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.notifications_outlined,
+                  color: Color(0xFF2158A1),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (hasRedDot)
+                          const CircleAvatar(
+                            radius: 4,
+                            backgroundColor: Colors.red,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontFamily: 'InstrumentSans',
+                        fontWeight:
+                            hasRedDot ? FontWeight.bold : FontWeight.normal,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      time,
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// 🎨 Pola titik seperti pada gambar biru kiri
-class DotPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.25)
-      ..style = PaintingStyle.fill;
-
-    const double dotRadius = 2.0;
-    const double spacing = 28.0;
-
-    for (double x = 0; x < size.width; x += spacing) {
-      for (double y = 0; y < size.height; y += spacing) {
-        canvas.drawCircle(Offset(x, y), dotRadius, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}

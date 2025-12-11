@@ -48,7 +48,12 @@ class PatientRoutes {
         '/denta-points': (context) => const DentaPointScreen(),
         '/vouchers': (context) => const VoucherPenggunaPage(),
         '/notifications': (context) => const NotificationScreen(),
-        '/notification-detail': (context) => const NotificationDetail(),
+        '/notification-detail': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments
+                  as Map<String, dynamic>? ??
+              {};
+          return NotificationDetail(notification: args);
+        },
         '/chat': (context) {
           final args = ModalRoute.of(context)?.settings.arguments
               as Map<String, dynamic>?;
