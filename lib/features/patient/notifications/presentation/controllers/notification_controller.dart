@@ -3,75 +3,55 @@ import 'package:dentalink/core/services/api_service.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 
 class NotificationController extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
-  final AuthService _authService = AuthService();
+  List<dynamic> notifications = [];
+  bool isLoading = false;
+  String? error;
 
-  List<dynamic> _notifications = [];
-  bool _isLoading = false;
-  String? _error;
+  // Menghitung jumlah notifikasi yang belum dibaca (is_read == 0)
+  int get unreadCount => notifications.where((n) => n['is_read'] == 0 || n['is_read'] == false).length;
 
-  List<dynamic> get notifications => _notifications;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  // Getter untuk jumlah notifikasi yang belum dibaca (opsional, tergantung response API)
-  int get unreadCount => _notifications.where((n) => n['read_at'] == null).length;
-
+  // Load Notifikasi dari API
   Future<void> loadNotifications() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+    isLoading = true;
+    error = null;
+    notifyListeners(); // Update UI jadi loading
 
     try {
-      final token = _authService.getAccessToken();
-      if (token != null) {
-        final response = await _apiService.getNotifications(token);
-        
-        // Sesuaikan dengan struktur response API Anda
-        // Jika response['data'] adalah list notifikasi
-        if (response['data'] != null && response['data'] is List) {
-          _notifications = response['data'];
-        } else if (response is List) {
-           // Jika response langsung berupa list
-          _notifications = response as List<dynamic>;
-        } else {
-          // Fallback atau struktur lain
-          _notifications = [];
-        }
-      } else {
-        _error = 'Sesi telah berakhir. Silakan login kembali.';
+      final token = AuthService().getAccessToken();
+      if (token == null) {
+        throw Exception("Token tidak ditemukan. Silakan login ulang.");
       }
+
+      // Panggil ApiService yang sudah diperbaiki sebelumnya
+      notifications = await ApiService().getNotifications(token);
     } catch (e) {
-      _error = e.toString();
-      if (_error!.contains('ApiException')) {
-        _error = _error!.replaceAll('ApiException: ', '');
-      }
+      error = e.toString();
+      notifications = [];
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      isLoading = false;
+      notifyListeners(); // Update UI data masuk
     }
   }
 
-  Future<void> markAsRead(int id) async {
+  // Tandai sudah dibaca
+  Future<void> markAsRead(int notificationId) async {
     try {
-      final token = _authService.getAccessToken();
-      if (token != null) {
-        await _apiService.markNotificationAsRead(token, id);
-        
-        // Update lokal untuk UI yang lebih responsif
-        final index = _notifications.indexWhere((n) => n['id'] == id);
-        if (index != -1) {
-          // Asumsi 'read_at' menandakan sudah dibaca
-          _notifications[index]['read_at'] = DateTime.now().toIso8601String();
-          notifyListeners();
-        }
-        
-        // Atau reload semua data untuk memastikan sinkronisasi
-        // await loadNotifications(); 
+      final token = AuthService().getAccessToken();
+      if (token == null) return;
+
+      // Optimistic Update: Update UI duluan biar cepat
+      final index = notifications.indexWhere((n) => n['notification_id'] == notificationId);
+      if (index != -1) {
+        notifications[index]['is_read'] = 1;
+        notifyListeners();
       }
+
+      // Panggil API background
+      await ApiService().markNotificationAsRead(token, notificationId);
     } catch (e) {
-      print('Error marking as read: $e');
-      // Opsional: set error state jika perlu
+      print("Gagal update status read: $e");
+      // Jika gagal, load ulang data asli
+      loadNotifications();
     }
   }
 }

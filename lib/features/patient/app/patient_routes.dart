@@ -51,7 +51,12 @@ class PatientRoutes {
         '/denta-points': (context) => const DentaPointPage(),
         '/vouchers': (context) => const VoucherPage(),
         '/notifications': (context) => const NotificationScreen(),
-        '/notification-detail': (context) => const NotificationDetail(),
+        '/notification-detail': (context) {
+                                            // 1. Ambil argumen dari navigator
+                                            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>? ?? {};
+                                            // 2. Kembalikan widget dengan data tersebut
+                                            return NotificationDetail(notification: args);
+                                          },
         '/chat': (context) => const ChatScreen(),
         '/rekaman-ulasan': (context) => const RekamanUlasanPage(),
         '/review': (context) => const ReviewDokterPage(),

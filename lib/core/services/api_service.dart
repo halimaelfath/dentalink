@@ -35,11 +35,9 @@ class ApiService {
     if (statusCode >= 200 && statusCode < 300) {
       return body;
     } else {
-      // Handle error response
-      // Jika ada validation errors dari Laravel
+      // Handle error response dari Laravel
       if (body.containsKey('errors') && body['errors'] is Map) {
         final errors = body['errors'] as Map<String, dynamic>;
-        // Ambil error pertama dari setiap field dan gabungkan
         final errorMessages = <String>[];
         errors.forEach((key, value) {
           if (value is List && value.isNotEmpty) {
@@ -69,9 +67,7 @@ class ApiService {
 
       return _handleResponse(response);
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw ApiException(
         'Gagal terhubung ke server. Periksa koneksi internet Anda.',
         0,
@@ -106,9 +102,7 @@ class ApiService {
 
       return _handleResponse(response);
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw ApiException(
         'Gagal terhubung ke server. Periksa koneksi internet Anda.',
         0,
@@ -126,27 +120,29 @@ class ApiService {
 
       _handleResponse(response);
     } catch (e) {
-      // Even if logout fails, we should still clear local token
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw ApiException('Gagal logout. Periksa koneksi internet Anda.', 0);
     }
   }
 
-  // Get Notifications
-  Future<Map<String, dynamic>> getNotifications(String token) async {
+  // Get Notifications (DIPERBAIKI: Return List<dynamic>)
+  Future<List<dynamic>> getNotifications(String token) async {
     try {
       final response = await http.get(
         Uri.parse('${ApiConstants.baseUrl}${ApiConstants.notificationsEndpoint}'),
         headers: getHeaders(token: token),
       );
 
-      return _handleResponse(response);
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
+      final responseData = _handleResponse(response);
+
+      // Ambil array 'data' dari response JSON { success: true, data: [...] }
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return responseData['data'];
+      } else {
+        return [];
       }
+    } catch (e) {
+      if (e is ApiException) rethrow;
       throw ApiException(
         'Gagal mengambil data notifikasi. Periksa koneksi internet Anda.',
         0,
@@ -165,9 +161,7 @@ class ApiService {
 
       return _handleResponse(response);
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw ApiException(
         'Gagal membuat notifikasi. Periksa koneksi internet Anda.',
         0,
@@ -185,9 +179,7 @@ class ApiService {
 
       return _handleResponse(response);
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
+      if (e is ApiException) rethrow;
       throw ApiException(
         'Gagal memproses permintaan. Periksa koneksi internet Anda.',
         0,
