@@ -8,10 +8,14 @@ import '../../../../../core/services/voucher_service.dart';
 
 class VoucherDetailScreen extends StatefulWidget {
   final Voucher voucher;
+  final String? uniqueCode;
+  final bool isOwned;
 
   const VoucherDetailScreen({
     super.key,
     required this.voucher,
+    this.uniqueCode,
+    this.isOwned = false,
   });
 
   @override
@@ -19,10 +23,8 @@ class VoucherDetailScreen extends StatefulWidget {
 }
 
 class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
-  // [Kode _getGradientForVoucherType dan _getMainColorForVoucherType DIBIARKAN SAMA]
-
+  
   LinearGradient _getGradientForVoucherType(String type) {
-    // ... (Kode Gradien) ...
     switch (type.toLowerCase()) {
       case 'discount':
         return const LinearGradient(
@@ -61,7 +63,6 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
     final Color voucherMainColor = _getMainColorForVoucherType(widget.voucher.type);
 
     return Scaffold(
-      // [Kode AppBar DIBIARKAN SAMA]
       backgroundColor: const Color(0xFFFFFFFF),
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -134,7 +135,15 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: Colors.grey.shade300),
+                  // [UBAH DI SINI] Border dihapus, diganti Shadow agar lebih bersih tapi tetap terlihat
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05), // Shadow halus
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                  // border: Border.all(color: Colors.grey.shade300), // <-- INI YANG DIHAPUS
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +181,15 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: Colors.grey.shade300),
+                  // [UBAH DI SINI] Border dihapus, diganti Shadow
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05), // Shadow halus
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                  // border: Border.all(color: Colors.grey.shade300), // <-- INI YANG DIHAPUS
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,115 +215,106 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
           ),
 
           // Tombol Redeem
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Container(
-                width: double.infinity,
-                height: 50,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)],
-                    begin: Alignment.centerRight,
-                    end: Alignment.centerLeft,
-                  ),
-                  borderRadius: BorderRadius.circular(12.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.blue.withOpacity(0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
+          if (!widget.isOwned)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Container(
+                  width: double.infinity,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)],
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
                     ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
                     borderRadius: BorderRadius.circular(12.0),
-                    onTap: () {
-                      _showRedeemConfirmation(context);
-                    },
-                    child: const Center(
-                      child: Text(
-                        'Tukarkan Sekarang',
-                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.blue.withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12.0),
+                      onTap: () {
+                        _showRedeemConfirmation(context);
+                      },
+                      child: const Center(
+                        child: Text(
+                          'Tukarkan Sekarang',
+                          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
   // --- LOGIC REDEEM TERBARU ---
-  void _showRedeemConfirmation(BuildContext context) {
+  void _showRedeemConfirmation(BuildContext parentContext) {
     showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+      context: parentContext,
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Konfirmasi'),
         content: Text(
             'Tukar ${widget.voucher.pointsRequired} poin untuk "${widget.voucher.title}"?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Batal', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0062E4)),
             onPressed: () async {
-              // 1. Tutup Dialog Konfirmasi
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
 
-              // 2. Tampilkan Loading Indicator
               showDialog(
-                context: context,
+                context: parentContext,
                 barrierDismissible: false,
-                builder: (BuildContext context) {
+                builder: (loadingContext) {
                   return const Center(child: CircularProgressIndicator());
                 },
               );
 
               try {
-                // 3. Panggil Service
                 final voucherService = VoucherService();
                 await voucherService.redeemVoucher(widget.voucher.voucherId);
 
-                if (mounted) {
-                  // 4. Tutup Loading (PENTING AGAR TIDAK STUCK)
-                  Navigator.pop(context); 
+                if (!parentContext.mounted) return;
+                Navigator.pop(parentContext);
 
-                  // 5. Kembali ke halaman sebelumnya dengan result 'true'
-                  Navigator.pop(context, true);
+                if (!parentContext.mounted) return;
+                ScaffoldMessenger.of(parentContext).showSnackBar(
+                  const SnackBar(
+                    content: Text('Berhasil! Voucher ditambahkan.'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
 
-                  // 6. Tampilkan Sukses
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Berhasil! Voucher telah ditambahkan ke akun Anda.'),
-                      backgroundColor: Colors.green,
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                }
+                Navigator.pop(parentContext, true);
+
               } catch (e) {
-                // Handle Error
-                if (mounted) {
-                  Navigator.pop(context); // Tutup Loading (PENTING AGAR TIDAK STUCK)
-                  
-                  // Tampilkan Error (Pesan yang Lebih Bersih)
-                  String errorMessage = e.toString().replaceAll('Exception: ', '');
-                  
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(errorMessage),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
+                if (!parentContext.mounted) return;
+                Navigator.pop(parentContext); 
+                
+                String errorMessage = e.toString().replaceAll('Exception: ', '');
+                ScaffoldMessenger.of(parentContext).showSnackBar(
+                  SnackBar(
+                    content: Text("Gagal: $errorMessage"),
+                    backgroundColor: Colors.red,
+                  ),
+                );
               }
             },
             child: const Text('Ya, Tukar', style: TextStyle(color: Colors.white)),

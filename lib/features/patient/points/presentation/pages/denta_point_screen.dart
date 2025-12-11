@@ -1,7 +1,7 @@
 // lib/features/patient/points/presentation/pages/denta_point_screen.dart
 
 import 'package:flutter/material.dart';
-// 1. IMPORT MODEL & SERVICE ASLI (Pastikan path import ini sesuai dengan projectmu)
+// Pastikan path import ini sesuai dengan projectmu
 import '../../../../../core/models/voucher_model.dart';
 import '../../../../../core/services/voucher_service.dart';
 import '../../../vouchers/presentation/pages/voucher_detail_screen.dart';
@@ -12,11 +12,13 @@ import '../../../vouchers/presentation/pages/voucher_detail_screen.dart';
 class VoucherCard extends StatelessWidget {
   final Voucher voucher;
   final bool isSelectable;
+  final bool isClaimed; // [BARU] Status apakah sudah diklaim
 
   const VoucherCard({
     super.key,
     required this.voucher,
     this.isSelectable = false,
+    this.isClaimed = false, // Default false
   });
 
   Color _parseColor(String? hexString) {
@@ -32,6 +34,15 @@ class VoucherCard extends StatelessWidget {
   }
 
   LinearGradient _getGradientForVoucherType(String type) {
+    // [BARU] Jika sudah diklaim, paksa warna jadi Abu-abu
+    if (isClaimed) {
+      return const LinearGradient(
+        colors: [Color(0xFFBDBDBD), Color(0xFF9E9E9E)], // Warna Abu-abu
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      );
+    }
+
     switch (type.toLowerCase()) {
       case 'discount':
       case 'diskon persen':
@@ -63,7 +74,7 @@ class VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color cardColor = _parseColor(voucher.backgroundColorHex);
+    final Color cardColor = isClaimed ? Colors.grey : _parseColor(voucher.backgroundColorHex);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
@@ -73,7 +84,7 @@ class VoucherCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(10.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1), // <-- Sudah diperbaiki!
+              color: Colors.black.withOpacity(0.1),
               blurRadius: 5,
               offset: const Offset(0, 2),
             ),
@@ -96,13 +107,33 @@ class VoucherCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    voucher.title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          voucher.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      // [BARU] Badge "Milik Anda" jika sudah diklaim
+                      if (isClaimed)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            "Dimiliki",
+                            style: TextStyle(color: Colors.white, fontSize: 10),
+                          ),
+                        )
+                    ],
                   ),
                   const SizedBox(height: 8),
                   if (isSelectable)
@@ -128,9 +159,7 @@ class VoucherCard extends StatelessWidget {
                   bottomLeft: Radius.circular(10.0),
                   bottomRight: Radius.circular(10.0),
                 ),
-                border: Border(
-                  top: BorderSide(color: cardColor, width: 2),
-                ),
+                
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -146,8 +175,8 @@ class VoucherCard extends StatelessWidget {
                     voucher.expirationDays != null
                         ? '${voucher.expirationDays} Hari'
                         : 'Selamanya',
-                    style: const TextStyle(
-                      color: Colors.black,
+                    style: TextStyle(
+                      color: isClaimed ? Colors.grey : Colors.black, // Text jadi abu jika claimed
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -178,7 +207,8 @@ class DentaPointScreen extends StatefulWidget {
 }
 
 class _DentaPointScreenState extends State<DentaPointScreen> {
-  int availablePoints = 1200; // Harusnya ini juga ambil dari API User
+  // Poin dimulai dari 0 dan akan diupdate dari API
+  int availablePoints = 0; 
   int vouchersAvailable = 0;
 
   String? currentFilterType;
@@ -187,44 +217,60 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
 
   List<Voucher> _allRedeemableVouchers = [];
   List<Voucher> _filteredVouchers = [];
+  
+  // [BARU] Set untuk menyimpan ID voucher yang sudah dimiliki user
+  Set<int> _claimedVoucherIds = {}; 
+  
   bool _isLoading = true;
 
+  
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     currentFilterType = widget.initialFilterType;
-    _loadVouchers();
+    _loadData(); // Memuat data saat inisialisasi
   }
 
-  // --- BAGIAN UTAMA YANG DIUBAH (KONEKSI KE DATABASE) ---
-  Future<void> _loadVouchers() async {
+  // --- FUNGSI LOAD DATA BARU (Parallel Fetching) ---
+  Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // 1. Panggil Service Asli
       final service = VoucherService();
-      final vouchers = await service.getAllVouchers();
+
+      // [BARU] Tambahkan request getUserVouchers (index 2)
+      final results = await Future.wait([
+        service.getPatientPoints(),    // Index 0
+        service.getAllVouchers(),      // Index 1
+        service.getUserVouchers(),     // Index 2 (Voucher Saya)
+      ]);
 
       if (mounted) {
         setState(() {
-          _allRedeemableVouchers = vouchers;
-          vouchersAvailable = vouchers.length;
+          // Update data dari hasil API
+          availablePoints = results[0] as int;       
+          _allRedeemableVouchers = results[1] as List<Voucher>;
+          
+          // [BARU] Proses Voucher Saya untuk ambil ID-nya
+          final myVouchers = results[2] as List<Voucher>;
+          _claimedVoucherIds = myVouchers.map((v) => v.voucherId).toSet();
+          
+          vouchersAvailable = _allRedeemableVouchers.length;
           _isLoading = false;
         });
-        _applyFilter(); // Terapkan filter setelah data masuk
+        _applyFilter(); // Terapkan filter awal
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        // Tampilkan error jika gagal konek
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memuat voucher: $e')),
+          SnackBar(content: Text('Gagal memuat data: $e')),
         );
       }
     }
@@ -247,7 +293,6 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
       // Filter Type
       if (currentFilterType != null && currentFilterType != 'Semua') {
         String filterKey = currentFilterType!.toLowerCase();
-        // Normalisasi string filter agar cocok dengan data database (biasanya bahasa inggris)
         if (filterKey.contains('diskon')) filterKey = 'discount';
         if (filterKey.contains('cashback')) filterKey = 'cashback';
 
@@ -273,22 +318,21 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
   }
 
   void _showFilterSheet() async {
-  final newFilter = await showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white, // Cukup ini saja
-    // Hapus surfaceTintColor karena versi Flutter belum mendukung
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (context) {
-      return FilterDentaPointSheet(
-        currentSelectedType: currentFilterType,
-        currentMinPoint: currentMinPoint,
-        currentMaxPoint: currentMaxPoint,
-      ); // Pastikan kurung kurawal & titik koma lengkap di bawah
-    },
-  );
+    final newFilter = await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return FilterDentaPointSheet(
+          currentSelectedType: currentFilterType,
+          currentMinPoint: currentMinPoint,
+          currentMaxPoint: currentMaxPoint,
+        );
+      },
+    );
 
     if (newFilter != null && newFilter is Map<String, dynamic>) {
       setState(() {
@@ -356,28 +400,38 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
                         itemCount: _filteredVouchers.length,
                         itemBuilder: (context, index) {
                           final voucher = _filteredVouchers[index];
-                          return GestureDetector(
-                            onTap: () async {
-                              // Navigasi ke Detail
-                              final bool? result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      VoucherDetailScreen(voucher: voucher),
-                                ),
-                              );
+                          
+                          // [BARU] Cek apakah voucher ini sudah diklaim
+                          final isClaimed = _claimedVoucherIds.contains(voucher.voucherId);
 
-                              // Jika berhasil redeem (return true), kurangi poin lokal & refresh
-                              if (result == true) {
-                                setState(() {
-                                  availablePoints -= voucher.pointsRequired;
-                                });
-                                // Opsional: Reload data dari server lagi
-                                _loadVouchers(); 
-                              }
-                            },
+                          return GestureDetector(
+                            onTap: isClaimed 
+                              ? () {
+                                  // [BARU] Jika sudah diklaim, tampilkan info
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Anda sudah memiliki voucher ini')),
+                                  );
+                                } 
+                              : () async {
+                                  // Navigasi ke Detail Voucher
+                                  final bool? result = await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          VoucherDetailScreen(voucher: voucher),
+                                    ),
+                                  );
+
+                                  // Jika berhasil redeem (result == true), refresh data
+                                  if (result == true) {
+                                    _loadData(); // Reload poin dan voucher
+                                  }
+                                },
                             child: VoucherCard(
-                                voucher: voucher, isSelectable: true),
+                              voucher: voucher, 
+                              isSelectable: true,
+                              isClaimed: isClaimed, // [BARU] Kirim status claimed ke UI
+                            ),
                           );
                         },
                       ),
@@ -433,7 +487,7 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '$availablePoints Points',
+                      '$availablePoints Points', // Menampilkan poin dari API
                       style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
@@ -452,15 +506,13 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
             Text(
               '$availablePoints points expiring on 31/12/2023',
               style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                  fontSize: 14),
+                  color: Colors.white.withOpacity(0.8), fontSize: 14),
             ),
             const SizedBox(height: 12),
             Text(
               '$vouchersAvailable vouchers available',
               style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                  fontSize: 14),
+                  color: Colors.white.withOpacity(0.8), fontSize: 14),
             ),
           ],
         ),
@@ -561,9 +613,7 @@ class _FilterDentaPointSheetState extends State<FilterDentaPointSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      
       padding: const EdgeInsets.all(20.0),
-      
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,7 +624,6 @@ class _FilterDentaPointSheetState extends State<FilterDentaPointSheet> {
           ..._voucherTypes.map((type) => _buildCheckboxListTile(type)).toList(),
           const SizedBox(height: 16),
           const Text('Custom Point',
-          
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Row(
@@ -620,8 +669,8 @@ class _FilterDentaPointSheetState extends State<FilterDentaPointSheet> {
                   });
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFFFFF),
-                  foregroundColor: Colors.white,
+                  backgroundColor: const Color(0xFF007ACC), // Warna Biru
+                  foregroundColor: Colors.white, // Text Putih
                 ),
                 child: const Text('Pilih'),
               ),

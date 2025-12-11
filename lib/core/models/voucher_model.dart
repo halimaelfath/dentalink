@@ -11,6 +11,7 @@ class Voucher {
   final bool isActive;           // boolean
   final String? description;     // properti tambahan untuk UI, bisa null
   final String? backgroundColorHex; // properti tambahan untuk UI, bisa null
+  final String? code;
 
   Voucher({
     required this.voucherId,
@@ -23,6 +24,7 @@ class Voucher {
     required this.isActive,
     this.description,
     this.backgroundColorHex,
+    this.code,
   });
 
   factory Voucher.fromJson(Map<String, dynamic> json) {
@@ -37,6 +39,7 @@ class Voucher {
       isActive: json['is_active'] ?? json['isActive'] ?? true, // status aktif
       description: json['description'],                 // bisa null
       backgroundColorHex: json['background_color_hex'] ?? json['backgroundColorHex'], // bisa null
+      code: json['code'],
     );
   }
 
