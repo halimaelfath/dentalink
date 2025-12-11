@@ -16,6 +16,9 @@ class ChatService {
   factory ChatService() => _instance;
   ChatService._internal();
 
+  // Cache untuk melacak pesan WebSocket yang diterima untuk mencegah duplikasi
+  static final Map<int, Set<String>> _receivedWebSocketMessagesCache = {};
+
   // Inisialisasi layanan-layanan
   static Future<void> initialize() async {
     await WebSocketService.initialize();
@@ -232,7 +235,7 @@ class ChatService {
     // Gabungkan pesan dan hapus duplikasi
     List<Message> allMessages = [...apiMessages, ...localMessages, ...offlineMessages];
 
-    // Hapus duplikasi menggunakan fungsi helper
+    // Hapus duplikasi menggunakan fungsi helper yang lebih ketat
     List<Message> uniqueMessages = _removeDuplicateMessages(allMessages);
 
     // Urutkan berdasarkan timestamp
@@ -1021,6 +1024,116 @@ class ChatService {
     }
 
     return uniqueMessages;
+  }
+
+  // Fungsi publik untuk menghapus duplikasi pesan (karena fungsi di atas bersifat private)
+  static List<Message> removeDuplicateMessages(List<Message> messages) {
+    return _removeDuplicateMessages(messages);
+  }
+
+  // Fungsi untuk menyinkronkan pesan dari WebSocket ke dalam daftar pesan lokal
+  // Ini untuk mencegah duplikasi saat pesan dari WebSocket juga muncul dari API
+  static List<Message> synchronizeWebSocketMessages(
+    List<Message> existingMessages,
+    Message newWebSocketMessage,
+  ) {
+    // Cek apakah pesan baru dari WebSocket sudah ada di daftar existingMessages
+    int existingIndex = -1;
+    for (int i = 0; i < existingMessages.length; i++) {
+      Message existing = existingMessages[i];
+
+      // Bandingkan berdasarkan ID jika tersedia
+      if (newWebSocketMessage.id != null && existing.id != null && existing.id == newWebSocketMessage.id) {
+        existingIndex = i;
+        break;
+      }
+
+      // Atau bandingkan berdasarkan kombinasi timestamp, senderId, receiverId, dan message
+      if (existing.timestamp == newWebSocketMessage.timestamp &&
+          existing.senderId == newWebSocketMessage.senderId &&
+          existing.receiverId == newWebSocketMessage.receiverId &&
+          existing.message == newWebSocketMessage.message) {
+        existingIndex = i;
+        break;
+      }
+    }
+
+    if (existingIndex != -1) {
+      // Jika pesan sudah ada, perbarui informasi yang mungkin lebih baru (misalnya status, ID dari server)
+      Message updatedMessage = existingMessages[existingIndex].copyWith(
+        id: newWebSocketMessage.id ?? existingMessages[existingIndex].id,
+        status: newWebSocketMessage.status ?? existingMessages[existingIndex].status,
+        isRead: newWebSocketMessage.isRead ?? existingMessages[existingIndex].isRead,
+      );
+
+      // Ganti pesan lama dengan pesan yang diperbarui
+      existingMessages[existingIndex] = updatedMessage;
+    } else {
+      // Jika pesan belum ada, tambahkan ke daftar
+      existingMessages.add(newWebSocketMessage);
+    }
+
+    // Urutkan pesan berdasarkan timestamp
+    existingMessages.sort((a, b) {
+      DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
+      DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+      return timeA.compareTo(timeB);
+    });
+
+    return existingMessages;
+  }
+
+  // Fungsi untuk mengecek apakah pesan sudah ada di daftar
+  static bool messageExists(List<Message> existingMessages, Message newMessage) {
+    for (Message existing in existingMessages) {
+      // Bandingkan berdasarkan ID jika tersedia
+      if (newMessage.id != null && existing.id != null && existing.id == newMessage.id) {
+        return true;
+      }
+
+      // Atau bandingkan berdasarkan kombinasi timestamp, senderId, receiverId, dan message
+      if (existing.timestamp == newMessage.timestamp &&
+          existing.senderId == newMessage.senderId &&
+          existing.receiverId == newMessage.receiverId &&
+          existing.message == newMessage.message) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Fungsi untuk mengecek apakah pesan WebSocket sudah diterima sebelumnya
+  static bool isWebSocketMessageReceived(int userId, Message message) {
+    String messageKey = message.id?.toString() ??
+                        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+
+    if (!_receivedWebSocketMessagesCache.containsKey(userId)) {
+      _receivedWebSocketMessagesCache[userId] = <String>{};
+    }
+
+    return _receivedWebSocketMessagesCache[userId]!.contains(messageKey);
+  }
+
+  // Fungsi untuk menandai pesan WebSocket sebagai sudah diterima
+  static void markWebSocketMessageReceived(int userId, Message message) {
+    String messageKey = message.id?.toString() ??
+                        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+
+    if (!_receivedWebSocketMessagesCache.containsKey(userId)) {
+      _receivedWebSocketMessagesCache[userId] = <String>{};
+    }
+
+    _receivedWebSocketMessagesCache[userId]!.add(messageKey);
+  }
+
+  // Fungsi untuk membersihkan cache pesan WebSocket untuk user tertentu
+  static void clearWebSocketMessageCache(int userId) {
+    _receivedWebSocketMessagesCache.remove(userId);
+  }
+
+  // Fungsi untuk membersihkan semua cache pesan WebSocket
+  static void clearAllWebSocketMessageCaches() {
+    _receivedWebSocketMessagesCache.clear();
   }
 
   // Fungsi untuk membersihkan pesan lokal untuk user tertentu (untuk membuat sesi baru yang bersih)
