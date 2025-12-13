@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:dentalink/core/widgets/section_header.dart';
 import 'package:dentalink/core/models/video_model.dart';
-import 'package:dentalink/core/services/video_api_service.dart';
+import 'package:dentalink/core/services/video_service.dart';
 import 'package:dentalink/core/utils/education_filter_helper.dart';
 
 class VideoContent extends StatefulWidget {

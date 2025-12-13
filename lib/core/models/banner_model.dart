@@ -1,25 +1,32 @@
-// Model untuk merepresentasikan data sebuah banner, sesuai dengan struktur database.
 class BannerModel {
-  final int bannerId;
-  final String imagePath;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final int Id; 
+  final String title;
+  final String? description; 
+  final String imageUrl;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   BannerModel({
-    required this.bannerId,
-    required this.imagePath,
-    required this.createdAt,
-    required this.updatedAt,
+    required this.Id,
+    required this.title, 
+    this.description, 
+    required this.imageUrl,
+    this.createdAt,
+    this.updatedAt,
   });
 
-  // Factory constructor untuk membuat instance BannerModel dari JSON.
-  // Ini mengasumsikan nama field dari API adalah snake_case (banner_id, image_path, dll).
   factory BannerModel.fromJson(Map<String, dynamic> json) {
     return BannerModel(
-      bannerId: json['banner_id'] as int,
-      imagePath: json['image_path'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      Id: int.parse(json['id'].toString()), 
+      title: json['title'] ?? 'No Title',
+      description: json['description'],
+      imageUrl: json['image_url'] ?? '',
+      createdAt: json['created_at'] != null 
+          ? DateTime.tryParse(json['created_at']) 
+          : null,
+      updatedAt: json['updated_at'] != null 
+          ? DateTime.tryParse(json['updated_at']) 
+          : null,
     );
   }
 }

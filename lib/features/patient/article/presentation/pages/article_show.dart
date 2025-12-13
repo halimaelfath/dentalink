@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:dentalink/core/models/article_model.dart';
-import 'package:dentalink/core/services/article_api_service.dart';
+import 'package:dentalink/core/services/article_service.dart';
 import 'package:dentalink/core/services/saved_content_api_service.dart';
 import 'package:share_plus/share_plus.dart';
 

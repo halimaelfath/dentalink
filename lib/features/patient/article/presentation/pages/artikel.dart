@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/widgets/section_header.dart';
 import 'package:dentalink/core/models/article_model.dart';
-import 'package:dentalink/core/services/article_api_service.dart';
+import 'package:dentalink/core/services/article_service.dart';
 import 'package:dentalink/core/utils/education_filter_helper.dart';
 
 class ArtikelContent extends StatefulWidget {

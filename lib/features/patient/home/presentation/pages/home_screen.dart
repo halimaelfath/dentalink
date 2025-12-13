@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:dentalink/core/services/article_api_service.dart';
-import 'package:dentalink/core/services/video_api_service.dart';
+import 'package:dentalink/core/services/article_service.dart';
+import 'package:dentalink/core/services/video_service.dart';
+import 'package:dentalink/core/services/banner_service.dart';
 import 'package:dentalink/core/models/article_model.dart';
 import 'package:dentalink/core/widgets/article_card.dart';
 import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
+import 'package:dentalink/core/models/banner_model.dart';
+import 'package:dentalink/core/widgets/banner_card.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 
@@ -76,7 +79,7 @@ class PatientHomeScreen extends StatelessWidget {
                   child: _MenuButtons(onGoToEducation: onGoToEducation),
                 ),
                 const SizedBox(height: 24),
-                const _PromotionSection(),
+                const _BannerSection(),
                 const SizedBox(height: 20),
                 
                 // Mengirim callback onGoToArticles ke section artikel
@@ -93,6 +96,92 @@ class PatientHomeScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// BANNER
+class _BannerSection extends StatefulWidget {
+  const _BannerSection({super.key});
+
+  @override
+  State<_BannerSection> createState() => _BannerSectionState();
+}
+
+class _BannerSectionState extends State<_BannerSection> {
+  late Future<List<BannerModel>> futureBanners;
+  final BannerApiService _apiService = BannerApiService();
+
+  @override
+  void initState() {
+    super.initState();
+    futureBanners = _apiService.fetchBanners();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double cardWidth = _sectionItemWidth(context);
+    final double viewportFraction = _sectionViewportFraction(context);
+    
+    const double fixedSectionHeight = 230;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21.0),
+          child: SizedBox(
+            width: 361,
+            child: Row(
+              children: [
+                const Text("Banner", style: TextStyle(fontSize: 14.0, fontWeight: FontWeight.bold, color: Colors.blue)),
+                const SizedBox(width: 12),
+                Expanded(child: Container(height: 1.8, color: Colors.blue)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21.0),
+          child: SizedBox(
+            height: fixedSectionHeight,
+            width: double.infinity,
+            child: FutureBuilder<List<BannerModel>>(
+              future: futureBanners,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text('No banners available.'));
+                }
+
+                final banners = snapshot.data!;
+                return PageView.builder(
+                  controller: PageController(viewportFraction: viewportFraction),
+                  padEnds: false,
+                  itemCount: banners.length,
+                  itemBuilder: (context, index) {
+                    final banner = banners[index];
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: index == banners.length - 1 ? 0 : 16),
+                        child: SizedBox(
+                          width: cardWidth,
+                          child: BannerCard(data: banner),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -248,7 +337,7 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
 
-    const double fixedSectionHeight = 260;
+    const double fixedSectionHeight = 280;
 
     return Column(
       children: [
@@ -742,79 +831,6 @@ class _StyledMenuButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// PROMOSI
-class _PromotionSection extends StatelessWidget {
-  const _PromotionSection();
-  @override
-  Widget build(BuildContext context) {
-    final double cardWidth = _sectionItemWidth(context);
-    final double viewportFraction = _sectionViewportFraction(context);
-    final List<String> promotionImages = ['assets/artikel1.jpg', 'assets/artikel2.jpg', 'assets/artikel3.jpg'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 21.0),
-          child: SizedBox(
-            width: 361,
-            child: Row(
-              children: [
-                const Text("Promosi", style: TextStyle(fontSize: 14.0, fontWeight: FontWeight.bold, color: Colors.blue)),
-                const SizedBox(width: 12),
-                Expanded(child: Container(height: 1.8, color: Colors.blue)),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 21.0),
-          child: SizedBox(
-            height: 149,
-            width: double.infinity,
-            child: PageView.builder(
-              controller: PageController(viewportFraction: viewportFraction),
-              padEnds: false,
-              itemCount: promotionImages.length,
-              itemBuilder: (context, index) {
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: Padding(
-                    padding: EdgeInsets.only(right: index == promotionImages.length - 1 ? 0 : 16),
-                    child: SizedBox(
-                      width: cardWidth,
-                      child: Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16.0), color: const Color(0xFFD9D9D9)),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16.0),
-                          child: Image.asset(
-                            promotionImages[index],
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16.0),
-                                  color: const Color(0xFFD9D9D9),
-                                  gradient: const LinearGradient(colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                                ),
-                                child: const Center(child: Icon(Icons.image_not_supported, color: Colors.white, size: 48)),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

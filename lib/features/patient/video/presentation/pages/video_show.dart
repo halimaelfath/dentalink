@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:dentalink/core/models/video_model.dart';
-import 'package:dentalink/core/services/video_api_service.dart';
+import 'package:dentalink/core/services/video_service.dart';
 import 'package:dentalink/core/services/saved_content_api_service.dart';
 import 'package:share_plus/share_plus.dart';
 
