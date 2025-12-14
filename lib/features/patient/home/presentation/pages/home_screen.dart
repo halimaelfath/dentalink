@@ -10,6 +10,7 @@ import 'package:dentalink/core/models/banner_model.dart';
 import 'package:dentalink/core/widgets/banner_card.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/auth_service.dart';
+import 'package:dentalink/core/services/voucher_service.dart';
 
 // --- HELPER UNTUK UKURAN CAROUSEL ---
 double _sectionItemWidth(BuildContext context) {
@@ -123,7 +124,7 @@ class _BannerSectionState extends State<_BannerSection> {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
     
-    const double fixedSectionHeight = 230;
+    const double fixedSectionHeight = 180;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,7 +213,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
 
-    const double fixedSectionHeight = 390;
+    const double fixedSectionHeight = 350;
 
     return Column(
       children: [
@@ -592,12 +593,53 @@ class _HeaderContentState extends State<_HeaderContent> {
 }
 
 // KARTU DENTA POINT
-class _DentaPointCard extends StatelessWidget {
+// KARTU DENTA POINT (UPDATED: Layout Fix + Service Integration)
+class _DentaPointCard extends StatefulWidget {
   const _DentaPointCard();
+
+  @override
+  State<_DentaPointCard> createState() => _DentaPointCardState();
+}
+
+class _DentaPointCardState extends State<_DentaPointCard> {
+  int _points = 0;
+  bool _isLoading = true;
+  final VoucherService _voucherService = VoucherService();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPoints();
+  }
+
+  Future<void> _loadPoints() async {
+    try {
+      final points = await _voucherService.getPatientPoints();
+      if (mounted) {
+        setState(() {
+          _points = points;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading points: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  String _formatCurrency(int number) {
+    return number.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 106,
+      height: 116,
       width: MediaQuery.of(context).size.width - 42,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -629,73 +671,85 @@ class _DentaPointCard extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Column(
-            children: [
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    const Text(
-                      "20.000.000.000",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontFamily: 'InstrumentSans',
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      "Denta Point",
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 12,
-                        fontFamily: 'InstrumentSans',
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 5),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15.0),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(context, '/denta-points');
-                  },
-                  child: Container(
-                    height: 21,
-                    padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20.0),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Center(
+            child: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          "Tukar Poin menjadi Voucher",
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 9,
+                          _formatCurrency(_points),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
                             fontFamily: 'InstrumentSans',
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.bold,
+                            height: 1.0,
                           ),
                         ),
-                        Icon(
-                          Icons.arrow_forward_ios,
-                          color: Colors.blue,
-                          size: 10,
+                        const SizedBox(width: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4.0, right: 20.0),
+                          child: Text(
+                            "Denta Point",
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.9),
+                              fontSize: 13,
+                              fontFamily: 'InstrumentSans',
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
+          ),
+          // ---------------------------------------------
+          
+         const SizedBox(height: 10),
+          
+          // Tombol Tukar Poin
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15.0),
+            child: GestureDetector(
+              onTap: () {
+                Navigator.pushNamed(context, '/denta-points');
+              },
+              child: Container(
+                height: 24, // Sedikit dipertinggi agar area tap lebih nyaman
+                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20.0),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "Tukar Poin menjadi Voucher",
+                      style: TextStyle(
+                        color: Colors.blue,
+                        fontSize: 10, // Font sedikit lebih jelas
+                        fontFamily: 'InstrumentSans',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      color: Colors.blue,
+                      size: 10,
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),

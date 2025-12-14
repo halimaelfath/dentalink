@@ -125,7 +125,7 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
       body: Column(
         children: [
           Container(
-             padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+             padding: const EdgeInsets.fromLTRB(5, 40, 16, 16),
              child: Row(
                children: [
                  IconButton(

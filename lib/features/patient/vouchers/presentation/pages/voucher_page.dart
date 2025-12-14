@@ -1,7 +1,4 @@
-// lib/features/patient/vouchers/presentation/pages/voucher_pengguna_screen.dart
-
 import 'package:flutter/material.dart';
-// Pastikan path ini sesuai dengan struktur folder project kamu
 import '../../../../../core/models/voucher_model.dart';
 import '../../../../../core/services/voucher_service.dart';
 import '../../../points/presentation/pages/denta_point_screen.dart' hide Voucher; // Untuk FilterDentaPointSheet
@@ -62,9 +59,24 @@ class VoucherCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Format teks kadaluarsa
-    final expirationText = voucher.expirationDays != null
-        ? 'Berlaku s/d ${voucher.expirationDays}' // Asumsi expirationDays berisi string tanggal/hari
-        : 'Berlaku selamanya';
+    String expirationText = '';
+
+    if (voucher.expiresAt != null) {
+      try {
+        // 1. Ubah String dari database menjadi DateTime
+        final DateTime date = DateTime.parse(voucher.expiresAt!);
+        
+        // 2. Format manual ke "DD-MM-YYYY" (tanpa perlu package intl)
+        // .padLeft(2, '0') gunanya agar tanggal '5' jadi '05'
+        final String formattedDate = 
+            "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
+            
+        expirationText = 'Berlaku s/d $formattedDate';
+      } catch (e) {
+        // Fallback jika parsing tanggal gagal
+        expirationText = 'Tgl. Kedaluarsa tidak valid';
+      }
+    }
 
     return Container(
       height: 120,

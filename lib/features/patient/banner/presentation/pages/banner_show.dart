@@ -50,15 +50,19 @@ class _BannerShowScreenState extends State<BannerShowScreen> {
     } catch (e) {
       _errorMessage = 'Gagal memuat detail banner: $e';
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   // --- WIDGET BUILDER ---
   @override
   Widget build(BuildContext context) {
+    final Color primaryBlue = const Color(0xFF2158A1);
+
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Colors.white,
@@ -98,98 +102,97 @@ class _BannerShowScreenState extends State<BannerShowScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(
-        slivers: [
-          // 1. AppBar dengan gambar
-          SliverAppBar(
-            expandedHeight: 250.0,
-            floating: false,
-            pinned: true,
-            backgroundColor: Colors.blue,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                data.title,
-                style: GoogleFonts.instrumentSans(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16.0,
-                  color: Colors.white,
-                  shadows: const [
-                    Shadow(offset: Offset(1, 1), blurRadius: 3.0, color: Colors.black54)
-                  ]
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              background: Image.network(
-                data.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (c, o, s) => Container(
-                  color: Colors.grey[300],
-                  child: const Center(
-                    child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey)
-                  ),
-                ),
-              ),
-            ),
+      body: Column(
+        children: [
+          // Header (Tombol Kembali)
+          Container(
+             padding: const EdgeInsets.fromLTRB(5, 40, 16, 16),
+             child: Row(
+               children: [
+                 IconButton(
+                   icon: Icon(Icons.arrow_back_ios_new, color: primaryBlue),
+                   onPressed: () => Navigator.pop(context),
+                 ),
+                 Text("Kembali", style: TextStyle(color: primaryBlue, fontSize: 18))
+               ],
+             ),
           ),
           
-          // 2. Konten Deskripsi
-          SliverList(
-            delegate: SliverChildListDelegate(
-              [
-                Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Judul Besar di Body
-                      Text(
-                        data.title,
-                        style: GoogleFonts.instrumentSans(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 24,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      
-                      // Tanggal
-                      Row(
-                        children: [
-                          const Icon(Icons.access_time, size: 14, color: Colors.grey),
-                          const SizedBox(width: 6),
-                          Text(
-                            data.createdAt != null 
-                                ? 'Dibuat pada: ${data.createdAt!.day}/${data.createdAt!.month}/${data.createdAt!.year}'
-                                : 'Tanggal tidak tersedia',
-                            style: GoogleFonts.instrumentSans(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Divider(thickness: 1, color: Color(0xFFEEEEEE)),
-                      const SizedBox(height: 16),
-
-                      // Deskripsi menggunakan HtmlWidget
-                      HtmlWidget(
-                        data.description ?? '<p>Tidak ada deskripsi untuk banner ini.</p>',
-                        textStyle: GoogleFonts.instrumentSans(
-                          fontSize: 16, 
-                          height: 1.6, 
-                          color: Colors.black87
-                        ),
-                        customStylesBuilder: (element) {
-                          if (element.localName == 'p') {
-                            return {'margin-bottom': '10px'};
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 40),
-                    ],
+          // Konten Utama (Expanded + SingleChildScrollView + Column)
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Image Url (AspectRatio seperti di article_show)
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(
+                      data.imageUrl, 
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey[300],
+                          child: const Icon(Icons.broken_image, color: Colors.grey),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+
+                  Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 2. Title
+                        Text(
+                          data.title,
+                          style: GoogleFonts.instrumentSans(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        
+                        // 3. Date
+                        Row(
+                          children: [
+                            const Icon(Icons.access_time, size: 14, color: Colors.grey),
+                            const SizedBox(width: 6),
+                            Text(
+                              data.date, 
+                              style: GoogleFonts.instrumentSans(fontSize: 12, color: Colors.grey)
+                            ),
+                          ],
+                        ),
+                        
+                        const SizedBox(height: 16),
+                        const Divider(thickness: 1, color: Color(0xFFEEEEEE)),
+                        const SizedBox(height: 16),
+
+                        // 4. Description (HTML Widget)
+                        HtmlWidget(
+                          data.description ?? '<p>Tidak ada deskripsi untuk banner ini.</p>',
+                          textStyle: GoogleFonts.instrumentSans(
+                            fontSize: 16, 
+                            height: 1.6, 
+                            color: Colors.black87
+                          ),
+                          customStylesBuilder: (element) {
+                            if (element.localName == 'p') {
+                              return {'margin-bottom': '10px'};
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

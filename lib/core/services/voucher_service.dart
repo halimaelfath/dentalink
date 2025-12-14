@@ -124,11 +124,9 @@ class VoucherService {
   }
 
   /// 2. Mengambil Voucher Milik User (My Vouchers)
-  // --- GANTI FUNGSI getUserVouchers DENGAN INI ---
   Future<List<Voucher>> getUserVouchers() async {
     try {
       final headers = await _getHeaders();
-      // Gunakan URL yang sudah terbukti berhasil (404 sudah hilang kan?)
       final response = await http.get(
         Uri.parse('${ApiConstants.baseUrl}/patient/vouchers'), 
         headers: headers,
@@ -142,27 +140,7 @@ class VoucherService {
       } else if (responseBody is List) {
         dataList = responseBody;
       }
-
-      // --- BAGIAN INI YANG MEMPERBAIKI KARTU KOSONG ---
-      // DI DALAM FUNGSI getUserVouchers
-
-      return dataList.map((json) {
-        if (json['voucher'] != null) {
-          var vData = json['voucher'];
-          
-          // --- HAPUS BARIS INI (PENYEBAB ERROR) ---
-          // vData['expiration_days'] = json['expires_at']; 
-          // ----------------------------------------
-
-          // Biarkan baris ini (Code biasanya String, jadi aman)
-          vData['code'] = json['code']; 
-          
-          return Voucher.fromJson(vData);
-        }
-        
-        return Voucher.fromJson(json);
-      }).toList();
-      // ------------------------------------------------
+      return dataList.map((json) => Voucher.fromJson(json)).toList(); 
 
     } catch (e) {
       if (e is ApiException) rethrow;
