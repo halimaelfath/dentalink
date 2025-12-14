@@ -125,30 +125,29 @@ class _SimpanContentState extends State<SimpanContent> {
 
           // === SECTION VIDEO ===
           if (savedVideos.isNotEmpty) ...[
-            _buildSectionHeader("Video"),
-            ...savedVideos.map((item) {
-              final detail = item.detail;
-              final video = VideoModel(
-                id: item.contentId,
-                title: detail['title'] ?? 'Tanpa Judul',
-                thumbnailUrl: detail['thumbnail'] ?? '',
-                youtubeId: detail['youtube_id'] ?? '',
-                isSaved: true,
-              );
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: VideoCard(
-                  key: ValueKey("saved_vid_${item.contentId}"),
-                  data: video
-                ),
-              );
-            }),
-          ],
-          
+          _buildSectionHeader("Video"),
+          ...savedVideos.map((item) {
+          final detail = item.detail;
+          final String ytId = detail['youtube_id'] ?? detail['url'] ?? '';
+          final String thumb = detail['thumbnail'] ??  '';
+          final video = VideoModel(
+            id: item.contentId,
+            title: detail['title'] ?? 'Tanpa Judul',
+            thumbnailUrl: thumb,
+            youtubeId: ytId,
+            isSaved: true, 
+          );
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: VideoCard(
+              key: ValueKey("saved_vid_${item.contentId}"),
+              data: video
+            ),
+          );
+        }),
+        ],
           if (_allSaved.isNotEmpty && _filteredSaved.length < 2)
               SizedBox(height: MediaQuery.of(context).size.height * 0.5),
-
           const SizedBox(height: 60),
         ],
       ),
