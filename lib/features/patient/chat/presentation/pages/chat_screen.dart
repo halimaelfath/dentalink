@@ -1,11 +1,11 @@
-import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
+// ignore_for_file: library_prefixes, unnecessary_underscores, sized_box_for_whitespace
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:http_parser/http_parser.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dentalink/features/patient/doctors/presentation/pages/doctor_profile_screen.dart';
 import 'package:dentalink/core/models/message.dart';
@@ -196,10 +196,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     _navigateToReviewScreen();
                   },
                   style: ButtonStyle(
-                    backgroundColor: MaterialStateProperty.all<Color>(Colors.transparent),
-                    shadowColor: MaterialStateProperty.all(Colors.transparent),
-                    foregroundColor: MaterialStateProperty.all(Colors.white),
-                    shape: MaterialStateProperty.all(
+                    backgroundColor: WidgetStateProperty.all<Color>(Colors.transparent),
+                    shadowColor: WidgetStateProperty.all(Colors.transparent),
+                    foregroundColor: WidgetStateProperty.all(Colors.white),
+                    shape: WidgetStateProperty.all(
                       RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                     ),
                   ),
@@ -265,7 +265,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
     } catch (e) {
-      print('Gagal mengupdate status dokter: $e');
+      debugPrint('Gagal mengupdate status dokter: $e');
     }
   }
 
@@ -287,7 +287,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _initializeChat() async {
     // Cek apakah doctorId ada - jika tidak ada, tampilkan error
     if (widget.doctorId == null) {
-      print('Error: doctorId is null, cannot start chat session');
+      debugPrint('Error: doctorId is null, cannot start chat session');
       // Tidak lanjutkan inisialisasi
       return;
     }
@@ -324,48 +324,48 @@ class _ChatScreenState extends State<ChatScreen> {
           }
         }
       } catch (e) {
-        print('Error getting user data: $e');
+        debugPrint('Error getting user data: $e');
       }
 
       // Jika tetap tidak bisa mendapatkan user ID, set ke null dan tampilkan error
       if (_currentUserId == null) {
-        print('Error: Tidak bisa mendapatkan ID user saat ini');
+        debugPrint('Error: Tidak bisa mendapatkan ID user saat ini');
       }
     }
 
     // Set callback untuk membuat konsultasi saat socket terhubung
     ChatService.setWebSocketConnectedCallback(() async {
-      print('WebSocket terhubung, membuat konsultasi aktif dengan dokter ${widget.doctorId}');
+      debugPrint('WebSocket terhubung, membuat konsultasi aktif dengan dokter ${widget.doctorId}');
       try {
         await ChatService.createConsultationWithDoctor(widget.doctorId!);
-        print('Konsultasi aktif berhasil dibuat melalui WebSocket connection');
+        debugPrint('Konsultasi aktif berhasil dibuat melalui WebSocket connection');
       } catch (e) {
-        print('Gagal membuat konsultasi saat WebSocket terhubung: $e');
+        debugPrint('Gagal membuat konsultasi saat WebSocket terhubung: $e');
       }
     });
 
     // Pastikan WebSocket terkoneksi
     try {
       await ChatService.connectWebSocket();
-      print('WebSocket connected successfully');
+      debugPrint('WebSocket connected successfully');
     } catch (e) {
-      print('Failed to connect WebSocket: $e');
+      debugPrint('Failed to connect WebSocket: $e');
     }
 
     // Buka sesi chat dengan dokter (widget.doctorId)
     try {
       await ChatService.openChatSession(widget.doctorId!, widget.doctorName ?? 'Unknown');
-      print('Chat session opened with doctor ID: ${widget.doctorId}');
+      debugPrint('Chat session opened with doctor ID: ${widget.doctorId}');
     } catch (e) {
-      print('Failed to open chat session: $e');
+      debugPrint('Failed to open chat session: $e');
     }
 
     // Buka sesi chat dengan dokter (widget.doctorId)
     try {
       await ChatService.openChatSession(widget.doctorId!, widget.doctorName ?? 'Unknown');
-      print('Chat session opened with doctor ID: ${widget.doctorId}');
+      debugPrint('Chat session opened with doctor ID: ${widget.doctorId}');
     } catch (e) {
-      print('Failed to open chat session: $e');
+      debugPrint('Failed to open chat session: $e');
     }
 
     // Ambil ID konsultasi aktif dari backend
@@ -385,7 +385,7 @@ class _ChatScreenState extends State<ChatScreen> {
         widget.doctorId!,
         widget.doctorName ?? 'Unknown'
       );
-      print('Consultation session opened with consultation ID: ${activeConsultation.consultationId}');
+      debugPrint('Consultation session opened with consultation ID: ${activeConsultation.consultationId}');
 
       // Ambil pesan dari konsultasi aktif
       try {
@@ -437,7 +437,7 @@ class _ChatScreenState extends State<ChatScreen> {
           _messages = combinedMessages;
         });
       } catch (e) {
-        print('Gagal memuat pesan dari konsultasi aktif: $e');
+        debugPrint('Gagal memuat pesan dari konsultasi aktif: $e');
         // Fallback ke endpoint umum jika endpoint aktif gagal
         try {
           final messages = await ChatService.getCombinedMessages(widget.doctorId!); // widget.doctorId adalah ID dokter
@@ -445,12 +445,12 @@ class _ChatScreenState extends State<ChatScreen> {
             _messages = messages;
           });
         } catch (fallbackError) {
-          print('Fallback juga gagal: $fallbackError');
+          debugPrint('Fallback juga gagal: $fallbackError');
         }
       }
     } else {
       // Tidak ada konsultasi aktif, berarti ini adalah awal dari sesi baru
-      print('No active consultation found with doctor ID: ${widget.doctorId}, starting fresh session');
+      debugPrint('No active consultation found with doctor ID: ${widget.doctorId}, starting fresh session');
       setState(() {
         _messages = []; // Kosongkan pesan karena tidak ada konsultasi aktif
       });
@@ -495,7 +495,7 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       }
     } catch (e) {
-      print('Gagal memuat riwayat pesan awal: $e');
+      debugPrint('Gagal memuat riwayat pesan awal: $e');
       // Tetap lanjutkan dan gunakan _loadMessages untuk menampilkan pesan kosong jika perlu
     }
 
@@ -545,11 +545,10 @@ class _ChatScreenState extends State<ChatScreen> {
       final content = messageData['message'];
       final type = messageData['type'] ?? 'text';
       final timestampStr = messageData['timestamp'];
-      final consultationId = messageData['consultation_id'];
 
       // Pastikan _currentUserId sudah diinisialisasi
       if (_currentUserId == null) {
-        print('_currentUserId belum diinisialisasi');
+        debugPrint('_currentUserId belum diinisialisasi');
         return;
       }
 
@@ -561,9 +560,6 @@ class _ChatScreenState extends State<ChatScreen> {
 
       if (isFromDoctor && isToCurrentUser) {
         // Ini adalah pesan dari dokter ke pengguna saat ini, tambahkan ke UI
-        // Parse timestamp dengan benar
-        final timestamp = timestampStr != null ? DateTime.parse(timestampStr) : DateTime.now();
-
         // Buat pesan baru dari data yang diterima
         final receivedMessage = Message(
           id: messageData['id'],
@@ -608,7 +604,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
     } catch (e) {
-      print('Error handling received message: $e');
+      debugPrint('Error handling received message: $e');
     }
   }
 
@@ -694,7 +690,7 @@ class _ChatScreenState extends State<ChatScreen> {
       String? token = prefs.getString('auth_token');
 
       if (token == null) {
-        print('No auth token found');
+        debugPrint('No auth token found');
         return '';
       }
 
@@ -715,7 +711,6 @@ class _ChatScreenState extends State<ChatScreen> {
         'file',
         fileBytes,
         filename: fileName,
-        contentType: MediaType('image', imageFile.mimeType?.split('/')[1] ?? 'jpeg'),
       );
 
       request.files.add(multipartFile);
@@ -730,11 +725,11 @@ class _ChatScreenState extends State<ChatScreen> {
         String? fileUrl = responseData['data']['file_url'] ?? responseData['file_url'];
         return fileUrl ?? '';
       } else {
-        print('Upload failed: ${response.statusCode}, ${responseString}');
+        debugPrint('Upload failed: ${response.statusCode}, $responseString');
         return '';
       }
     } catch (e) {
-      print('Error uploading image: $e');
+      debugPrint('Error uploading image: $e');
       return '';
     }
   }
@@ -780,7 +775,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
     } catch (e) {
-      print('Error downloading image: $e');
+      debugPrint('Error downloading image: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error saat menyimpan gambar: $e')),
@@ -893,7 +888,7 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       }
     } catch (e) {
-      print('Gagal memfilter pesan saat load: $e');
+      debugPrint('Gagal memfilter pesan saat load: $e');
       if (mounted) {
         setState(() {
           // Jika terjadi error, tampilkan pesan yang ada dengan menghapus duplikat
@@ -1018,11 +1013,11 @@ class _ChatScreenState extends State<ChatScreen> {
             }
           }
         } else {
-          print("Failed to upload image");
+          debugPrint("Failed to upload image");
         }
       }
     } catch (e) {
-      print("Error picking or uploading image: $e");
+      debugPrint("Error picking or uploading image: $e");
     }
   }
 
@@ -1377,7 +1372,7 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
     } catch (e) {
-      print('Gagal mengirim pesan via WebSocket: $e');
+      debugPrint('Gagal mengirim pesan via WebSocket: $e');
 
       // Simpan sebagai offline message jika ada error
       if (widget.doctorId != null) {
@@ -1444,7 +1439,7 @@ class _ChatBubble extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 2,
               offset: const Offset(0, 1),
             )

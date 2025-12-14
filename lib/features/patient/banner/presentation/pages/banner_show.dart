@@ -174,7 +174,7 @@ class _BannerShowScreenState extends State<BannerShowScreen> {
 
                         // 4. Description (HTML Widget)
                         HtmlWidget(
-                          data.description ?? '<p>Tidak ada deskripsi untuk banner ini.</p>',
+                          data.description,
                           textStyle: GoogleFonts.instrumentSans(
                             fontSize: 16, 
                             height: 1.6, 

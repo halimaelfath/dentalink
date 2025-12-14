@@ -221,7 +221,7 @@ class _ArticleCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -330,7 +330,7 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.22),
+          color: Colors.black.withValues(alpha: 0.22),
           borderRadius: const BorderRadius.vertical(bottom: Radius.circular(25)),
         ),
         child: Padding(
@@ -348,7 +348,7 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.4),
+                        color: Colors.white.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Icon(Icons.arrow_back_ios_new, size: 14, color: Colors.white),
@@ -384,7 +384,7 @@ class _ArticleHeaderDelegate extends SliverPersistentHeaderDelegate {
               Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.95),
+                  color: Colors.white.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: TextField(

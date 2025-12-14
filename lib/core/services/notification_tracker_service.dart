@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 class NotificationTrackerService extends ChangeNotifier {

@@ -1,5 +1,6 @@
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/services/consultation_session_service.dart';
 
@@ -22,7 +23,7 @@ class LocalChatService {
       history['messages'].add(message.toJson());
 
       // Simpan kembali ke shared preferences
-      await prefs.setString('${_chatHistoryKey}$receiverId', json.encode(history));
+      await prefs.setString('$_chatHistoryKey$receiverId', json.encode(history));
     }
   }
 
@@ -44,7 +45,7 @@ class LocalChatService {
       }
 
       // Simpan kembali ke shared preferences
-      await prefs.setString('${_chatHistoryKey}$receiverId', json.encode(history));
+      await prefs.setString('$_chatHistoryKey$receiverId', json.encode(history));
     }
   }
 
@@ -58,7 +59,7 @@ class LocalChatService {
 
     // Juga ambil pesan dari lokal umum (pesan yang disimpan ketika tidak ada konsultasi aktif)
     final prefs = await SharedPreferences.getInstance();
-    String? historyJson = prefs.getString('${_chatHistoryKey}$receiverId');
+    String? historyJson = prefs.getString('$_chatHistoryKey$receiverId');
 
     if (historyJson != null) {
       Map<String, dynamic> history = json.decode(historyJson);
@@ -69,7 +70,7 @@ class LocalChatService {
           Message message = Message.fromJson(messageData);
           allMessages.add(message);
         } catch (e) {
-          print('Gagal mengkonversi pesan dari lokal: $e');
+          debugPrint('Gagal mengkonversi pesan dari lokal: $e');
         }
       }
     }
@@ -102,7 +103,7 @@ class LocalChatService {
   // Mendapatkan riwayat chat dari lokal
   static Future<Map<String, dynamic>> getChatHistory(int receiverId) async {
     final prefs = await SharedPreferences.getInstance();
-    String? historyJson = prefs.getString('${_chatHistoryKey}$receiverId');
+    String? historyJson = prefs.getString('$_chatHistoryKey$receiverId');
 
     if (historyJson != null) {
       return json.decode(historyJson);
@@ -121,7 +122,7 @@ class LocalChatService {
 
     // Hapus pesan dari lokal umum
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('${_chatHistoryKey}$receiverId');
+    await prefs.remove('$_chatHistoryKey$receiverId');
   }
 
   // Menyimpan pesan sementara jika WebSocket offline

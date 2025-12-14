@@ -32,7 +32,7 @@ class DeepLinkService {
         _handleDeepLink(uri);
       }
     } catch (e) {
-      print('Error initial link: $e');
+      debugPrint('Error initial link: $e');
     }
   }
 

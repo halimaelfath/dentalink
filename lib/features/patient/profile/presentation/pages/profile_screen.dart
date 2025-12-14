@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 // Pastikan model User diimport dari sini atau sesuaikan path-nya
 import 'package:dentalink/core/services/patient_service.dart';
@@ -7,7 +6,6 @@ import 'package:dentalink/models/patient_model.dart';
 // Import Screen yang digunakan
 import '../../../consultation/presentation/pages/history/consultation_history_screen.dart';
 import '../../../prescriptions/presentation/pages/resep_screen.dart';
-import '../../../booking/presentation/pages/booking_schedule.dart';
 import 'identity_screen.dart';
 // Asumsikan '/login' dan service AuthService sudah didefinisikan
 
@@ -21,7 +19,7 @@ class DotPatternPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = dotColor
-          .withOpacity(0.1) // Sedikit transparan
+          .withValues(alpha: 0.1) // Sedikit transparan
       ..style = PaintingStyle.fill;
 
     const double dotRadius = 2.5;
@@ -72,7 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
       if (mounted) {
         setState(() {
           loading = false;
@@ -188,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black12.withOpacity(0.1),
+              color: Colors.black12.withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -210,7 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: 70,
                           height: 70,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) {
+                          errorBuilder: (context, error, stackTrace) {
                             return const Icon(
                               Icons.person,
                               size: 70,
@@ -358,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(15),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black12.withOpacity(0.1),
+                  color: Colors.black12.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -437,14 +435,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.chevron_right,
                     color: Colors.black,
                   ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ResepDokterPage(),
-                    ),
-                  );
-                },
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ResepDokterPage(),
+                      ),
+                    );
+                  },
                   contentPadding: listTilePadding,
                 ),
               ],
@@ -469,7 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(15),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black12.withOpacity(0.1),
+                  color: Colors.black12.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -556,7 +554,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black12.withOpacity(0.1),
+              color: Colors.black12.withValues(alpha: 0.1),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -604,116 +602,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  // Widget untuk Section Informasi Pribadi 1
-  Widget _buildInfoSection1(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20.0, 120.0, 20.0, 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 8.0, bottom: 12.0),
-            child: Text(
-              'Informasi Pribadi',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(15.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  spreadRadius: 1,
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                _buildMenuItem(
-                  icon: Icons.calendar_today_outlined,
-                  title: 'Riwayat Booking',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const JadwalBookingScreen(initialIndex: 1),
-                      ),
-                    );
-                  },
-                ),
-                _buildMenuItem(
-                  icon: Icons.history,
-                  title: 'Riwayat Konsultasi',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ConsultationHistoryScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildMenuItem(
-                  icon: Icons.history_toggle_off_outlined,
-                  title: 'Rekaman Ulasan',
-                  onTap: () {
-                    Navigator.pushNamed(context, '/rekaman-ulasan');
-                  },
-                ),
-                _buildMenuItem(
-                  icon: Icons.note_alt_outlined,
-                  title: 'Resep Dokter',
-                  onTap: () {
-                    Navigator.pushNamed(context, '/resep');
-                  },
-                  isLast: true,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMenuItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    bool isLast = false,
-  }) {
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icon, color: Colors.black87),
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'InstrumentSans',
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Colors.black,
-            ),
-          ),
-          trailing: const Icon(Icons.chevron_right, color: Colors.black54),
-          onTap: onTap,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12.0),
-        ),
-        if (!isLast)
-          const Divider(height: 0, thickness: 0.8, indent: 12, endIndent: 12),
-      ],
     );
   }
 

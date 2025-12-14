@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/models/voucher_model.dart';
 import '../../../../../core/services/voucher_service.dart';
-import '../../../points/presentation/pages/denta_point_screen.dart' hide Voucher; // Untuk FilterDentaPointSheet
+import '../../../points/presentation/pages/denta_point_screen.dart'; // Untuk FilterDentaPointSheet
 import 'voucher_detail_screen.dart';
 
 // --- PALET WARNA KONSISTEN ---
@@ -85,7 +85,7 @@ class VoucherCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.3),
+            color: Colors.grey.withValues(alpha: 0.3),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 3),

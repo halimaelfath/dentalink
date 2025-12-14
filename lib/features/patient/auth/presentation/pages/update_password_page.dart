@@ -1,5 +1,7 @@
 import 'package:dentalink/core/services/api_service.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/login_page.dart';
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -46,7 +48,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                           fontFamily: 'instrumentSans',
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF2158A1),
+                          color: Color(0xFF2158A1),
                         ),
                       ),
                       Text(
@@ -55,7 +57,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                           fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2158A1),
+                          color: Color(0xFF2158A1),
                         ),
                       ),
                     ],

@@ -53,7 +53,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
         });
       }
     } catch (e) {
-      print('Error loading patient data: $e');
+      debugPrint('Error loading patient data: $e');
       if (mounted) {
         setState(() {
           loading = false;
@@ -207,7 +207,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: primaryBlue.withOpacity(0.3),
+                      color: primaryBlue.withValues(alpha: 0.3),
                       spreadRadius: 1,
                       blurRadius: 6,
                       offset: const Offset(0, 3),
@@ -302,38 +302,6 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildProfileAvatar(
-    BuildContext context,
-    String name,
-    String? imageUrl,
-  ) {
-    return Center(
-      child: Column(
-        children: [
-          CircleAvatar(
-            radius: 60,
-            backgroundImage: (imageUrl != null && imageUrl.isNotEmpty)
-                ? NetworkImage(imageUrl)
-                : null,
-            backgroundColor: Colors.grey[200],
-            child: (imageUrl == null || imageUrl.isEmpty)
-                ? const Icon(Icons.person, size: 60, color: Colors.grey)
-                : null,
-          ),
-          const SizedBox(height: 13),
-          Text(
-            name,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Instrument Sans',
-            ),
-          ),
-        ],
       ),
     );
   }

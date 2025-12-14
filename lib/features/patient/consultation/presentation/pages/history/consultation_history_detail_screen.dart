@@ -5,10 +5,10 @@ class ConsultationHistoryDetailScreen extends StatelessWidget {
   final String doctorImage;
 
   const ConsultationHistoryDetailScreen({
-    Key? key,
+    super.key,
     required this.doctorName,
     required this.doctorImage,
-  }) : super(key: key);
+  });
 
   // Widget untuk pesan keluar (di sisi pengguna) - Tidak Berubah
   Widget _buildOutgoingMessage(String message, String time, bool isRead) {

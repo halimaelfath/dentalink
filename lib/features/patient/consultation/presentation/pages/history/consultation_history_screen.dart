@@ -1,18 +1,13 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/services/chat_service.dart';
-import 'package:dentalink/core/constants/api_constants.dart';
 import 'consultation_detail_history_screen.dart'; // Import halaman detail riwayat
 
 class ConsultationHistoryScreen extends StatefulWidget {
   const ConsultationHistoryScreen({super.key});
 
   @override
-  State<ConsultationHistoryScreen> createState() => _ConsultationHistoryScreenState();
+  State<ConsultationHistoryScreen> createState() =>
+      _ConsultationHistoryScreenState();
 }
 
 class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
@@ -28,23 +23,34 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
   Future<void> _loadConsultationHistory() async {
     try {
       // Ambil riwayat konsultasi dari backend
-      final consultations = await ChatService.getEndedConsultations(); // Ambil semua konsultasi yang telah diakhiri
+      final consultations =
+          await ChatService.getEndedConsultations(); // Ambil semua konsultasi yang telah diakhiri
 
       setState(() {
-        consultationHistory = consultations.map((consultation) => {
-          'doctor': consultation.doctor?.user?.name ?? 'Dokter Tidak Dikenal',
-          'specialty': consultation.doctor?.user?.specialization ?? 'Spesialisasi Tidak Diketahui',
-          'date': consultation.updatedAt != null ?
-            '${DateTime.parse(consultation.updatedAt!).day}/${DateTime.parse(consultation.updatedAt!).month}/${DateTime.parse(consultation.updatedAt!).year}' :
-            'Tanggal Tidak Diketahui',
-          'avatar': consultation.doctor?.user?.avatar ?? '', // Gunakan avatar dokter
-          'consultation_id': consultation.consultationId, // Simpan ID konsultasi untuk akses nanti
-          'status': consultation.status,
-        }).toList();
+        consultationHistory = consultations
+            .map(
+              (consultation) => {
+                'doctor':
+                    consultation.doctor?.user?.name ?? 'Dokter Tidak Dikenal',
+                'specialty':
+                    consultation.doctor?.user?.specialization ??
+                    'Spesialisasi Tidak Diketahui',
+                'date': consultation.updatedAt != null
+                    ? '${DateTime.parse(consultation.updatedAt!).day}/${DateTime.parse(consultation.updatedAt!).month}/${DateTime.parse(consultation.updatedAt!).year}'
+                    : 'Tanggal Tidak Diketahui',
+                'avatar':
+                    consultation.doctor?.user?.avatar ??
+                    '', // Gunakan avatar dokter
+                'consultation_id': consultation
+                    .consultationId, // Simpan ID konsultasi untuk akses nanti
+                'status': consultation.status,
+              },
+            )
+            .toList();
         _isLoading = false;
       });
     } catch (e) {
-      print('Gagal memuat riwayat konsultasi: $e');
+      debugPrint('Gagal memuat riwayat konsultasi: $e');
       setState(() {
         _isLoading = false;
       });
@@ -84,9 +90,7 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final listToShow = filteredConsultations;
@@ -253,7 +257,7 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                         return Card(
                           color: Colors.white,
                           elevation: 2,
-                          shadowColor: Colors.grey.withOpacity(0.2),
+                          shadowColor: Colors.grey.withValues(alpha: 0.2),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
@@ -262,15 +266,16 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => ConsultationDetailHistoryScreen(
-                                    consultation: {
-                                      'doctor': item['doctor'],
-                                      'specialty': item['specialty'],
-                                      'date': item['date'],
-                                      'avatar': item['avatar'] ?? '',
-                                    },
-                                    consultationId: item['consultation_id'],
-                                  ),
+                                  builder: (context) =>
+                                      ConsultationDetailHistoryScreen(
+                                        consultation: {
+                                          'doctor': item['doctor'],
+                                          'specialty': item['specialty'],
+                                          'date': item['date'],
+                                          'avatar': item['avatar'] ?? '',
+                                        },
+                                        consultationId: item['consultation_id'],
+                                      ),
                                 ),
                               );
                             },
@@ -286,26 +291,33 @@ class _ConsultationHistoryScreenState extends State<ConsultationHistoryScreen> {
                                       width: 50,
                                       height: 50,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) {
-                                        return Container(
-                                          width: 50,
-                                          height: 50,
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey[300],
-                                            borderRadius: BorderRadius.circular(10),
-                                          ),
-                                          child: Icon(Icons.person, color: Colors.grey[600]),
-                                        );
-                                      },
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                            return Container(
+                                              width: 50,
+                                              height: 50,
+                                              decoration: BoxDecoration(
+                                                color: Colors.grey[300],
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Icon(
+                                                Icons.person,
+                                                color: Colors.grey[600],
+                                              ),
+                                            );
+                                          },
                                     ),
                                   ),
                                   const SizedBox(width: 15),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               item['doctor'] ?? 'Dokter',

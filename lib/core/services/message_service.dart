@@ -1,9 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/models/user.dart';
-import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/models/schedule.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
@@ -21,7 +21,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil pesan');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil pesan');
       return [];
     }
 
@@ -39,14 +39,18 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => Message.fromJson(json)).toList();
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return []; // Kembalikan list kosong jika tidak diotorisasi
       } else {
-        print('Gagal mengambil pesan: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil pesan: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mengambil pesan: $e');
+      debugPrint('Gagal mengambil pesan: $e');
       return [];
     }
   }
@@ -55,7 +59,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil kontak');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil kontak');
       return [];
     }
 
@@ -73,14 +77,18 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => User.fromJson(json)).toList();
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return []; // Kembalikan list kosong jika tidak diotorisasi
       } else {
-        print('Gagal mengambil kontak: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil kontak: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mengambil kontak: $e');
+      debugPrint('Gagal mengambil kontak: $e');
       return [];
     }
   }
@@ -90,7 +98,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil users by role');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil users by role');
       return [];
     }
 
@@ -108,14 +116,18 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => User.fromJson(json)).toList();
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return []; // Kembalikan list kosong jika tidak diotorisasi
       } else {
-        print('Gagal mengambil users by role: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil users by role: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mengambil users by role: $e');
+      debugPrint('Gagal mengambil users by role: $e');
       return [];
     }
   }
@@ -124,7 +136,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil daftar dokter');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil daftar dokter');
       return [];
     }
 
@@ -142,17 +154,21 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => User.fromJson(json)).toList();
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return []; // Kembalikan list kosong jika tidak diotorisasi
       } else if (response.statusCode == 404) {
-        print('Doctor role not found: ${response.body}');
+        debugPrint('Doctor role not found: ${response.body}');
         return []; // Kembalikan list kosong jika role dokter tidak ditemukan
       } else {
-        print('Gagal mengambil daftar dokter: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil daftar dokter: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mengambil daftar dokter: $e');
+      debugPrint('Gagal mengambil daftar dokter: $e');
       return [];
     }
   }
@@ -162,7 +178,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil dokter');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil dokter');
       return null;
     }
 
@@ -178,7 +194,9 @@ class MessageService {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body)['data'];
-        final List<User> doctors = data.map((json) => User.fromJson(json)).toList();
+        final List<User> doctors = data
+            .map((json) => User.fromJson(json))
+            .toList();
         // Use firstWhereOrNull to safely handle null case
         for (User doctor in doctors) {
           if (doctor.id == doctorId) {
@@ -187,14 +205,18 @@ class MessageService {
         }
         return null;
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return null;
       } else {
-        print('Gagal mengambil dokter: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil dokter: ${response.statusCode} - ${response.body}',
+        );
         return null;
       }
     } catch (e) {
-      print('Gagal mengambil dokter: $e');
+      debugPrint('Gagal mengambil dokter: $e');
       return null;
     }
   }
@@ -203,7 +225,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mencari pengguna');
+      debugPrint('Tidak ada token auth, tidak bisa mencari pengguna');
       return [];
     }
 
@@ -221,11 +243,13 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => User.fromJson(json)).toList();
       } else {
-        print('Gagal mencari pengguna: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mencari pengguna: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mencari pengguna: $e');
+      debugPrint('Gagal mencari pengguna: $e');
       return [];
     }
   }
@@ -235,7 +259,9 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil pesan konsultasi aktif');
+      debugPrint(
+        'Tidak ada token auth, tidak bisa mengambil pesan konsultasi aktif',
+      );
       return [];
     }
 
@@ -253,23 +279,31 @@ class MessageService {
         final List<dynamic> data = json.decode(response.body)['data'];
         return data.map((json) => Message.fromJson(json)).toList();
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return []; // Kembalikan list kosong jika tidak diotorisasi
       } else {
-        print('Gagal mengambil pesan konsultasi aktif: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil pesan konsultasi aktif: ${response.statusCode} - ${response.body}',
+        );
         return [];
       }
     } catch (e) {
-      print('Gagal mengambil pesan konsultasi aktif: $e');
+      debugPrint('Gagal mengambil pesan konsultasi aktif: $e');
       return [];
     }
   }
 
-  static Future<Message> sendMessage(int receiverId, String message, String type) async {
+  static Future<Message> sendMessage(
+    int receiverId,
+    String message,
+    String type,
+  ) async {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengirim pesan ke server');
+      debugPrint('Tidak ada token auth, tidak bisa mengirim pesan ke server');
       return Message(
         message: message,
         type: type,
@@ -279,8 +313,10 @@ class MessageService {
     }
 
     try {
-      print('Mengirim pesan ke server untuk receiver_id: $receiverId');
-      print('Token digunakan: ${token.substring(0, (token.length < 10) ? token.length : 10)}...');
+      debugPrint('Mengirim pesan ke server untuk receiver_id: $receiverId');
+      debugPrint(
+        'Token digunakan: ${token.substring(0, (token.length < 10) ? token.length : 10)}...',
+      );
 
       final response = await http.post(
         Uri.parse('$baseUrl/messages'),
@@ -291,19 +327,22 @@ class MessageService {
         },
         body: json.encode({
           'receiver_id': receiverId,
-          'content': message,  // Gunakan 'content' karena endpoint mengharapkan field ini
+          'content':
+              message, // Gunakan 'content' karena endpoint mengharapkan field ini
           'type': type,
         }),
       );
 
-      print('Status kode: ${response.statusCode}');
-      print('Response body: ${response.body}');
+      debugPrint('Status kode: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        print('Pesan berhasil dikirim ke server, konsultasi otomatis dibuat jika belum ada');
+        debugPrint(
+          'Pesan berhasil dikirim ke server, konsultasi otomatis dibuat jika belum ada',
+        );
         return Message.fromJson(json.decode(response.body)['data']);
       } else if (response.statusCode == 401) {
-        print('Unauthorized - token mungkin tidak valid atau telah kadaluarsa');
+        debugPrint('Unauthorized - token mungkin tidak valid atau telah kadaluarsa');
         // Mungkin perlu refresh token di sini
         return Message(
           message: message,
@@ -312,7 +351,9 @@ class MessageService {
           isRead: false,
         );
       } else if (response.statusCode == 403) {
-        print('Forbidden - tidak diotorisasi mengirim pesan ini: ${response.body}');
+        debugPrint(
+          'Forbidden - tidak diotorisasi mengirim pesan ini: ${response.body}',
+        );
         return Message(
           message: message,
           type: type,
@@ -320,7 +361,9 @@ class MessageService {
           isRead: false,
         );
       } else {
-        print('Gagal mengirim pesan: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengirim pesan: ${response.statusCode} - ${response.body}',
+        );
         return Message(
           message: message,
           type: type,
@@ -329,7 +372,7 @@ class MessageService {
         );
       }
     } catch (e) {
-      print('Error saat mengirim pesan: $e');
+      debugPrint('Error saat mengirim pesan: $e');
       return Message(
         message: message,
         type: type,
@@ -343,7 +386,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa menandai pesan sebagai dibaca');
+      debugPrint('Tidak ada token auth, tidak bisa menandai pesan sebagai dibaca');
       return;
     }
 
@@ -358,26 +401,31 @@ class MessageService {
       );
 
       if (response.statusCode != 200) {
-        print('Gagal menandai pesan sebagai dibaca: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal menandai pesan sebagai dibaca: ${response.statusCode} - ${response.body}',
+        );
       }
     } catch (e) {
-      print('Error saat menandai pesan sebagai dibaca: $e');
+      debugPrint('Error saat menandai pesan sebagai dibaca: $e');
     }
   }
 
   // Function to get doctor's schedule - with automatic user_id to doctor_id conversion
-  static Future<Map<String, List<Schedule>>> getDoctorSchedule(int doctorId) async {
+  static Future<Map<String, List<Schedule>>> getDoctorSchedule(
+    int doctorId,
+  ) async {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil jadwal dokter');
+      debugPrint('Tidak ada token auth, tidak bisa mengambil jadwal dokter');
       return {};
     }
 
     try {
-      print('Fetching doctor schedule for ID: $doctorId');
-      print('API URL: ${ApiConstants.BASE_URL}/doctor-schedules/doctor/$doctorId');
-      print('Auth token present: ${token != null}');
+      debugPrint('Fetching doctor schedule for ID: $doctorId');
+      debugPrint(
+        'API URL: ${ApiConstants.BASE_URL}/doctor-schedules/doctor/$doctorId',
+      );
 
       final response = await http.get(
         Uri.parse('${ApiConstants.BASE_URL}/doctor-schedules/doctor/$doctorId'),
@@ -388,28 +436,36 @@ class MessageService {
         },
       );
 
-      print('API Response status: ${response.statusCode}');
-      print('API Response body: ${response.body}'); // Log response for debugging
+      debugPrint('API Response status: ${response.statusCode}');
+      debugPrint(
+        'API Response body: ${response.body}',
+      ); // Log response for debugging
 
       if (response.statusCode == 200) {
         final responseBody = json.decode(response.body);
         final List<dynamic> data = responseBody['data'];
-        print('Schedule data received: ${data.length} schedules');
+        debugPrint('Schedule data received: ${data.length} schedules');
 
         // Check if response is empty - could be because the ID passed is a user_id instead of doctor_id
         if (data.isEmpty) {
-          print('No schedules found for ID: $doctorId. This might be a user_id, trying to convert to doctor_id...');
+          debugPrint(
+            'No schedules found for ID: $doctorId. This might be a user_id, trying to convert to doctor_id...',
+          );
 
           // Try to get the actual doctor_id by looking up the user_id in the doctors table
           try {
             final doctorInfo = await _getDoctorInfoByUserId(doctorId);
             if (doctorInfo != null) {
               final actualDoctorId = doctorInfo['doctor_id'];
-              print('Found actual doctor_id: $actualDoctorId for user_id: $doctorId');
+              debugPrint(
+                'Found actual doctor_id: $actualDoctorId for user_id: $doctorId',
+              );
 
               // Make another request with the correct doctor_id
               final correctedResponse = await http.get(
-                Uri.parse('${ApiConstants.BASE_URL}/doctor-schedules/doctor/$actualDoctorId'),
+                Uri.parse(
+                  '${ApiConstants.BASE_URL}/doctor-schedules/doctor/$actualDoctorId',
+                ),
                 headers: {
                   'Authorization': 'Bearer $token',
                   'Content-Type': 'application/json',
@@ -418,49 +474,66 @@ class MessageService {
               );
 
               if (correctedResponse.statusCode == 200) {
-                final correctedResponseBody = json.decode(correctedResponse.body);
-                final List<dynamic> correctedData = correctedResponseBody['data'];
-                print('Corrected request schedule data received: ${correctedData.length} schedules');
+                final correctedResponseBody = json.decode(
+                  correctedResponse.body,
+                );
+                final List<dynamic> correctedData =
+                    correctedResponseBody['data'];
+                debugPrint(
+                  'Corrected request schedule data received: ${correctedData.length} schedules',
+                );
 
                 return _parseSchedules(correctedData);
               } else {
-                print('Corrected request failed: ${correctedResponse.statusCode} - ${correctedResponse.body}');
+                debugPrint(
+                  'Corrected request failed: ${correctedResponse.statusCode} - ${correctedResponse.body}',
+                );
                 return {};
               }
             } else {
-              print('Could not find doctor record for user_id: $doctorId, trying with ID directly');
+              debugPrint(
+                'Could not find doctor record for user_id: $doctorId, trying with ID directly',
+              );
               // If we can't find the mapping, just return the empty result
               return {};
             }
           } catch (conversionError) {
-            print('Error during ID conversion: $conversionError');
+            debugPrint('Error during ID conversion: $conversionError');
             return {};
           }
         }
 
         return _parseSchedules(data);
       } else if (response.statusCode == 403) {
-        print('Tidak diotorisasi (403) - mungkin belum login: ${response.body}');
+        debugPrint(
+          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
+        );
         return {}; // Kembalikan map kosong jika tidak diotorisasi
       } else if (response.statusCode == 404) {
-        print('Jadwal dokter tidak ditemukan (404): ${response.body}');
+        debugPrint('Jadwal dokter tidak ditemukan (404): ${response.body}');
         return {}; // Return empty map if no schedules found
       } else {
-        print('Gagal mengambil jadwal dokter: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil jadwal dokter: ${response.statusCode} - ${response.body}',
+        );
         return {};
       }
     } catch (e) {
-      print('Gagal mengambil jadwal dokter: $e');
+      debugPrint('Gagal mengambil jadwal dokter: $e');
       return {};
     }
   }
 
   // Helper function to get doctor info by user_id
-  static Future<Map<String, dynamic>?> _getDoctorInfoByUserId(int userId) async {
+  static Future<Map<String, dynamic>?> _getDoctorInfoByUserId(
+    int userId,
+  ) async {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengambil info dokter by user_id');
+      debugPrint(
+        'Tidak ada token auth, tidak bisa mengambil info dokter by user_id',
+      );
       return null;
     }
 
@@ -481,10 +554,12 @@ class MessageService {
 
         // Only try to map the IDs if the requesting user is the same as the userId being looked up
         // This is a fallback approach - normally we'd need a direct API to translate user_id to doctor_id
-        print('Current user ID: $currentUserId, Looking up: $userId');
+        debugPrint('Current user ID: $currentUserId, Looking up: $userId');
       }
 
-      print('Attempting to find doctor schedules by user_id since direct lookup failed');
+      debugPrint(
+        'Attempting to find doctor schedules by user_id since direct lookup failed',
+      );
 
       // Alternative approach: try to get all schedules and find those matching the user_id
       // This is a workaround if direct mapping is not available through the API
@@ -503,12 +578,12 @@ class MessageService {
 
         // Filter schedules by looking for those associated with doctors who have this user_id
         // This part can be a workaround but would be inefficient for large datasets
-        print('Found ${allSchedules.length} total schedules in system');
+        debugPrint('Found ${allSchedules.length} total schedules in system');
       }
 
       return null;
     } catch (e) {
-      print('Error getting doctor info by user_id: $e');
+      debugPrint('Error getting doctor info by user_id: $e');
       return null;
     }
   }
@@ -519,9 +594,11 @@ class MessageService {
 
     // Format response data into day-based map
     for (final scheduleData in data) {
-      print('Schedule data: ${scheduleData.toString()}'); // Log individual schedule
+      debugPrint(
+        'Schedule data: ${scheduleData.toString()}',
+      ); // Log individual schedule
       String dayOfWeek = scheduleData['day_name']?.toLowerCase() ?? 'unknown';
-      print('Day of week extracted: $dayOfWeek'); // Log the day name
+      debugPrint('Day of week extracted: $dayOfWeek'); // Log the day name
 
       if (!schedules.containsKey(dayOfWeek)) {
         schedules[dayOfWeek] = [];
@@ -534,12 +611,14 @@ class MessageService {
         day: scheduleData['day_name'] ?? 'Unknown Day',
       );
 
-      print('Created schedule: ${schedule.time} at ${schedule.clinic} on ${schedule.day}'); // Log created schedule
+      debugPrint(
+        'Created schedule: ${schedule.time} at ${schedule.clinic} on ${schedule.day}',
+      ); // Log created schedule
 
       schedules[dayOfWeek]?.add(schedule);
     }
 
-    print('Final schedules map: $schedules'); // Log final map
+    debugPrint('Final schedules map: $schedules'); // Log final map
     return schedules;
   }
 
@@ -548,7 +627,7 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      print('Tidak ada token auth, tidak bisa mengupdate status online');
+      debugPrint('Tidak ada token auth, tidak bisa mengupdate status online');
       return;
     }
 
@@ -561,13 +640,13 @@ class MessageService {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: json.encode({
-          'is_online': isOnline,
-        }),
+        body: json.encode({'is_online': isOnline}),
       );
 
       if (response.statusCode == 200) {
-        print('Status online berhasil diupdate: ${isOnline ? "ONLINE" : "OFFLINE"}');
+        debugPrint(
+          'Status online berhasil diupdate: ${isOnline ? "ONLINE" : "OFFLINE"}',
+        );
 
         // Emit status update ke WebSocket agar semua pasien bisa mengetahui perubahan secara real-time
         try {
@@ -592,13 +671,15 @@ class MessageService {
             }
           }
         } catch (wsError) {
-          print('Gagal mengirim update status ke WebSocket: $wsError');
+          debugPrint('Gagal mengirim update status ke WebSocket: $wsError');
         }
       } else {
-        print('Gagal mengupdate status online: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengupdate status online: ${response.statusCode} - ${response.body}',
+        );
       }
     } catch (e) {
-      print('Error mengupdate status online: $e');
+      debugPrint('Error mengupdate status online: $e');
     }
   }
 }

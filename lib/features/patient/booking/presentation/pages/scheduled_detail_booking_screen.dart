@@ -283,20 +283,20 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                           if (success) {
                             // 5. API Sukses -> Tutup Halaman Detail
                             // Kirim 'true' agar halaman list me-refresh diri
-                            print("✅ Sukses Cancel! Menutup halaman detail...");
+                            debugPrint("✅ Sukses Cancel! Menutup halaman detail...");
                             navigator.pop(true); 
                             
                             messenger.showSnackBar(
                               const SnackBar(content: Text("Booking berhasil dibatalkan"), backgroundColor: Colors.green),
                             );
                           } else {
-                            print("❌ Gagal Cancel: API return false");
+                            debugPrint("❌ Gagal Cancel: API return false");
                             messenger.showSnackBar(
                               const SnackBar(content: Text("Gagal membatalkan booking"), backgroundColor: Colors.red),
                             );
                           }
                         } catch (e) {
-                          print("❌ Error Exception: $e");
+                          debugPrint("❌ Error Exception: $e");
                           messenger.showSnackBar(
                             SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
                           );
@@ -377,7 +377,7 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            CircleAvatar(radius: 12, backgroundColor: blueLight.withOpacity(0.3), child: const Icon(Icons.person, color: blueDark, size: 20)),
+            CircleAvatar(radius: 12, backgroundColor: blueLight.withValues(alpha: 0.3), child: const Icon(Icons.person, color: blueDark, size: 20)),
             const SizedBox(width: 12),
             Expanded(child: Text(doctorName, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black)))),
           ],

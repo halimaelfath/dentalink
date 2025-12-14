@@ -4,7 +4,7 @@ import '../../features/patient/banner/presentation/pages/banner_show.dart';
 
 class BannerCard extends StatelessWidget {
   final BannerModel data;
-  const BannerCard({Key? key, required this.data}) : super(key: key);
+  const BannerCard({super.key, required this.data});
 
   @override
   Widget build(BuildContext context) {

@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:dentalink/core/models/message.dart';
-import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/services/local_chat_service.dart';
 
 class ConsultationSessionService {
@@ -54,7 +53,7 @@ class ConsultationSessionService {
   // Menyimpan pesan untuk konsultasi tertentu
   static Future<void> saveMessageToConsultation(int consultationId, Message message) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = '${_consultationMessagesKey}$consultationId';
+    final key = '$_consultationMessagesKey$consultationId';
 
     String? messagesJson = prefs.getString(key);
     List<dynamic> messages = messagesJson != null ? json.decode(messagesJson) : [];
@@ -67,7 +66,7 @@ class ConsultationSessionService {
   // Menyimpan banyak pesan untuk konsultasi tertentu
   static Future<void> saveMessagesToConsultation(int consultationId, List<Message> messages) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = '${_consultationMessagesKey}$consultationId';
+    final key = '$_consultationMessagesKey$consultationId';
 
     List<dynamic> messagesJsonList = [];
     for (var message in messages) {
@@ -80,7 +79,7 @@ class ConsultationSessionService {
   // Mendapatkan pesan dari konsultasi tertentu
   static Future<List<Message>> getMessagesFromConsultation(int consultationId) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = '${_consultationMessagesKey}$consultationId';
+    final key = '$_consultationMessagesKey$consultationId';
 
     String? messagesJson = prefs.getString(key);
     if (messagesJson != null) {
@@ -94,7 +93,7 @@ class ConsultationSessionService {
   // Membersihkan pesan dari konsultasi tertentu
   static Future<void> clearMessagesFromConsultation(int consultationId) async {
     final prefs = await SharedPreferences.getInstance();
-    final key = '${_consultationMessagesKey}$consultationId';
+    final key = '$_consultationMessagesKey$consultationId';
     await prefs.remove(key);
   }
 

@@ -6,7 +6,7 @@ import '../../features/patient/article/presentation/pages/article_show.dart';
 
 class ArticleCard extends StatefulWidget {
   final ArticleModel data;
-  const ArticleCard({Key? key, required this.data}) : super(key: key);
+  const ArticleCard({super.key, required this.data});
 
   @override
   State<ArticleCard> createState() => _ArticleCardState();

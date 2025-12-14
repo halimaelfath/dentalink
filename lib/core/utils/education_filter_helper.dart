@@ -32,7 +32,6 @@ class ContentFilterHelper {
         );
         break;
       case FilterOption.terbaru:
-      default:
         // Descending (Besar ke Kecil)
         temp.sort((a, b) => 
           onGetSortProperty(b).compareTo(onGetSortProperty(a))

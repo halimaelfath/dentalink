@@ -6,7 +6,7 @@ import '../../features/patient/video/presentation/pages/video_show.dart';
 
 class VideoCard extends StatefulWidget {
   final VideoModel data;
-  const VideoCard({Key? key, required this.data}) : super(key: key);
+  const VideoCard({super.key, required this.data});
 
   @override
   State<VideoCard> createState() => _VideoCardState();
@@ -112,7 +112,7 @@ class _VideoCardState extends State<VideoCard> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.75),
+                      color: Colors.black.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(Icons.play_arrow, color: Colors.white, size: 16),

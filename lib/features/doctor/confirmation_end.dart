@@ -87,13 +87,13 @@ void showEndSessionConfirmation(BuildContext context, VoidCallback onConfirm) {
               ),
               child: ElevatedButton(
                 style: ButtonStyle(
-                  elevation: MaterialStateProperty.all(0),
-                  shape: MaterialStateProperty.all(
+                  elevation: WidgetStateProperty.all(0),
+                  shape: WidgetStateProperty.all(
                     RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
-                  backgroundColor: MaterialStateProperty.all(Colors.transparent),
-                  shadowColor: MaterialStateProperty.all(Colors.transparent),
-                  foregroundColor: MaterialStateProperty.all(Colors.white),
+                  backgroundColor: WidgetStateProperty.all(Colors.transparent),
+                  shadowColor: WidgetStateProperty.all(Colors.transparent),
+                  foregroundColor: WidgetStateProperty.all(Colors.white),
                 ),
                 onPressed: () {
                   Navigator.pop(context);

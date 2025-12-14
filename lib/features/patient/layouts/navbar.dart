@@ -95,8 +95,8 @@ class _MainPageState extends State<MainPage> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                // Menggunakan withOpacity agar kompatibel dengan versi Flutter lama & baru
-                color: Colors.black.withOpacity(0.1), 
+                // Menggunakan withValues agar kompatibel dengan versi Flutter baru
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 8,
                 offset: const Offset(0, -3),
               ),

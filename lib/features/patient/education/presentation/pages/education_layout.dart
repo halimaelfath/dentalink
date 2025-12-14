@@ -46,7 +46,7 @@ class EdukasiLayout extends StatelessWidget {
         image: DecorationImage(
           image: AssetImage('assets/images/gradient_design.png'),
           fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.18), BlendMode.darken),
+          colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.18), BlendMode.darken),
         ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(25),

@@ -8,7 +8,6 @@ import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:dentalink/core/models/banner_model.dart';
 import 'package:dentalink/core/widgets/banner_card.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 import 'package:dentalink/core/services/voucher_service.dart';
 
@@ -82,10 +81,10 @@ class PatientHomeScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 const _BannerSection(),
                 const SizedBox(height: 20),
-                
+
                 // Mengirim callback onGoToArticles ke section artikel
                 _ArtikelSection(onGoToArticles: onGoToArticles),
-                
+
                 const SizedBox(height: 20),
 
                 // Mengirim callback onGoToVideos ke section video
@@ -103,7 +102,7 @@ class PatientHomeScreen extends StatelessWidget {
 
 // BANNER
 class _BannerSection extends StatefulWidget {
-  const _BannerSection({super.key});
+  const _BannerSection();
 
   @override
   State<_BannerSection> createState() => _BannerSectionState();
@@ -123,7 +122,7 @@ class _BannerSectionState extends State<_BannerSection> {
   Widget build(BuildContext context) {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
-    
+
     const double fixedSectionHeight = 180;
 
     return Column(
@@ -135,7 +134,14 @@ class _BannerSectionState extends State<_BannerSection> {
             width: 361,
             child: Row(
               children: [
-                const Text("Banner", style: TextStyle(fontSize: 14.0, fontWeight: FontWeight.bold, color: Colors.blue)),
+                const Text(
+                  "Banner",
+                  style: TextStyle(
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(child: Container(height: 1.8, color: Colors.blue)),
               ],
@@ -161,7 +167,9 @@ class _BannerSectionState extends State<_BannerSection> {
 
                 final banners = snapshot.data!;
                 return PageView.builder(
-                  controller: PageController(viewportFraction: viewportFraction),
+                  controller: PageController(
+                    viewportFraction: viewportFraction,
+                  ),
                   padEnds: false,
                   itemCount: banners.length,
                   itemBuilder: (context, index) {
@@ -169,7 +177,9 @@ class _BannerSectionState extends State<_BannerSection> {
                     return Align(
                       alignment: Alignment.topCenter,
                       child: Padding(
-                        padding: EdgeInsets.only(right: index == banners.length - 1 ? 0 : 16),
+                        padding: EdgeInsets.only(
+                          right: index == banners.length - 1 ? 0 : 16,
+                        ),
                         child: SizedBox(
                           width: cardWidth,
                           child: BannerCard(data: banner),
@@ -251,8 +261,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
                       ),
                     ),
                     SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios,
-                        color: Colors.blue, size: 12),
+                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 12),
                   ],
                 ),
               ),
@@ -260,7 +269,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
           ),
         ),
         const SizedBox(height: 12),
-        
+
         // Carousel List
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21.0),
@@ -281,9 +290,13 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
                 }
 
                 final articles = snapshot.data!;
-                final int displayCount = articles.length > 3 ? 3 : articles.length;
+                final int displayCount = articles.length > 3
+                    ? 3
+                    : articles.length;
                 return PageView.builder(
-                  controller: PageController(viewportFraction: viewportFraction),
+                  controller: PageController(
+                    viewportFraction: viewportFraction,
+                  ),
                   padEnds: false,
                   itemCount: displayCount,
                   itemBuilder: (context, index) {
@@ -317,7 +330,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
 //
 class _VideoEdukasiSection extends StatefulWidget {
   final VoidCallback? onGoToVideos;
-  const _VideoEdukasiSection({super.key, this.onGoToVideos});
+  const _VideoEdukasiSection({this.onGoToVideos});
 
   @override
   State<_VideoEdukasiSection> createState() => _VideoEdukasiSectionState();
@@ -375,8 +388,7 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
                       ),
                     ),
                     SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios,
-                        color: Colors.blue, size: 12),
+                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 12),
                   ],
                 ),
               ),
@@ -405,7 +417,9 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
                 final int displayCount = videos.length > 3 ? 3 : videos.length;
 
                 return PageView.builder(
-                  controller: PageController(viewportFraction: viewportFraction),
+                  controller: PageController(
+                    viewportFraction: viewportFraction,
+                  ),
                   padEnds: false,
                   itemCount: displayCount,
                   itemBuilder: (context, index) {
@@ -474,7 +488,7 @@ class _HeaderContentState extends State<_HeaderContent> {
   Future<void> _loadUserData() async {
     // Pastikan auth data sudah di-load
     await _authService.loadAuthData();
-    
+
     if (mounted) {
       final user = _authService.getCurrentUser();
       setState(() {
@@ -512,7 +526,7 @@ class _HeaderContentState extends State<_HeaderContent> {
                   Text(
                     "Graha Dental App",
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontSize: 12,
                       fontFamily: 'InstrumentSans',
                       fontWeight: FontWeight.w400,
@@ -564,7 +578,7 @@ class _HeaderContentState extends State<_HeaderContent> {
                       Text(
                         "Selamat Datang,",
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
@@ -633,7 +647,9 @@ class _DentaPointCardState extends State<_DentaPointCard> {
 
   String _formatCurrency(int number) {
     return number.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 
   @override
@@ -651,7 +667,7 @@ class _DentaPointCardState extends State<_DentaPointCard> {
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2158A1).withOpacity(0.3),
+            color: const Color(0xFF2158A1).withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -676,7 +692,10 @@ class _DentaPointCardState extends State<_DentaPointCard> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
                   )
                 : Align(
                     alignment: Alignment.centerRight,
@@ -700,7 +719,7 @@ class _DentaPointCardState extends State<_DentaPointCard> {
                           child: Text(
                             "Denta Point",
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                               fontSize: 13,
                               fontFamily: 'InstrumentSans',
                               fontWeight: FontWeight.w500,
@@ -711,10 +730,10 @@ class _DentaPointCardState extends State<_DentaPointCard> {
                     ),
                   ),
           ),
+
           // ---------------------------------------------
-          
-         const SizedBox(height: 10),
-          
+          const SizedBox(height: 10),
+
           // Tombol Tukar Poin
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15.0),
@@ -741,11 +760,7 @@ class _DentaPointCardState extends State<_DentaPointCard> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      color: Colors.blue,
-                      size: 10,
-                    ),
+                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 10),
                   ],
                 ),
               ),
@@ -772,17 +787,29 @@ class _MenuButtons extends StatelessWidget {
           children: [
             Expanded(
               child: _StyledMenuButton(
-                icon: const Icon(Icons.calendar_month_outlined, color: Colors.white, size: 26.0),
+                icon: const Icon(
+                  Icons.calendar_month_outlined,
+                  color: Colors.white,
+                  size: 26.0,
+                ),
                 text: "Booking Klinik",
-                onTap: () { Navigator.pushNamed(context, '/booking-klinik'); },
+                onTap: () {
+                  Navigator.pushNamed(context, '/booking-klinik');
+                },
               ),
             ),
             SizedBox(width: spacing),
             Expanded(
               child: _StyledMenuButton(
-                icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 26.0),
+                icon: const Icon(
+                  Icons.chat_bubble_outline,
+                  color: Colors.white,
+                  size: 26.0,
+                ),
                 text: "Konsultasi",
-                onTap: () { Navigator.pushNamed(context, '/consultation'); },
+                onTap: () {
+                  Navigator.pushNamed(context, '/consultation');
+                },
               ),
             ),
           ],
@@ -792,15 +819,25 @@ class _MenuButtons extends StatelessWidget {
           children: [
             Expanded(
               child: _StyledMenuButton(
-                icon: const Icon(Icons.auto_awesome_outlined, color: Colors.white, size: 26.0),
+                icon: const Icon(
+                  Icons.auto_awesome_outlined,
+                  color: Colors.white,
+                  size: 26.0,
+                ),
                 text: "Denta AI",
-                onTap: () { Navigator.pushNamed(context, '/diagnosis'); },
+                onTap: () {
+                  Navigator.pushNamed(context, '/diagnosis');
+                },
               ),
             ),
             SizedBox(width: spacing),
             Expanded(
               child: _StyledMenuButton(
-                icon: const Icon(Icons.school_outlined, color: Colors.white, size: 26.0),
+                icon: const Icon(
+                  Icons.school_outlined,
+                  color: Colors.white,
+                  size: 26.0,
+                ),
                 text: "Edukasi",
                 onTap: () {
                   if (onGoToEducation != null) {
@@ -820,7 +857,11 @@ class _StyledMenuButton extends StatelessWidget {
   final Widget icon;
   final String text;
   final VoidCallback? onTap;
-  const _StyledMenuButton({required this.icon, required this.text, required this.onTap});
+  const _StyledMenuButton({
+    required this.icon,
+    required this.text,
+    required this.onTap,
+  });
   @override
   Widget build(BuildContext context) {
     const double buttonHeight = 51.0;
@@ -832,7 +873,7 @@ class _StyledMenuButton extends StatelessWidget {
         border: Border.all(color: Colors.blue, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.25),
+            color: Colors.black.withValues(alpha: 0.25),
             spreadRadius: 2,
             blurRadius: 10,
             offset: const Offset(0, 5),

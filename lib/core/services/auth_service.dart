@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 
@@ -190,7 +191,7 @@ class AuthService {
       }
     } catch (e) {
       // Jika ada error loading, jangan langsung logout (mungkin user belum login)
-      print('Error loading auth data: $e');
+      debugPrint('Error loading auth data: $e');
     }
   }
 
@@ -220,10 +221,12 @@ class AuthService {
           await _apiService.logout(_accessToken!);
         } catch (e) {
           // Even if API logout fails, continue with local logout
+          debugPrint('API logout failed: $e');
         }
       }
     } catch (e) {
       // Ignore API logout errors, continue with local logout
+      debugPrint('Logout error: $e');
     }
 
     // Clear local data
@@ -236,6 +239,7 @@ class AuthService {
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
     } catch (e) {
+      debugPrint('Failed clearing prefs on logout: $e');
     }
   }
 }

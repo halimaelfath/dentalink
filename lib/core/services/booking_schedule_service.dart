@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '/core/constants/api_constants.dart'; // Sesuaikan path ini
@@ -39,8 +40,6 @@ class BookingService {
     final token = await _getToken();
     final url = Uri.parse('${ApiConstants.baseUrl}${ApiConstants.bookingsEndpoint}/$bookingId/cancel');
 
-    print("🔵 [SERVICE] Mengirim Request Cancel ke: $url");
-
     try {
       final response = await http.put(
         url,
@@ -50,9 +49,6 @@ class BookingService {
         },
       );
 
-      print("🟡 [SERVICE] Status Code: ${response.statusCode}");
-      print("🟡 [SERVICE] Body: ${response.body}");
-
       // PERBAIKAN: Terima status 200 s/d 204 sebagai sukses
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return true;
@@ -60,7 +56,7 @@ class BookingService {
         return false;
       }
     } catch (e) {
-      print("🔴 [SERVICE] Error Exception: $e");
+      debugPrint("[SERVICE] Error Exception: $e");
       return false;
     }
   }

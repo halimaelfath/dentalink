@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
@@ -25,7 +26,7 @@ class NotificationService {
       initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse payload) async {
         // Handle notification tap
-        print('Notification tapped: ${payload.payload}');
+        debugPrint('Notification tapped: ${payload.payload}');
       },
     );
   }

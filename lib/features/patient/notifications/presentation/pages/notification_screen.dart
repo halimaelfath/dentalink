@@ -142,10 +142,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.3),
+                              color: Colors.white.withValues(alpha: 0.3),
                               width: 1,
                             ),
                           ),
@@ -292,7 +292,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          color: hasRedDot ? Colors.blue.withOpacity(0.05) : Colors.transparent,
+          color:
+              hasRedDot ? Colors.blue.withValues(alpha: 0.05) : Colors.transparent,
           child: Row(
             children: [
               Container(

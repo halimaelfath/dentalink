@@ -105,7 +105,7 @@ class Resep {
           '-',
       judulResep: json['judul_resep']?.toString() ??
           json['title']?.toString() ??
-          'Resep #' + prescriptionId.toString(),
+          'Resep #$prescriptionId',
       tanggal: prescriptionDate,
       isiResep: prescriptionContent,
       namaPasien: patientName,

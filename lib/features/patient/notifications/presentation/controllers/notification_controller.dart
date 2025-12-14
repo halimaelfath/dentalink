@@ -49,7 +49,7 @@ class NotificationController extends ChangeNotifier {
       // Panggil API background
       await ApiService().markNotificationAsRead(token, notificationId);
     } catch (e) {
-      print("Gagal update status read: $e");
+      debugPrint("Gagal update status read: $e");
       // Jika gagal, load ulang data asli
       loadNotifications();
     }

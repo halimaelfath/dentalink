@@ -186,7 +186,7 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                   border: Border.all(color: const Color(0xFF4DAFFF), width: 1),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -303,7 +303,7 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, -5),
                 ),
@@ -448,14 +448,15 @@ class PolkaDotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.15)
+      ..color = Colors.white.withValues(alpha: 0.15)
       ..strokeWidth = 2;
     const dotRadius = 3.0;
     const spacing = 20.0;
     for (double y = 0; y < size.height; y += spacing) {
       for (double x = 0; x < size.width; x += spacing) {
-        if ((x / spacing + y / spacing) % 2 == 0)
+        if ((x / spacing + y / spacing) % 2 == 0) {
           canvas.drawCircle(Offset(x, y), dotRadius, paint);
+        }
       }
     }
   }

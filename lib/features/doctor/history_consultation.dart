@@ -1,15 +1,14 @@
 import 'dart:convert';
+// ignore_for_file: library_prefixes
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/models/message.dart';
-import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-import 'chat.dart'; // Import chat screen untuk navigasi
 
 class HistoryConsultationScreen extends StatefulWidget {
   const HistoryConsultationScreen({super.key});
@@ -40,7 +39,7 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print('Gagal memuat riwayat konsultasi: $e');
+      debugPrint('Gagal memuat riwayat konsultasi: $e');
       setState(() {
         _isLoading = false;
       });
@@ -153,7 +152,6 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
 
   Widget _buildConsultationCard(ConsultationModel.Consultation consultation) {
     final patient = consultation.patient?.user;
-    final patientId = patient?.id;
     final patientName = patient?.name ?? 'Pasien';
     final createdAt = consultation.createdAt != null
         ? DateTime.tryParse(consultation.createdAt!) ?? DateTime.now()
@@ -165,7 +163,7 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -291,7 +289,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
         _currentUserId = userId;
       });
     } catch (e) {
-      print('Error getting current user ID: $e');
+      debugPrint('Error getting current user ID: $e');
     }
   }
 
@@ -325,7 +323,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
           }
         }
       } catch (e) {
-        print('Error getting current user ID from API: $e');
+        debugPrint('Error getting current user ID from API: $e');
       }
     }
     return null;
@@ -363,7 +361,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print('Gagal memuat pesan riwayat konsultasi: $e');
+      debugPrint('Gagal memuat pesan riwayat konsultasi: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -496,7 +494,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
       timestamp = DateTime.now();
     }
 
-    final timeString = "${timestamp!.hour.toString().padLeft(2, '0')}:${timestamp!.minute.toString().padLeft(2, '0')}";
+    final timeString = "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -516,7 +514,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 2,
               offset: const Offset(0, 1),
             )

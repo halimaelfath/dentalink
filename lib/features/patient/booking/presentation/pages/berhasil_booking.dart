@@ -19,10 +19,10 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
   late Animation<double> _outerCircleOpacityAnimation;
 
   late AnimationController _starsController;
-  late List<AnimationController> _starControllers = [];
-  late List<Animation<double>> _starScaleAnimations = [];
-  late List<Animation<double>> _starPositionAnimations = [];
-  late List<Animation<double>> _starOpacityAnimations = [];
+  late final List<AnimationController> _starControllers = [];
+  late final List<Animation<double>> _starScaleAnimations = [];
+  late final List<Animation<double>> _starPositionAnimations = [];
+  late final List<Animation<double>> _starOpacityAnimations = [];
   
   // Animasi sparkle berkelanjutan untuk bintang
   late AnimationController _sparkleController;
@@ -257,7 +257,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                                     scale: sparkleScale,
                                     child: Icon(
                                       index % 2 == 0 ? Icons.star : Icons.star_border,
-                                      color: Colors.white.withOpacity(0.9),
+                                      color: Colors.white.withValues(alpha: 0.9),
                                       size: index == 1 ? 28 : (index == 3 ? 18 : 22),
                                     ),
                                   ),
@@ -277,7 +277,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                             width: 100,
                             height: 100,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -297,7 +297,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.white.withOpacity(0.3),
+                                  color: Colors.white.withValues(alpha: 0.3),
                                   blurRadius: 20,
                                   spreadRadius: 5,
                                 ),

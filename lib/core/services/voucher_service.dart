@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/voucher_model.dart';
@@ -90,7 +91,7 @@ class VoucherService {
       }
       return 0;
     } catch (e) {
-      print('Gagal mengambil poin: $e');
+      debugPrint('Gagal mengambil poin: $e');
       return 0;
     }
   }
@@ -118,7 +119,7 @@ class VoucherService {
       return dataList.map((json) => Voucher.fromJson(json)).toList();
     } catch (e) {
       // Return list kosong biar UI tidak error/stuck jika katalog gagal
-      print("Error Catalog: $e");
+      debugPrint("Error Catalog: $e");
       return []; 
     }
   }

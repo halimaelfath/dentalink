@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/models/patient_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,11 +37,11 @@ class PatientService {
 
         return PatientModel.fromJson(data);
       } else {
-        print("Error ${response.statusCode}: ${response.body}");
+        debugPrint("Error ${response.statusCode}: ${response.body}");
         return null;
       }
     } catch (e) {
-      print("Exception: $e");
+      debugPrint("Exception: $e");
       return null;
     }
   }

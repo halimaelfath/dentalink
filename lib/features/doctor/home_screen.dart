@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿// ignore_for_file: unnecessary_underscores
+
+import 'package:flutter/material.dart';
 import 'package:dentalink/core/constants/colors.dart';
 import 'konsultasi.dart';
 import 'notification.dart';
@@ -235,7 +237,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                       Text(
                         "Graha Dental App",
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
                         ),
@@ -384,8 +386,8 @@ class _ScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const borderColor = Colors.white;
-    final dividerColor = Colors.white.withOpacity(0.35);
-    final subtleTextColor = Colors.white.withOpacity(0.85);
+    final dividerColor = Colors.white.withValues(alpha: 0.35);
+    final subtleTextColor = Colors.white.withValues(alpha: 0.85);
     final splitIndex = (data.services.length / 2).ceil();
     final firstColumn = data.services.sublist(0, splitIndex);
     final secondColumn = data.services.sublist(splitIndex);
@@ -425,7 +427,7 @@ class _ScheduleCard extends StatelessWidget {
         border: Border.all(color: borderColor, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             offset: const Offset(0, 10),
             blurRadius: 22,
           ),
@@ -440,7 +442,7 @@ class _ScheduleCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 28,
-                backgroundColor: Colors.white.withOpacity(0.25),
+                backgroundColor: Colors.white.withValues(alpha: 0.25),
                 child: const Icon(Icons.person, color: Colors.white, size: 32),
               ),
               const SizedBox(width: 12),
@@ -496,7 +498,7 @@ class _ScheduleCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             data.notes,
-            style: TextStyle(color: Colors.white.withOpacity(0.9), height: 1.5),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), height: 1.5),
           ),
         ],
       ),
@@ -519,7 +521,7 @@ class _DoctorArticleCard extends StatelessWidget {
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.07),
+            color: Colors.black.withValues(alpha: 0.07),
             blurRadius: 10,
             offset: const Offset(0, 8),
           ),
@@ -560,7 +562,7 @@ class _DoctorArticleCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.lightBlue.withOpacity(0.15),
+                            color: AppColors.lightBlue.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(40),
                           ),
                           child: Text(
@@ -705,7 +707,7 @@ class _InfoRow extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               fontSize: 12,
             ),
           ),

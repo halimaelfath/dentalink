@@ -194,7 +194,6 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                 width: double.infinity,
                 child: InkWell(
                   onTap: () {
-                    // TODO: Implementasi fitur rating (Next Step)
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text("Fitur Rating akan segera hadir!")),
                     );
@@ -282,7 +281,7 @@ class CompletedDetailBookingScreen extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: blueLight.withOpacity(0.3),
+              backgroundColor: blueLight.withValues(alpha: 0.3),
               child: const Icon(Icons.person, color: blueDark, size: 20),
             ),
             const SizedBox(width: 12),

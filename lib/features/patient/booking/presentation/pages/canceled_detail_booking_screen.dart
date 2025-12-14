@@ -235,7 +235,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundColor: blueLight.withOpacity(0.3),
+              backgroundColor: blueLight.withValues(alpha: 0.3),
               child: const Icon(Icons.person, color: blueDark, size: 20),
             ),
             const SizedBox(width: 12),

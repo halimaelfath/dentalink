@@ -67,7 +67,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
   // Function to fetch detailed doctor information including specialization
   Future<void> _fetchDoctorDetails() async {
     if (widget.doctorId == null) {
-      print('Error: doctorId is null, cannot fetch doctor details');
+      debugPrint('Error: doctorId is null, cannot fetch doctor details');
       return;
     }
 
@@ -76,7 +76,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
       final String? token = prefs.getString('auth_token');
 
       if (token == null) {
-        print('No auth token found');
+        debugPrint('No auth token found');
         return;
       }
 
@@ -97,14 +97,14 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
           _doctorSpecialization = data['specialization'] ?? data['specialist'] ?? data['spesialisasi'] ?? widget.doctorRole ?? 'Spesialis Dokter Umum';
         });
       } else {
-        print('Gagal mengambil detail dokter: ${response.statusCode} - ${response.body}');
+        debugPrint('Gagal mengambil detail dokter: ${response.statusCode} - ${response.body}');
         // Use specialization from widget if API call fails
         setState(() {
           _doctorSpecialization = widget.doctorRole ?? 'Spesialis Dokter Umum';
         });
       }
     } catch (e) {
-      print('Error fetching doctor details: $e');
+      debugPrint('Error fetching doctor details: $e');
       setState(() {
         _doctorSpecialization = widget.doctorRole ?? 'Spesialis Dokter Umum';
       });
@@ -126,7 +126,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
         }
       }
     } catch (e) {
-      print('Gagal mengupdate status dokter: $e');
+      debugPrint('Gagal mengupdate status dokter: $e');
     }
   }
 
@@ -134,7 +134,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
   Future<void> _fetchDoctorSchedules() async {
     // Cek apakah kita memiliki doctorId
     if (widget.doctorId == null) {
-      print('Error: doctorId is null, cannot fetch schedules');
+      debugPrint('Error: doctorId is null, cannot fetch schedules');
       setState(() {
         _isLoading = false;
       });
@@ -156,7 +156,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
         });
       }
     } catch (e) {
-      print('Error fetching doctor schedules: $e');
+      debugPrint('Error fetching doctor schedules: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -167,7 +167,6 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final schedules = _schedules ?? widget.doctorSchedules; // Gunakan schedules lokal atau dari parameter
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -292,7 +291,8 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
             if (_isLoading)
               const Center(child: CircularProgressIndicator())
             else
-              ...['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu', 'Minggu'].map((day) => _buildDayScheduleCard(day)).toList(),
+              ...['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu', 'Minggu']
+                  .map((day) => _buildDayScheduleCard(day)),
 
             const SizedBox(height: 20),
           ],
@@ -317,7 +317,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
@@ -362,7 +362,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
                     const Divider(height: 1, color: Colors.grey),
                 ],
               );
-            }).toList()
+            })
           else
             Padding(
               padding: const EdgeInsets.all(16.0),

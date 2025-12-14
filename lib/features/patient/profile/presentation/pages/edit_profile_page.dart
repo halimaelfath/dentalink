@@ -103,7 +103,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         });
       }
     } catch (e) {
-      print("Error loading data: $e");
+      debugPrint("Error loading data: $e");
       if (mounted) setState(() => isLoading = false);
     }
   }
@@ -323,7 +323,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     showDialog(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.white,
@@ -454,7 +454,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: Colors.grey.withValues(alpha: 0.05),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -493,7 +493,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: Colors.grey.withValues(alpha: 0.05),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -555,7 +555,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         children: [
           CircleAvatar(
             radius: 60,
-            backgroundColor: Theme.of(context).primaryColor.withOpacity(0.15),
+            backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.15),
             backgroundImage: imageProvider,
             child: imageProvider == null
                 ? Text(
@@ -610,7 +610,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ),
             boxShadow: [
               BoxShadow(
-                color: primaryBlue.withOpacity(0.3),
+                color: primaryBlue.withValues(alpha: 0.3),
                 spreadRadius: 1,
                 blurRadius: 6,
                 offset: const Offset(0, 3),

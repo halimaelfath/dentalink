@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
@@ -53,7 +55,7 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
         }
       } catch (e) {
         // Handle error jika ID tidak ditemukan
-        print("Error loading article by ID: $e");
+        debugPrint("Error loading article by ID: $e");
         if (mounted) setState(() => _isLoading = false);
       }
     }
@@ -87,7 +89,7 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.15), spreadRadius: 1, blurRadius: 6, offset: Offset(0, 3))],
+        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.15), spreadRadius: 1, blurRadius: 6, offset: Offset(0, 3))],
       ),
       child: Material(
         color: Colors.transparent,
@@ -192,10 +194,12 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
                                     // Format: https://[NAMA-SITUS].netlify.app/?type=article&id=[ID]
                                     final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=article&id=$articleId";
                                     
-                                    Share.share(
-                                      "Baca artikel: ${data.title}\n\nKlik link ini: $webLink",
+                                  SharePlus.instance.share(
+                                    ShareParams(
+                                      text: "Baca artikel: ${data.title}\n\nKlik link ini: $webLink",
                                       subject: "Artikel Dentalink",
-                                    );
+                                    ),
+                                  );
                                   },
                                 ),
                               ],

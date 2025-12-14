@@ -1,13 +1,12 @@
 import 'dart:async';
+// ignore_for_file: library_prefixes, unnecessary_underscores, unused_element
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
-import 'package:dentalink/core/constants/api_constants.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // --- IMPORT FILE CHAT ---
@@ -34,10 +33,8 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
   Timer? _hideTimer;
   bool _showNotification = false;
 
-  List<User> _allPatients = [];
   List<User> _filteredPatients = [];
   List<User> _activeSessionPatients = [];  // List pasien dengan session aktif
-  String _searchQuery = "";
   bool _isLoading = true;
   Timer? _refreshTimer; // Timer for auto-refresh
 
@@ -72,21 +69,19 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   // Handle new incoming messages via WebSocket
   void _handleNewMessage(Map<String, dynamic> messageData) async {
-    print('MENERIMA PESAN BARU: $messageData');
+    debugPrint('MENERIMA PESAN BARU: $messageData');
 
     // Ambil informasi dari pesan
     final senderId = messageData['sender_id'];
     final receiverId = messageData['receiver_id'];
-    final messageContent = messageData['message'];
-    final timestamp = messageData['timestamp'];
 
-    print('Pesan dari sender ID: $senderId ke receiver ID: $receiverId');
+    debugPrint('Pesan dari sender ID: $senderId ke receiver ID: $receiverId');
 
     // Cek apakah pesan ini dari pasien yang belum terdaftar dalam konsultasi aktif
     bool patientExistsInActiveList = _activeSessionPatients.any((patient) => patient.id == senderId);
 
     if (!patientExistsInActiveList) {
-      print('Pasien dengan ID $senderId belum ada di daftar konsultasi aktif. Tidak menambahkan pasien baru untuk menjaga prinsip sesi konsultasi.');
+      debugPrint('Pasien dengan ID $senderId belum ada di daftar konsultasi aktif. Tidak menambahkan pasien baru untuk menjaga prinsip sesi konsultasi.');
 
       // Jangan otomatis menambahkan pasien ke daftar aktif - ini melanggar prinsip konsultasi sesi
       // Karena kita ingin sistem sesi konsultasi yang ketat, pasien hanya muncul jika ada konsultasi aktif
@@ -99,7 +94,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Future.delayed(const Duration(milliseconds: 100), () {
-            print('Force refresh daftar pasien setelah menerima pesan baru (100ms delay)');
+            debugPrint('Force refresh daftar pasien setelah menerima pesan baru (100ms delay)');
             _loadPatients();
           });
         }
@@ -108,7 +103,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       // Refresh sedikit lebih lambat untuk memberikan waktu DB commit
       Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
-          print('Force refresh daftar pasien setelah menerima pesan baru (500ms delay)');
+          debugPrint('Force refresh daftar pasien setelah menerima pesan baru (500ms delay)');
           _loadPatients();
         }
       });
@@ -116,7 +111,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       // Refresh lebih lama sebagai backup
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) {
-          print('Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)');
+          debugPrint('Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)');
           _loadPatients();
         }
       });
@@ -131,7 +126,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   // Handle status update notifications (including new consultations)
   void _handleStatusUpdate(Map<String, dynamic> statusData) {
-    print('Menerima status update: $statusData');
+    debugPrint('Menerima status update: $statusData');
 
     // Cek apakah ini adalah notifikasi konsultasi baru atau update konsultasi
     String? action = statusData['action'];
@@ -141,7 +136,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Future.delayed(const Duration(milliseconds: 100), () {
-              print('Force refresh daftar pasien karena konsultasi diakhiri');
+              debugPrint('Force refresh daftar pasien karena konsultasi diakhiri');
               _loadPatients();
             });
           }
@@ -154,7 +149,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Future.delayed(const Duration(milliseconds: 100), () {
-              print('Force refresh daftar pasien karena notifikasi status');
+              debugPrint('Force refresh daftar pasien karena notifikasi status');
               _loadPatients();
             });
           }
@@ -165,20 +160,20 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   Future<void> _loadPatients() async {
     try {
-      print('MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF');
+      debugPrint('MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF');
 
       // Ambil daftar konsultasi aktif dari backend
       List<ConsultationModel.Consultation> activeConsultations = await ChatService.getActiveConsultations();
 
-      print('Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}');
+      debugPrint('Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}');
 
       // Konversi ke format User untuk keperluan UI
       List<User> activePatients = [];
       for (var consultation in activeConsultations) {
-        print('Memproses konsultasi: ${consultation.consultationId}, Status: ${consultation.status}');
+        debugPrint('Memproses konsultasi: ${consultation.consultationId}, Status: ${consultation.status}');
 
         if (consultation.patient?.user != null) {
-          print('Pasien ditemukan: ID=${consultation.patient!.user!.id}, Nama=${consultation.patient!.user!.name}');
+          debugPrint('Pasien ditemukan: ID=${consultation.patient!.user!.id}, Nama=${consultation.patient!.user!.name}');
 
           // Ensure all required fields are properly set
           User user = User(
@@ -194,40 +189,39 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
           // Only add user if we have both ID and a valid name
           if (user.id != null && user.name != null && user.name!.isNotEmpty) {
-            print('Menambahkan pasien ke daftar: ${user.name}');
+            debugPrint('Menambahkan pasien ke daftar: ${user.name}');
             activePatients.add(user);
           } else {
-            print('Pengguna dilewati karena informasi tidak lengkap - ID: ${user.id}, Nama: ${user.name}');
+            debugPrint('Pengguna dilewati karena informasi tidak lengkap - ID: ${user.id}, Nama: ${user.name}');
           }
         } else {
-          print('Konsultasi tidak memiliki pasien valid: ${consultation.consultationId}');
+          debugPrint('Konsultasi tidak memiliki pasien valid: ${consultation.consultationId}');
         }
       }
 
-      print('TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}');
+      debugPrint('TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}');
       for (var patient in activePatients) {
-        print('- Pasien: ${patient.name} (ID: ${patient.id})');
+        debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
 
       // JANGAN tambahkan pasien berdasarkan pesan terakhir - ini melanggar prinsip konsultasi sesi
       // Kita hanya menampilkan pasien dengan konsultasi aktif, bukan semua pasien yang pernah mengirim pesan
       // Bagian ini dihapus karena akan membuat sesi konsultasi tidak efektif
 
-      print('TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}');
+      debugPrint('TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}');
       for (var patient in activePatients) {
-        print('- Pasien: ${patient.name} (ID: ${patient.id})');
+        debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
 
       if (mounted) {
         setState(() {
           _activeSessionPatients = activePatients;
-          _allPatients = activePatients;
           _filteredPatients = activePatients;
           _isLoading = false;
         });
       }
     } catch (e) {
-      print('Gagal memuat daftar pasien: $e');
+      debugPrint('Gagal memuat daftar pasien: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -253,7 +247,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     try {
       await ChatService.updateUserOnlineStatus(value);
     } catch (e) {
-      print('Gagal mengupdate status online ke database: $e');
+      debugPrint('Gagal mengupdate status online ke database: $e');
       // Jika gagal, kembalikan status ke sebelumnya
       if (mounted) {
         setState(() {
@@ -265,7 +259,6 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   void _filterPatients(String query) {
     setState(() {
-      _searchQuery = query;
       if (query.isEmpty) {
         _filteredPatients = _activeSessionPatients;
       } else {
@@ -340,7 +333,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 2))],
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8, offset: const Offset(0, 2))],
                                       ),
                                       child: RichText(
                                         text: TextSpan(children: [
@@ -373,10 +366,18 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                               child: Switch(
                                 value: isConsultationOnline,
                                 onChanged: _toggleStatus,
-                                activeColor: const Color(0xFF4DAFFF),
-                                activeTrackColor: Colors.white,
-                                inactiveThumbColor: Colors.red,
-                                inactiveTrackColor: Colors.white.withOpacity(0.9),
+                                thumbColor: WidgetStateProperty.resolveWith<Color?>(
+                                  (states) =>
+                                      states.contains(WidgetState.selected)
+                                          ? const Color(0xFF4DAFFF)
+                                          : Colors.red,
+                                ),
+                                trackColor: WidgetStateProperty.resolveWith<Color?>(
+                                  (states) =>
+                                      states.contains(WidgetState.selected)
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.9),
+                                ),
                                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
@@ -398,7 +399,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(30),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 15, offset: const Offset(0, 5))],
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 15, offset: const Offset(0, 5))],
                   ),
                   child: Row(
                     children: [
@@ -475,7 +476,7 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: InkWell(
         onTap: () {

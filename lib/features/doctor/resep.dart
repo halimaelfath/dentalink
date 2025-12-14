@@ -168,7 +168,6 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
   void _sendPrescription() {
     String prescriptionText = _textController.document.toPlainText();
-    // TODO: Implementasi logika pengiriman resep (misal ke API)
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

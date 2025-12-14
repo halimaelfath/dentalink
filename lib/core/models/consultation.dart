@@ -1,3 +1,4 @@
+// ignore_for_file: library_prefixes
 import 'package:dentalink/core/models/user.dart' as UserModel;
 
 class Consultation {

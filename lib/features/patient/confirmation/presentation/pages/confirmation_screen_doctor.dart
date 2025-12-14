@@ -71,15 +71,17 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
               ),
               child: ElevatedButton(
                 style: ButtonStyle(
-                  elevation: MaterialStateProperty.all(0),
-                  shape: MaterialStateProperty.all(
+                  elevation: WidgetStateProperty.all(0),
+                  shape: WidgetStateProperty.all(
                     RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
-                  backgroundColor: MaterialStateProperty.all(Colors.transparent),
-                  shadowColor: MaterialStateProperty.all(Colors.transparent),
-                  foregroundColor: MaterialStateProperty.all(Colors.white),
-                  overlayColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) {
-                    if (states.contains(MaterialState.pressed)) return Colors.white.withOpacity(0.2);
+                  backgroundColor: WidgetStateProperty.all(Colors.transparent),
+                  shadowColor: WidgetStateProperty.all(Colors.transparent),
+                  foregroundColor: WidgetStateProperty.all(Colors.white),
+                  overlayColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+                    if (states.contains(WidgetState.pressed)) {
+                      return Colors.white.withValues(alpha: 0.2);
+                    }
                     return null;
                   }),
                 ),
@@ -123,12 +125,14 @@ void showConfirmationDoctorSheet(BuildContext context, User doctor) {
                   Navigator.of(context).pop(); // Tutup Popup
                 },
                 style: ButtonStyle(
-                  shape: MaterialStateProperty.all(
+                  shape: WidgetStateProperty.all(
                     RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
                   // Efek tekan (splash) biru muda transparan
-                  overlayColor: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) {
-                    if (states.contains(MaterialState.pressed)) return AppColors.lightBlue.withOpacity(0.1);
+                  overlayColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+                    if (states.contains(WidgetState.pressed)) {
+                      return AppColors.lightBlue.withValues(alpha: 0.1);
+                    }
                     return null;
                   }),
                 ),

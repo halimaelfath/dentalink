@@ -320,13 +320,12 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                                     ],
                                   ),
                                 );
-                              }).toList()
+                              })
                             else
                               // Fallback
                               ...widget.resep.isiResep
                                   .split('\n')
-                                  .map((line) => Text(line))
-                                  .toList(),
+                                  .map((line) => Text(line)),
                             // ---------------------------
 
                             const SizedBox(height: 15),

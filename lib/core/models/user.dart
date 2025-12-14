@@ -37,18 +37,19 @@ class User {
       schedules = {};
       for (final day in json['schedules'].keys) {
         final daySchedules = json['schedules'][day] as List;
-        schedules[day] = daySchedules.map((schedule) => Schedule.fromJson(schedule)).toList();
+        schedules[day] = daySchedules
+            .map((schedule) => Schedule.fromJson(schedule))
+            .toList();
       }
     } else if (json.containsKey('schedule') && json['schedule'] != null) {
       // Alternatif format jika hanya ada satu field 'schedule'
-      final scheduleList = json['schedule'] as List;
       schedules = {};
       // Misalnya jika hanya ada satu jadwal umum, kita bisa mengasumsikan hari default
       // atau hanya jika formatnya berbeda
     }
 
     // Helper function to safely convert dynamic value to bool?
-    bool? _getBoolValue(dynamic value) {
+    bool? getBoolValue(dynamic value) {
       if (value == null) return null;
       if (value is bool) return value;
       if (value is int) return value != 0;
@@ -94,13 +95,21 @@ class User {
     }
 
     return User(
-      id: json['id'] ?? json['user_id'], // Handle both possible field names for user ID
+      id:
+          json['id'] ??
+          json['user_id'], // Handle both possible field names for user ID
       name: nameString,
       email: emailString,
-      specialization: json['specialization'] ?? json['specialist'] ?? 'Spesialis', // Use default 'Spesialis' instead of email as fallback
+      specialization:
+          json['specialization'] ??
+          json['specialist'] ??
+          'Spesialis', // Use default 'Spesialis' instead of email as fallback
       role: roleString,
       avatar: avatarString, // Safely handled string value
-      isOnline: _getBoolValue(json['is_online']) ?? _getBoolValue(json['isOnline']) ?? false,
+      isOnline:
+          getBoolValue(json['is_online']) ??
+          getBoolValue(json['isOnline']) ??
+          false,
       schedules: schedules,
       hasActiveConsultation: json['has_active_consultation'],
       consultationId: json['consultation_id'],
@@ -117,7 +126,10 @@ class User {
       'role': role,
       'avatar': avatar,
       'is_online': isOnline,
-      'schedules': schedules?.map((day, daySchedules) => MapEntry(day, daySchedules.map((s) => s.toJson()).toList())),
+      'schedules': schedules?.map(
+        (day, daySchedules) =>
+            MapEntry(day, daySchedules.map((s) => s.toJson()).toList()),
+      ),
       'has_active_consultation': hasActiveConsultation,
       'consultation_id': consultationId,
       'consultation_status': consultationStatus,

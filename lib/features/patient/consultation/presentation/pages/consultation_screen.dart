@@ -43,7 +43,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
       });
       _filterDoctors();
     } catch (e) {
-      print('Error loading doctors: $e');
+      debugPrint('Error loading doctors: $e');
       // Fallback to error state or empty list
       setState(() {
         _allDoctors = [];
@@ -72,10 +72,11 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         bool matchesSearch =
             nameSanitized.contains(query) || specialtySanitized.contains(query);
         bool matchesStatus = true;
-        if (_filterStatus == 'Online')
+        if (_filterStatus == 'Online') {
           matchesStatus = doctor.isOnline == true;
-        else if (_filterStatus == 'Offline')
+        } else if (_filterStatus == 'Offline') {
           matchesStatus = doctor.isOnline == false;
+        }
         return matchesSearch && matchesStatus;
       }).toList();
     });
@@ -303,7 +304,7 @@ class DoctorCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 20,
             spreadRadius: 0,
             offset: const Offset(0, 4),
@@ -415,7 +416,7 @@ class DoctorCard extends StatelessWidget {
                 if (!isOnline)
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.3),
+                      color: Colors.black.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(16.0),
                     ),
                   ),

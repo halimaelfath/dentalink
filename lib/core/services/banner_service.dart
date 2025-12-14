@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 // Asumsikan path dan model sudah benar
@@ -21,8 +22,6 @@ class BannerApiService {
         },
       );
 
-      print("Banner Response: ${response.body}");
-
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         if (jsonResponse['success'] == true) {
@@ -35,7 +34,7 @@ class BannerApiService {
         throw Exception('Server Error ${response.statusCode}');
       }
     } catch (e) {
-      print("Error Fetch Banner: $e");
+      debugPrint("Error Fetch Banner: $e");
       throw Exception('Gagal memuat banner: $e');
     }
   }

@@ -108,7 +108,6 @@ class NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const double iconSize = 22;
     const Color activeColor = Colors.white;
     const Color inactiveColor = Colors.black;
 

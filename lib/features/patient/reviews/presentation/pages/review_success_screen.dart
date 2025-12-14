@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/constants/colors.dart';
-import 'package:dentalink/features/patient/consultation/presentation/pages/consultation_screen.dart';
 import 'package:dentalink/features/patient/home/presentation/pages/home_screen.dart';
 
 class ReviewBerhasilPage extends StatefulWidget {
@@ -43,10 +42,7 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
     );
 
     _sparkleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(
-        parent: _sparkleController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _sparkleController, curve: Curves.easeInOut),
     );
 
     _sparkleController.repeat(reverse: true);
@@ -70,7 +66,7 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.darkBlue,  // Menggunakan Constant (0xFF2158A1)
+              AppColors.darkBlue, // Menggunakan Constant (0xFF2158A1)
               AppColors.lightBlue, // Menggunakan Constant (0xFF4DAFFF)
             ],
           ),
@@ -103,7 +99,7 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                       'Catatan Konsultasi Dapat dilihat di Tab Jadwal',
                       style: GoogleFonts.instrumentSans(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         height: 1.5,
                       ),
                       textAlign: TextAlign.center,
@@ -124,7 +120,11 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                           top: 30,
                           child: ScaleTransition(
                             scale: _sparkleAnimation,
-                            child: const Icon(Icons.star, color: Colors.white, size: 24),
+                            child: const Icon(
+                              Icons.star,
+                              color: Colors.white,
+                              size: 24,
+                            ),
                           ),
                         ),
                         Positioned(
@@ -132,7 +132,11 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                           top: 80,
                           child: ScaleTransition(
                             scale: _sparkleAnimation,
-                            child: const Icon(Icons.star_border, color: Colors.white, size: 32),
+                            child: const Icon(
+                              Icons.star_border,
+                              color: Colors.white,
+                              size: 32,
+                            ),
                           ),
                         ),
                         Positioned(
@@ -140,7 +144,11 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                           bottom: 40,
                           child: ScaleTransition(
                             scale: _sparkleAnimation,
-                            child: const Icon(Icons.star, color: Colors.white70, size: 18),
+                            child: const Icon(
+                              Icons.star,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
                           ),
                         ),
 
@@ -151,11 +159,11 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                             width: 100,
                             height: 100,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.1),
+                                  color: Colors.black.withValues(alpha: 0.1),
                                   blurRadius: 20,
                                   spreadRadius: 5,
                                 ),
@@ -164,7 +172,8 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                             child: Container(
                               margin: const EdgeInsets.all(15),
                               decoration: const BoxDecoration(
-                                color: AppColors.lightBlue, // Menggunakan Constant (0xFF4DAFFF)
+                                color: AppColors
+                                    .lightBlue, // Menggunakan Constant (0xFF4DAFFF)
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -202,7 +211,8 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: AppColors.darkBlue, // Menggunakan Constant (Teks Biru Tua)
+                      foregroundColor: AppColors
+                          .darkBlue, // Menggunakan Constant (Teks Biru Tua)
                       elevation: 4,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

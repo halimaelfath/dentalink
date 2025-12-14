@@ -11,13 +11,19 @@ class ConsultationDetailHistoryScreen extends StatefulWidget {
   final Map<String, dynamic> consultation;
   final int? consultationId;
 
-  const ConsultationDetailHistoryScreen({super.key, required this.consultation, this.consultationId});
+  const ConsultationDetailHistoryScreen({
+    super.key,
+    required this.consultation,
+    this.consultationId,
+  });
 
   @override
-  State<ConsultationDetailHistoryScreen> createState() => _ConsultationDetailHistoryScreenState();
+  State<ConsultationDetailHistoryScreen> createState() =>
+      _ConsultationDetailHistoryScreenState();
 }
 
-class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHistoryScreen> {
+class _ConsultationDetailHistoryScreenState
+    extends State<ConsultationDetailHistoryScreen> {
   List<Message> _messages = [];
   bool _isLoading = true;
   int? _currentUserId;
@@ -33,7 +39,9 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
     try {
       if (widget.consultationId != null) {
         // Gunakan ID konsultasi untuk mengambil pesan dari konsultasi tertentu
-        final messages = await ChatService.getMessagesByConsultation(widget.consultationId!);
+        final messages = await ChatService.getMessagesByConsultation(
+          widget.consultationId!,
+        );
 
         // Hilangkan pesan duplikat berdasarkan ID pesan
         final uniqueMessages = <Message>[];
@@ -48,7 +56,8 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
             }
           } else {
             // Jika message.id null, buat identifikasi unik berdasarkan kombinasi properti lain
-            final messageKey = '${message.senderId}-${message.receiverId}-${message.timestamp}-${message.message}';
+            final messageKey =
+                '${message.senderId}-${message.receiverId}-${message.timestamp}-${message.message}';
 
             if (!seenIds.contains(messageKey.hashCode)) {
               uniqueMessages.add(message);
@@ -62,13 +71,13 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
           _isLoading = false;
         });
       } else {
-        print('Consultation ID is null, cannot load messages');
+        debugPrint('Consultation ID is null, cannot load messages');
         setState(() {
           _isLoading = false;
         });
       }
     } catch (e) {
-      print('Gagal memuat pesan riwayat konsultasi: $e');
+      debugPrint('Gagal memuat pesan riwayat konsultasi: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -115,10 +124,9 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
         }
       }
     } catch (e) {
-      print('Error getting current user ID: $e');
+      debugPrint('Error getting current user ID: $e');
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -186,36 +194,37 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.chat_outlined,
-                              size: 80,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Tidak Ada Pesan',
-                              style: GoogleFonts.instrumentSans(
-                                fontSize: 16,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.chat_outlined,
+                          size: 80,
+                          color: Colors.grey[400],
                         ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(10.0),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          final isFromCurrentPatient = message.senderId == _currentUserId;
+                        const SizedBox(height: 16),
+                        Text(
+                          'Tidak Ada Pesan',
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(10.0),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final isFromCurrentPatient =
+                          message.senderId == _currentUserId;
 
-                          return _buildMessageBubble(message, isFromCurrentPatient);
-                        },
-                      ),
+                      return _buildMessageBubble(message, isFromCurrentPatient);
+                    },
+                  ),
           ),
         ],
       ),
@@ -223,18 +232,17 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
   }
 
   Widget _buildMessageBubble(Message message, bool isMe) {
-    DateTime? timestamp;
-    if (message.timestamp != null && message.timestamp!.isNotEmpty) {
-      try {
-        timestamp = DateTime.parse(message.timestamp!);
-      } catch (e) {
-        timestamp = DateTime.now();
-      }
-    } else {
+    DateTime timestamp;
+    try {
+      timestamp = message.timestamp?.isNotEmpty == true
+          ? DateTime.parse(message.timestamp!)
+          : DateTime.now();
+    } catch (_) {
       timestamp = DateTime.now();
     }
 
-    final timeString = "${timestamp!.hour.toString().padLeft(2, '0')}:${timestamp!.minute.toString().padLeft(2, '0')}";
+    final timeString =
+        "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -249,15 +257,19 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
-            bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
-            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
+            bottomLeft: isMe
+                ? const Radius.circular(20)
+                : const Radius.circular(0),
+            bottomRight: isMe
+                ? const Radius.circular(0)
+                : const Radius.circular(20),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 2,
               offset: const Offset(0, 1),
-            )
+            ),
           ],
         ),
         child: Column(
@@ -284,7 +296,7 @@ class _ConsultationDetailHistoryScreenState extends State<ConsultationDetailHist
                   if (isMe) ...[
                     const SizedBox(width: 4),
                     const Icon(Icons.done_all, size: 14, color: Colors.blue),
-                  ]
+                  ],
                 ],
               ),
             ),

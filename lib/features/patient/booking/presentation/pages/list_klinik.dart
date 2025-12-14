@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:dentalink/core/services/clinic_service.dart';
 import 'package:dentalink/core/services/api_service.dart';
 import 'package:dentalink/core/models/clinic.dart';
+// ignore_for_file: prefer_final_fields, deprecated_member_use, empty_catches
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -79,7 +81,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'alamat': c.address ?? '-',
           'lat': c.latitude ?? -6.200000,
           'lng': c.longitude ?? 106.816666,
-          'jam': '07:00-19:00', // TODO: ambil dari backend jika sudah ada
+          'jam': '07:00-19:00',
           'image': 'assets/images/30.png',
         };
       }).toList();
@@ -147,8 +149,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'alamat': c.address ?? '-',
           'lat': c.latitude ?? -6.200000, // fallback kalau null
           'lng': c.longitude ?? 106.816666,
-          'jam':
-              '07:00-19:00', // TODO: ganti jika backend sudah punya jam operasional
+          'jam': '07:00-19:00',
           'image': 'assets/images/30.png',
         };
       }).toList();
@@ -487,64 +488,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
     }
   }
 
-  Future<void> _refreshLocation() async {
-    if (_isLoading) return;
-
-    setState(() {
-      _isLoading = true;
-      _loadingMessage = "Memperbarui lokasi...";
-    });
-
-    try {
-      Position? newPosition = await _getAccurateCurrentPosition();
-
-      if (newPosition != null) {
-        _currentPosition = newPosition;
-
-        List<Map<String, dynamic>> calculatedList = [];
-        for (var clinic in _klinikList) {
-          double distanceInMeters = Geolocator.distanceBetween(
-            _currentPosition!.latitude,
-            _currentPosition!.longitude,
-            clinic['lat'],
-            clinic['lng'],
-          );
-          var newClinic = Map<String, dynamic>.from(clinic);
-          newClinic['distance'] = distanceInMeters;
-          calculatedList.add(newClinic);
-        }
-
-        calculatedList.sort((a, b) => a['distance'].compareTo(b['distance']));
-
-        if (mounted) {
-          setState(() {
-            _sortedKlinikList = calculatedList;
-            _isLoading = false;
-          });
-          _applyFilter();
-          // Hanya pindahkan kamera jika map sudah siap
-          if (_isMapReady) {
-            _moveCameraToUser();
-          }
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-          _applyFilter();
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        _applyFilter();
-      }
-    }
-  }
-
   void _startLocationStream() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -853,7 +796,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             width: 35,
             height: 35,
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.8),
+              color: Colors.red.withValues(alpha: 0.8),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
             ),
@@ -959,7 +902,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.25),
+              color: Colors.grey.withValues(alpha: 0.25),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -1033,7 +976,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
+                      color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -1082,7 +1025,7 @@ class PolkaDotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.15)
+      ..color = Colors.white.withValues(alpha: 0.15)
       ..strokeWidth = 2;
 
     const dotRadius = 3.0;

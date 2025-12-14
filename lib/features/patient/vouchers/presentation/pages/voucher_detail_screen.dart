@@ -138,7 +138,7 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   // [UBAH DI SINI] Border dihapus, diganti Shadow agar lebih bersih tapi tetap terlihat
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05), // Shadow halus
+                      color: Colors.black.withValues(alpha: 0.05), // Shadow halus
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -184,7 +184,7 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   // [UBAH DI SINI] Border dihapus, diganti Shadow
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05), // Shadow halus
+                      color: Colors.black.withValues(alpha: 0.05), // Shadow halus
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -232,7 +232,7 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                     borderRadius: BorderRadius.circular(12.0),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.blue.withOpacity(0.3),
+                        color: Colors.blue.withValues(alpha: 0.3),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),

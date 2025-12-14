@@ -1,11 +1,9 @@
+// ignore_for_file: library_prefixes
+import 'package:flutter/foundation.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/models/message.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dentalink/core/constants/api_constants.dart';
 
 class DoctorChatService {
   // Fungsi untuk memeriksa apakah pasien memiliki informasi yang lengkap
@@ -44,7 +42,7 @@ class DoctorChatService {
 
       return safePatients;
     } catch (e) {
-      print('Error getting safe patient list: $e');
+      debugPrint('Error getting safe patient list: $e');
       return [];
     }
   }
@@ -53,9 +51,9 @@ class DoctorChatService {
   static Future<void> initializeDoctorChat() async {
     try {
       await ChatService.initialize();
-      print('Doctor chat service initialized successfully');
+      debugPrint('Doctor chat service initialized successfully');
     } catch (e) {
-      print('Error initializing doctor chat service: $e');
+      debugPrint('Error initializing doctor chat service: $e');
       rethrow;
     }
   }
@@ -66,14 +64,12 @@ class DoctorChatService {
       throw Exception('Patient ID is required to open chat session');
     }
 
-    if (patientName == null) {
-      patientName = 'Pasien';
-    }
+    patientName ??= 'Pasien';
 
     try {
       await ChatService.openChatSession(patientId, patientName);
     } catch (e) {
-      print('Error opening chat session: $e');
+      debugPrint('Error opening chat session: $e');
       rethrow;
     }
   }
@@ -81,14 +77,14 @@ class DoctorChatService {
   // Fungsi wrapper untuk mendapatkan pesan dengan pengecekan keamanan
   static Future<List<Message>> getSafeMessages(int? patientId) async {
     if (patientId == null) {
-      print('Patient ID is null, cannot fetch messages');
+      debugPrint('Patient ID is null, cannot fetch messages');
       return [];
     }
 
     try {
-      return await ChatService.getCombinedMessages(patientId!);
+      return await ChatService.getCombinedMessages(patientId);
     } catch (e) {
-      print('Error getting messages: $e');
+      debugPrint('Error getting messages: $e');
       return [];
     }
   }

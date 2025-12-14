@@ -123,7 +123,7 @@ class _VideoTampilPageState extends State<VideoTampilPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.15), spreadRadius: 1, blurRadius: 6, offset: Offset(0, 3))],
+        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.15), spreadRadius: 1, blurRadius: 6, offset: Offset(0, 3))],
       ),
       child: Material(
         color: Colors.transparent,
@@ -187,9 +187,11 @@ class _VideoTampilPageState extends State<VideoTampilPage> {
                                   final int videoId = data.id;
                                   // Format: https://[NAMA-SITUS].netlify.app/?type=video&id=[ID]
                                   final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=video&id=$videoId";
-                                  Share.share(
-                                    "Tonton video: ${data.title}\n\nKlik link ini: $webLink",
-                                    subject: "Video Dentalink",
+                                  SharePlus.instance.share(
+                                    ShareParams(
+                                      text: "Tonton video: ${data.title}\n\nKlik link ini: $webLink",
+                                      subject: "Video Dentalink",
+                                    ),
                                   );
                                 },
                               ),
