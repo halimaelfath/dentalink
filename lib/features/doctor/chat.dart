@@ -22,6 +22,8 @@ class ChatScreen extends StatefulWidget {
   final String? partnerRole;
   final String? partnerAvatar;
   final bool? isOnline;
+  final String? patientBirthDate;
+  
 
   const ChatScreen({
     super.key,
@@ -31,6 +33,7 @@ class ChatScreen extends StatefulWidget {
     this.partnerRole,
     this.partnerAvatar,
     this.isOnline,
+    this.patientBirthDate
   });
 
   @override
@@ -43,7 +46,32 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Message> _messages = [];
   int? _currentUserId; // Doctor's ID
   bool _isLoading = true;
-  bool _isSessionEnded = false; // Track if session has ended
+  bool _isSessionEnded = false;
+  int? _activeConsultationId; // Track if session has ended
+
+  // Function to calculate age from birth date
+  String calculateAge(String? birthDate) {
+    if (birthDate == null || birthDate.isEmpty) {
+      return '-';
+    }
+
+    try {
+      DateTime birthDateTime = DateTime.parse(birthDate);
+      DateTime now = DateTime.now();
+      int age = now.year - birthDateTime.year;
+
+      // Check if birthday hasn't occurred this year yet
+      if (now.month < birthDateTime.month ||
+          (now.month == birthDateTime.month && now.day < birthDateTime.day)) {
+        age--;
+      }
+
+      return '$age tahun';
+    } catch (e) {
+      print('Error calculating age: $e');
+      return '-';
+    }
+  }
 
   @override
   void initState() {
@@ -257,6 +285,11 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         print('Consultation session opened with consultation ID: ${activeConsultation.consultationId}');
 
+        if (mounted) {
+           setState(() {
+              _activeConsultationId = activeConsultation?.consultationId;
+           });
+        }
         // Hanya ambil pesan dari konsultasi aktif ini
         // Mendapatkan riwayat pesan hanya dari konsultasi aktif
         try {
@@ -1042,44 +1075,51 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showAksiDokterPopup(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (BuildContext context) {
-        return SafeArea(
-          child: Wrap(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.medical_services),
-                title: const Text('Buat Resep'),
-                onTap: () {
-                  Navigator.pop(context);
-                  // Navigasi ke halaman pembuatan resep
-                  // Kita hanya menampilkan pesan karena ResepScreen mungkin belum diimplementasikan
-                  // atau tidak ditemukan di project ini
-                  if (widget.doctorId != null) {
-                    // Navigator.push(
-                    //   context,
-                    //   MaterialPageRoute(
-                    //     builder: (context) => ResepScreen(patientId: widget.doctorId),
-                    //   ),
-                    // );
-                    // Sementara menampilkan snackbar untuk menunjukkan bahwa fitur ini akan datang
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur pembuatan resep akan segera hadir'),
-                        backgroundColor: Colors.blue,
-                      ),
-                    );
-                  }
-                },
-              ),
-              // Tambahkan opsi lain jika diperlukan
-            ],
-          ),
-        );
-      },
-    );
-  }
+  showModalBottomSheet(
+    context: context,
+    builder: (BuildContext context) {
+      return SafeArea(
+        child: Wrap(
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.medical_services),
+              title: const Text('Buat Resep'),
+              onTap: () {
+                Navigator.pop(context);
+                // Validate patient ID before navigation
+                  print("=== CEK DATA DARI CHAT ===");
+                  print("1. ID Pasien (widget.doctorId): ${widget.doctorId}");
+                  print("2. ID Konsultasi (_activeConsultationId): $_activeConsultationId");
+                  print("============================");
+                if (widget.doctorId == null || widget.doctorId! <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('ID Pasien tidak valid'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PrescriptionScreen(
+                      patientId: widget.doctorId, // Jika doctorId adalah ID Pasien
+                      patientName: widget.partnerName,
+                      consultationId: _activeConsultationId,
+                      patientBirthDate: widget.patientBirthDate,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
 }
 
 class ChatBubble extends StatelessWidget {

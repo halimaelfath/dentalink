@@ -21,7 +21,46 @@ class ApiService {
     return headers;
   }
 
-  // Helper method untuk handle response
+  // ---------------------------------------------------------------------------
+  // [BARU DITAMBAHKAN] Fungsi Public handleResponse untuk ResepService
+  // ---------------------------------------------------------------------------
+  dynamic handleResponse(http.Response response) {
+    // Mencoba decode body response
+    dynamic body;
+    try {
+      body = json.decode(response.body);
+    } catch (e) {
+      // Jika response bukan JSON valid
+      body = {'message': 'Terjadi kesalahan pada server (Format Invalid)'};
+    }
+
+    // Cek Status Code
+    switch (response.statusCode) {
+      case 200:
+      case 201:
+        // Sukses: Kembalikan isi body (JSON)
+        return body;
+      case 400:
+        throw ApiException(body['message'] ?? 'Bad Request', response.statusCode);
+      case 401:
+      case 403:
+        throw ApiException(body['message'] ?? 'Unauthorized', response.statusCode);
+      case 404:
+        throw ApiException(body['message'] ?? 'Not Found', response.statusCode);
+      case 500:
+        throw ApiException(body['message'] ?? 'Server Error', response.statusCode);
+      default:
+        // Jika kode error tidak dikenali, lempar ke private handler Anda yang lebih detail
+        // atau throw error standar
+        if (response.statusCode >= 400) {
+             throw ApiException(body['message'] ?? 'Terjadi kesalahan', response.statusCode);
+        }
+        return body;
+    }
+  }
+  // ---------------------------------------------------------------------------
+
+  // Helper method Private bawaan Anda (Tetap ada untuk Login/Register)
   Map<String, dynamic> _handleResponse(http.Response response) {
     final statusCode = response.statusCode;
     Map<String, dynamic> body;

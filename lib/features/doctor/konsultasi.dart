@@ -489,7 +489,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                   partnerName: patient.name, // Pass the patient's name as partnerName
                   partnerRole: patient.role, // Pass the patient's role
                   partnerAvatar: patient.avatar, // Pass the patient's avatar
-                  isOnline: patient.isOnline, // Pass the patient's online status
+                  isOnline: patient.isOnline, 
+                  
+                // Pass the patient's online status
                 ),
               ),
             );

@@ -1,585 +1,478 @@
-// --- PASTE SELURUH KODE INI KE resep.dart ---
-
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb; // Untuk cek platform Web
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:google_fonts/google_fonts.dart'; // Tambahkan import Google Fonts
-import 'package:flutter_quill/flutter_quill.dart' as quill; // Import flutter_quill
+import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:intl/intl.dart';
+
+// Import Service & Auth (Sesuaikan path import Anda)
+import '../../../core/services/resep_service.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/constants/api_constants.dart';
 
 class PrescriptionScreen extends StatefulWidget {
-  const PrescriptionScreen({super.key});
+  final int? patientId;
+  final String? patientName;
+  final String? patientBirthDate; // 🔹 UBAH DARI patientAge KE patientBirthDate
+  final int? consultationId;
+
+  const PrescriptionScreen({
+    super.key,
+    this.patientId,
+    this.patientName,
+    this.patientBirthDate, // 🔹 Terima string tanggal (Format: YYYY-MM-DD)
+    this.consultationId,
+  });
 
   @override
   State<PrescriptionScreen> createState() => _PrescriptionScreenState();
 }
 
 class _PrescriptionScreenState extends State<PrescriptionScreen> {
-  // Inisialisasi controller dengan document kosong
-  final quill.QuillController _textController = quill.QuillController(
-    document: quill.Document(),
-    selection: const TextSelection(baseOffset: 0, extentOffset: 0),
-  );
-  final TextEditingController _sipController = TextEditingController();
-  final FocusNode _editorFocusNode = FocusNode();
+  final ResepService _resepService = ResepService();
+  final AuthService _authService = AuthService();
+  
+  bool _isLoading = false;
+  String? _doctorName;
 
-  final List<String> _history = [];
-  int _historyIndex = -1;
-
-  final ImagePicker _picker = ImagePicker();
-  final List<XFile> _attachments = [];
+  // Controllers
+  final List<Map<String, TextEditingController>> _medicineControllers = [];
+  final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _diagnosisController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _saveHistory(); // Simpan state awal
-    // Listener untuk mendeteksi perubahan teks dan seleksi
-    _textController.addListener(_handleTextChange);
-    _sipController.addListener(_saveHistory);
+    print("=== CEK DATA DI RESEP ===");
+    print("1. Diterima ID Pasien: ${widget.patientId}");
+    print("2. Diterima Tgl Lahir: ${widget.patientBirthDate}");
+    print("=============================");
+    _addMedicineRow();
+    _loadDoctorInfo();
   }
-
-  // Listener dipisah agar bisa handle perubahan seleksi juga (untuk update tombol bold)
-  void _handleTextChange() {
-    _saveHistory();
-    // Update UI tombol bold berdasarkan style saat ini
-    // Memanggil setState() di sini akan rebuild seluruh UI setiap ketikan,
-    // Kita panggil setState() hanya saat undo/redo/format saja.
-    // setState(() {});
-  }
-
-  void _saveHistory() {
-    String combinedText =
-        '${_textController.document.toPlainText()}|||${_sipController.text}';
-    // Hanya simpan jika ada perubahan dari state terakhir di history
-    if (_history.isEmpty || (_historyIndex >= 0 && combinedText != _history[_historyIndex])) {
-        // Hapus history setelah index saat ini jika ada pengetikan baru setelah undo
-        while (_history.length > _historyIndex + 1) {
-            _history.removeLast();
-        }
-        _history.add(combinedText);
-        _historyIndex = _history.length - 1;
-
-        // Update UI tombol undo/redo setelah state baru disimpan
-        // Kita panggil setState hanya jika perlu update UI tombol undo/redo
-        // Ini lebih efisien daripada memanggilnya setiap ketikan
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() {});
-        });
-
-    } else if (_history.isEmpty) {
-        // Simpan state awal jika history kosong
-        _history.add(combinedText);
-        _historyIndex = 0;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() {}); // Update UI tombol undo/redo
-        });
-    }
-  }
-
 
   @override
   void dispose() {
-    _textController.removeListener(_handleTextChange);
-    _sipController.removeListener(_saveHistory);
-    _textController.dispose();
-    _sipController.dispose();
-    _editorFocusNode.dispose();
+    for (var row in _medicineControllers) {
+      row['medication_name']?.dispose();
+      row['dosage']?.dispose();
+      row['frequency']?.dispose();
+      row['duration']?.dispose();
+    }
+    _notesController.dispose();
+    _diagnosisController.dispose();
     super.dispose();
   }
 
+  // 🔹 FUNGSI BARU: MENGHITUNG UMUR
+  String _calculateAge(String? birthDateString) {
+    if (birthDateString == null || birthDateString.isEmpty) {
+      return "-";
+    }
+    try {
+      // Parsing string "1990-05-20" menjadi DateTime
+      DateTime birthDate = DateTime.parse(birthDateString);
+      DateTime today = DateTime.now();
+
+      int age = today.year - birthDate.year;
+
+      // Cek apakah ulang tahun tahun ini sudah lewat atau belum
+      if (today.month < birthDate.month ||
+          (today.month == birthDate.month && today.day < birthDate.day)) {
+        age--;
+      }
+
+      return "$age Tahun";
+    } catch (e) {
+      print("Error parsing date: $e");
+      return "-"; // Jika format tanggal salah
+    }
+  }
+
+  // --- LOAD INFO DOKTER ---
+  Future<void> _loadDoctorInfo() async {
+    try {
+      final token = _authService.getAccessToken();
+      if (token == null) return;
+
+      var response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}/doctor/profile'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode != 200) {
+        response = await http.get(
+          Uri.parse('${ApiConstants.baseUrl}/user/profile'),
+          headers: {'Authorization': 'Bearer $token'},
+        );
+      }
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final profile = data['data'];
+          final userObj = profile['user'] ?? profile; 
+          String? name = userObj['full_name'] ?? userObj['name'];
+
+          if (name != null) {
+            if (!name.toLowerCase().startsWith('dr.')) {
+              name = 'dr. $name';
+            }
+            setState(() => _doctorName = name);
+          }
+        }
+      }
+    } catch (e) {
+      setState(() => _doctorName = 'Dokter');
+    }
+  }
+
+  String _getMonthName(int month) {
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    return (month >= 1 && month <= 12) ? months[month - 1] : '';
+  }
+
+  // --- LOGIKA FORM OBAT ---
+  void _addMedicineRow() {
+    setState(() {
+      _medicineControllers.add({
+        'medication_name': TextEditingController(),
+        'dosage': TextEditingController(),
+        'frequency': TextEditingController(),
+        'duration': TextEditingController(),
+      });
+    });
+  }
+
+  void _removeMedicineRow(int index) {
+    if (_medicineControllers.length > 1) {
+      setState(() {
+        _medicineControllers[index]['medication_name']?.dispose();
+        _medicineControllers[index]['dosage']?.dispose();
+        _medicineControllers[index]['frequency']?.dispose();
+        _medicineControllers[index]['duration']?.dispose();
+        _medicineControllers.removeAt(index);
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Minimal harus ada 1 obat dalam resep")),
+      );
+    }
+  }
+
+  // --- LOGIKA KIRIM (SEND) ---
+  Future<void> _sendPrescription() async {
+    List<Map<String, dynamic>> itemsToSend = [];
+
+    for (int i = 0; i < _medicineControllers.length; i++) {
+      var row = _medicineControllers[i];
+      String medicationName = row['medication_name']!.text.trim();
+      String dosage = row['dosage']!.text.trim();
+      String frequency = row['frequency']!.text.trim();
+      String duration = row['duration']!.text.trim();
+
+      if (medicationName.isEmpty || dosage.isEmpty || frequency.isEmpty || duration.isEmpty) {
+        _showError("Obat #${i + 1}: Semua kolom wajib diisi!");
+        return;
+      }
+
+      itemsToSend.add({
+        'medication_name': medicationName,
+        'dosage': dosage,
+        'frequency': frequency,
+        'duration': duration,
+      });
+    }
+
+    if (itemsToSend.isEmpty) {
+      _showError("Daftar obat tidak boleh kosong.");
+      return;
+    }
+
+    if (widget.consultationId == null) {
+      _showError("Gagal: Tidak terhubung ke sesi chat. Kembali dan coba lagi.");
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final token = _authService.getAccessToken();
+      if (token == null || token.isEmpty) throw Exception("Sesi habis, login ulang.");
+
+      await _resepService.createResepStructured(
+        token: token,
+        items: itemsToSend,
+        consultationId: widget.consultationId,
+        notes: _notesController.text.trim(),
+        initialDiagnosis: _diagnosisController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Resep berhasil dikirim!'), backgroundColor: Colors.green),
+      );
+
+      Navigator.pop(context, true);
+
+    } catch (e) {
+      String errorMessage = "Gagal mengirim resep.";
+      if (e.toString().contains("ApiException")) {
+         errorMessage = e.toString();
+      }
+      if (mounted) _showError(errorMessage);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  // ==================== TAMPILAN UI ====================
+
   @override
   Widget build(BuildContext context) {
+    String displayName = widget.patientName ?? "Pasien";
+    
+    // 🔹 PANGGIL FUNGSI HITUNG DI SINI
+    String displayAge = _calculateAge(widget.patientBirthDate); 
+    
+    bool isButtonEnabled = !_isLoading && widget.consultationId != null;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFDFD),
+      backgroundColor: const Color(0xFFF8F9FB),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1.0,
-        automaticallyImplyLeading: false,
-        leadingWidth: 130,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16.0, top: 8.0, bottom: 8.0),
-          child: Row(
-            children: [
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF84BCEA),
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  child: const Icon(
-                    Icons.chevron_left,
-                    color: Color(0xFF2158A1),
-                    size: 24,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Text(
-                  "Kembali",
-                  style: GoogleFonts.poppins(
-                    color: const Color(0xFF2158A1),
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        title: const Text("Buat Resep", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w600)),
+        backgroundColor: const Color(0xFFF8F9FB),
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.blue),
         ),
         actions: [
           Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: ElevatedButton(
-              onPressed: () {
-                _sendPrescription();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4DAFFF),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.0),
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Center(
+              child: ElevatedButton(
+                onPressed: isButtonEnabled ? _sendPrescription : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 ),
+                child: _isLoading
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : Text("Kirim", style: GoogleFonts.instrumentSans(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
               ),
-              child: const Text("Kirim Resep"),
             ),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            _buildKopResepCard(),
-            _buildEditorToolbar(),
-            _buildResepInputArea(), // <-- Isinya sudah diperbaiki
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- FUNGSI LOGIKA ---
-
-  void _sendPrescription() {
-    String prescriptionText = _textController.document.toPlainText();
-    // TODO: Implementasi logika pengiriman resep (misal ke API)
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Resep berhasil dikirim "$prescriptionText" dengan ${_attachments.length} lampiran!'),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
-
-  Future<void> _pickImage() async {
-    try {
-      final XFile? pickedFile = await _picker.pickImage(
-        source: ImageSource.gallery,
-      );
-
-      if (pickedFile != null) {
-        setState(() {
-          _attachments.add(pickedFile);
-        });
-        _saveHistory(); // Simpan state setelah menambah lampiran
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal mengambil gambar: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  void _toggleBold() {
-    final isApplied = _textController.getSelectionStyle().containsKey(quill.Attribute.bold.key);
-
-    // Toggle format pada teks yang diseleksi atau pada style pengetikan berikutnya
-    if (isApplied) {
-      _textController.formatSelection(quill.Attribute.clone(quill.BoldAttribute(), null));
-    } else {
-      _textController.formatSelection(quill.BoldAttribute());
-    }
-    // Update tombol bold setelah format
-    setState(() {});
-    // _saveHistory() akan dipanggil oleh listener
-  }
-
-
-  void _undoAction() {
-    if (_historyIndex > 0) {
-      _historyIndex--;
-      _restoreStateFromHistory();
-    }
-  }
-
-  void _redoAction() {
-    if (_historyIndex < _history.length - 1) {
-      _historyIndex++;
-      _restoreStateFromHistory();
-    }
-  }
-
-  void _restoreStateFromHistory() {
-    // Hentikan listener sementara
-    _textController.removeListener(_handleTextChange);
-    _sipController.removeListener(_saveHistory);
-
-    String historyText = _history[_historyIndex];
-    List<String> parts = historyText.split('|||');
-    String newQuillText = parts.isNotEmpty ? parts[0] : '';
-    String newSipText = parts.length > 1 ? parts[1] : '';
-
-    // Simpan posisi kursor saat ini
-    final currentSelection = _textController.selection;
-
-    // Restore state
-    _textController.document = quill.Document()..insert(0, newQuillText);
-    _sipController.text = newSipText;
-
-    // Coba kembalikan kursor ke posisi sebelumnya (atau ke akhir jika tidak valid)
-    try {
-      // Gunakan ChangeSource.local (lowercase based on common pattern)
-      _textController.updateSelection(currentSelection, quill.ChangeSource.local);
-      // Jika kursor jadi tidak valid setelah teks berubah, pindah ke akhir
-      if(!_textController.selection.isValid || _textController.selection.baseOffset > _textController.document.length){
-         _textController.moveCursorToEnd();
-      }
-    } catch (e){
-        _textController.moveCursorToEnd(); // Fallback ke akhir
-    }
-
-    _sipController.selection = TextSelection.fromPosition(
-      TextPosition(offset: _sipController.text.length),
-    );
-
-    // Aktifkan kembali listener
-    _textController.addListener(_handleTextChange);
-    _sipController.addListener(_saveHistory);
-
-    // Update UI (terutama untuk tombol undo/redo dan bold)
-    setState(() {});
-  }
-
-
-  // --- WIDGET BUILDER ---
-
-  Widget _buildKopResepCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Kop Resep",
-            style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8.0),
-          const Text(
-            "14 Oktober 2025  |  20:33", // Format waktu diperbaiki
-            style: TextStyle(color: Colors.grey, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEditorToolbar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center, // Pusatkan tombol
-        children: [
-          _buildToolbarButton(Icons.image_outlined, _pickImage),
-          _buildToolbarButton(Icons.format_bold, _toggleBold, color: _getBoldButtonColor()),
-          _buildToolbarButton(Icons.undo, _undoAction, canExecute: _historyIndex > 0),
-          _buildToolbarButton(Icons.redo, _redoAction, canExecute: _historyIndex < _history.length - 1),
-        ],
-      ),
-    );
-  }
-
-
-  Color? _getBoldButtonColor() {
-    // Cek apakah style bold aktif pada seleksi saat ini ATAU akan aktif saat mengetik
-    try {
-      final style = _textController.getSelectionStyle();
-      final isAppliedOnSelection = style.containsKey(quill.Attribute.bold.key);
-      final isToggledForTyping = _textController.toggledStyle.containsKey(quill.Attribute.bold.key);
-
-      if (isAppliedOnSelection || isToggledForTyping) {
-        return const Color(0xFF2563EB); // Biru
-      }
-    } catch (e) {
-      // Tangani error jika controller belum siap (jarang terjadi)
-      // debugPrint("Error getting selection style: $e");
-    }
-    return null; // Default
-  }
-
-  Widget _buildToolbarButton(IconData icon, VoidCallback onPressed,
-      {Color? color, bool canExecute = true}) {
-    return Container(
-      margin: const EdgeInsets.only(right: 8.0),
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(8.0),
-      ),
-      child: IconButton(
-        // Nonaktifkan tombol jika canExecute false (untuk undo/redo)
-        onPressed: canExecute ? onPressed : null,
-        icon: Icon(
-          icon,
-          // Warna abu-abu jika dinonaktifkan
-          color: canExecute ? (color ?? Colors.black54) : Colors.grey[400],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAttachmentList() {
-    if (_attachments.isEmpty) {
-      return const SizedBox.shrink(); // Jangan tampilkan apa-apa jika kosong
-    }
-    return Container(
-      height: 100, // Sedikit lebih kecil agar pas
-      padding: const EdgeInsets.only(top: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Lampiran:",
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded( // Agar bisa di-scroll jika banyak
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal, // Scroll horizontal
-              itemCount: _attachments.length,
-              itemBuilder: (context, index) {
-                final file = _attachments[index];
-                return Container(
-                  margin: const EdgeInsets.only(right: 8.0), // Jarak antar gambar
-                  child: Stack( // Gunakan Stack untuk tombol hapus
-                    alignment: Alignment.topRight,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8.0),
-                        child: kIsWeb
-                            ? Image.network( // Tampilkan gambar dari Web
-                                file.path,
-                                width: 70, // Ukuran thumbnail disesuaikan
-                                height: 70,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                    width: 70, height: 70, color: Colors.grey[200],
-                                    child: Icon(Icons.broken_image, color: Colors.grey[400])),
-                              )
-                            : Image.file( // Tampilkan gambar dari file (Mobile/Desktop)
-                                File(file.path),
-                                width: 70,
-                                height: 70,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                    width: 70, height: 70, color: Colors.grey[200],
-                                    child: Icon(Icons.broken_image, color: Colors.grey[400])),
-                              ),
-                      ),
-                      // Tombol Hapus (X)
-                      Container(
-                        margin: const EdgeInsets.all(4.0),
-                        decoration: BoxDecoration(
-                           color: Colors.black.withValues(alpha: 0.6), // Sedikit lebih gelap
-                           shape: BoxShape.circle,
-                        ),
-                        // Perkecil ukuran target tap
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: InkWell(
-                            onTap: () {
-                              setState(() {
-                                _attachments.removeAt(index);
-                              });
-                              _saveHistory(); // Simpan state setelah hapus lampiran
-                            },
-                            child: const Icon(Icons.close, color: Colors.white, size: 14), // Perkecil ikon
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-  // --- INI ADALAH FUNGSI YANG DIPERBAIKI ---
-  Widget _buildResepInputArea() {
-    return Expanded(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: Colors.grey[300]!),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Info Dokter
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 60,
-                  child: Text(
-                    "Dokter",
-                    style: const TextStyle(
-                      color: Colors.black87,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                Text(
-                  ": ",
-                  style: GoogleFonts.instrumentSans(
-                    color: Colors.black87,
-                    fontSize: 14,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    "Auto Fill Name Doktr", // Harusnya ini dinamis nanti
-                    style: GoogleFonts.instrumentSans(
-                      color: Colors.black87,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4.0),
-
-            // Info SIP
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(
-                  width: 60,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 2.0), // Sesuaikan padding agar lurus
-                    child: Text(
-                      "SIP",
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2.0), // Sesuaikan padding agar lurus
-                  child: Text(
-                    ": ",
-                    style: GoogleFonts.instrumentSans(
-                      color: Colors.black87,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _sipController,
-                    decoration: InputDecoration(
-                      hintText: "Masukkan nomor SIP",
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero, // Hapus padding default
-                      hintStyle: GoogleFonts.instrumentSans(
-                        fontSize: 14,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    style: GoogleFonts.instrumentSans(
-                      color: Colors.black87,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12.0),
-
-            // --- PERBAIKAN AREA EDITOR QUILL ---
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.grey[100], // Background abu-abu
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-                child: Stack(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // --- CARD DOKTER ---
+              Container(
+                width: double.infinity, // Memastikan lebar penuh
+                padding: const EdgeInsets.all(16),
+                decoration: _boxDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, // Rata kiri
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: quill.QuillEditor(
-                        controller: _textController,
-                        scrollController: ScrollController(),
-                        focusNode: _editorFocusNode,
-                      ),
-                    ),
-                    // Placeholder teks yang hilang saat user mulai ketik
-                    if (_textController.document.toPlainText().replaceAll('\n', '').trim().isEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12.0),
-                        child: Text(
-                          "Tulis Resep Disini...",
-                          style: GoogleFonts.instrumentSans(
-                            color: Colors.grey,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
+                    Text("Klinik Gigi DentaLink", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.bold, fontSize: 18, color: const Color(0xFF2158A1))),
+                    const Divider(height: 20, thickness: 0.5),
+                    _buildInfoRow("Dokter", _doctorName ?? "Loading..."),
+                    const SizedBox(height: 10),
+                    _buildInfoRow("Tanggal", "${DateTime.now().day} ${_getMonthName(DateTime.now().month)} ${DateTime.now().year}"),
                   ],
                 ),
               ),
-            ),
-            // --- AKHIR PERBAIKAN AREA EDITOR ---
 
-            // Daftar lampiran
-            _buildAttachmentList(),
-          ],
+              const SizedBox(height: 20),
+
+              // --- DATA PASIEN (FIXED) ---
+              Container(
+                width: double.infinity, // ✅ FIX: Memaksa container memenuhi lebar layar
+                padding: const EdgeInsets.all(16),
+                decoration: _boxDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, // ✅ FIX: Konten rata kiri
+                  children: [
+                    _buildInfoRow("Nama Pasien", ": $displayName"),
+                    const SizedBox(height: 8),
+                    _buildInfoRow("Umur", ": $displayAge"),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // --- DIAGNOSIS ---
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: _boxDecoration(),
+                child: TextField(
+                  controller: _diagnosisController,
+                  maxLines: 3,
+                  style: GoogleFonts.instrumentSans(fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: "Masukkan diagnosis awal di sini...",
+                    hintStyle: GoogleFonts.instrumentSans(color: Colors.grey[400]),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Text("Daftar Obat", style: GoogleFonts.instrumentSans(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              const SizedBox(height: 10),
+
+              // --- LIST OBAT ---
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _medicineControllers.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 15),
+                itemBuilder: (context, index) => _buildPrescriptionItem(index),
+              ),
+
+              const SizedBox(height: 20),
+
+              // --- TOMBOL TAMBAH ---
+              Center(
+                child: TextButton.icon(
+                  onPressed: _addMedicineRow,
+                  icon: const Icon(Icons.add_circle_outline, color: Color(0xFF2158A1)),
+                  label: Text("Tambah Obat Lain", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 15, color: const Color(0xFF2158A1))),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2158A1))),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // --- CATATAN DOKTER ---
+              Text("Catatan Tambahan (Opsional)", style: GoogleFonts.instrumentSans(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity, // Memastikan lebar penuh
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: _boxDecoration(),
+                child: TextField(
+                  controller: _notesController,
+                  maxLines: 4,
+                  style: GoogleFonts.instrumentSans(fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: "Tulis instruksi khusus untuk pasien di sini...",
+                    hintStyle: GoogleFonts.instrumentSans(color: Colors.grey[400]),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  // Helper Widget untuk Item Resep
+  Widget _buildPrescriptionItem(int index) {
+    return Container(
+      width: double.infinity, // Memastikan lebar penuh
+      padding: const EdgeInsets.all(16),
+      decoration: _boxDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text("Obat #${index + 1}", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF2158A1))),
+              if (_medicineControllers.length > 1)
+                InkWell(
+                  onTap: () => _removeMedicineRow(index),
+                  child: const Icon(Icons.close, color: Colors.red, size: 20),
+                ),
+            ],
+          ),
+          const Divider(height: 20),
+          _buildTextField("Nama Obat", "Contoh: Paracetamol", _medicineControllers[index]['medication_name']!),
+          const SizedBox(height: 12),
+          _buildTextField("Dosis", "Contoh: 500mg", _medicineControllers[index]['dosage']!),
+          const SizedBox(height: 12),
+          _buildTextField("Frekuensi", "Contoh: 3x sehari", _medicineControllers[index]['frequency']!),
+          const SizedBox(height: 12),
+          _buildTextField("Durasi", "Contoh: 3 hari", _medicineControllers[index]['duration']!),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextField(String label, String hint, TextEditingController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.instrumentSans(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[700])),
+        const SizedBox(height: 6),
+        Container(
+          height: 45,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: TextField(
+            controller: controller,
+            style: GoogleFonts.instrumentSans(fontSize: 14, color: Colors.black87),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: GoogleFonts.instrumentSans(fontSize: 13, color: Colors.grey[400]),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.only(bottom: 7),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInfoRow(String title, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: GoogleFonts.instrumentSans(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[700])),
+        const SizedBox(height: 2),
+        Text(value, style: GoogleFonts.instrumentSans(fontSize: 14, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  BoxDecoration _boxDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.grey.shade300),
+      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 6, offset: const Offset(0, 2))],
     );
   }
 }

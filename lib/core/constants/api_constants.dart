@@ -22,4 +22,5 @@ class ApiConstants {
 
   // Users endpoints
   static const String USERS = '${BASE_URL}/users';
+  static const String resepEndpoint = '/prescriptions';
 }
