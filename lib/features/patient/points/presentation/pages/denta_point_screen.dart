@@ -509,14 +509,6 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '$availablePoints points expiring on 31/12/2023',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.8),
-                fontSize: 14,
-              ),
-            ),
             const SizedBox(height: 12),
             Text(
               '$vouchersAvailable vouchers available',

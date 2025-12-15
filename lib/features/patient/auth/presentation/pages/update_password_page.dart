@@ -1,5 +1,5 @@
 import 'package:dentalink/core/services/api_service.dart';
-import 'package:dentalink/features/patient/auth/presentation/pages/login_page.dart';
+import 'package:dentalink/screens/login_screen.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
@@ -255,7 +255,7 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                             //? Navigasi Login
                             Navigator.of(context).pushReplacement(
                               MaterialPageRoute(
-                                builder: (context) => const LoginPage(),
+                                builder: (context) => const LoginScreen(),
                               ),
                             );
                           } catch (e) {

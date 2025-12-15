@@ -104,8 +104,7 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
     final fullDateTime = "$timeStr, $dateStr";
 
     final treatmentList = widget.treatmentNames ?? [];
-    final userComplaint =
-        widget.complaint ?? '';
+    final userComplaint = widget.complaint ?? '';
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -195,28 +194,22 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Gambar Klinik
+                    // Icon Klinik (tanpa gambar)
                     Padding(
                       padding: const EdgeInsets.all(12.0),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          clinic['image'] ?? 'assets/images/30.png',
-                          width: double.infinity,
-                          height: 150,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                height: 150,
-                                color: Colors.grey[300],
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.image,
-                                    size: 50,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ),
+                      child: Container(
+                        width: double.infinity,
+                        height: 150,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE3F2FD),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.local_hospital,
+                            size: 56,
+                            color: Color(0xFF2158A1),
+                          ),
                         ),
                       ),
                     ),
@@ -275,7 +268,8 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                                     .toList(),
                               ),
                             ),
-                          if (treatmentList.isNotEmpty) const SizedBox(height: 16),
+                          if (treatmentList.isNotEmpty)
+                            const SizedBox(height: 16),
 
                           // Hanya tampilkan keluhan jika ada
                           if (userComplaint.isNotEmpty) ...[

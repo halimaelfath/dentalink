@@ -523,9 +523,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         obscureText: obscure,
         keyboardType: keyboardType,
         decoration: InputDecoration(
-          hintText: label,
-          hintStyle: const TextStyle(
+          labelText: label,
+          labelStyle: const TextStyle(
             color: Color(0xFFA0A0A0),
+            fontFamily: "InstrumentSans",
+          ),
+          floatingLabelStyle: const TextStyle(
+            color: Color(0xFF2158A1),
+            fontWeight: FontWeight.w600,
             fontFamily: "InstrumentSans",
           ),
           fillColor: const Color(0xFFF4F4F4),

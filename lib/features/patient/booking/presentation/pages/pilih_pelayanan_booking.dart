@@ -646,16 +646,14 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              widget.clinicData['image'] ?? 'assets/images/logo.png',
+            child: Container(
               width: 80,
               height: 80,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 80,
-                height: 80,
-                color: Colors.grey[300],
-                child: const Icon(Icons.image_not_supported),
+              color: const Color(0xFFE3F2FD), // biru muda selaras list klinik
+              child: const Icon(
+                Icons.local_hospital,
+                color: Color(0xFF2158A1),
+                size: 36, // ikon lebih besar
               ),
             ),
           ),

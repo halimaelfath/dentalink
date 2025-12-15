@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 // 🔹 Import Model Data yang Benar
 import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
+import '/features/patient/layouts/navbar.dart';
 
 // 🔹 Warna tema
 const Color blueDark = Color(0xFF2158A1);
@@ -37,7 +38,15 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     InkWell(
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MainPage(initialIndex: 2),
+                          ),
+                          (route) => false,
+                        );
+                      },
                       borderRadius: BorderRadius.circular(8),
                       child: const SizedBox(
                         width: 36, height: 36,

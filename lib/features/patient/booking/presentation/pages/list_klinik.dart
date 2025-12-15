@@ -82,7 +82,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'lat': c.latitude ?? -6.200000,
           'lng': c.longitude ?? 106.816666,
           'jam': '07:00-19:00',
-          'image': 'assets/images/30.png',
         };
       }).toList();
 
@@ -150,7 +149,6 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'lat': c.latitude ?? -6.200000, // fallback kalau null
           'lng': c.longitude ?? 106.816666,
           'jam': '07:00-19:00',
-          'image': 'assets/images/30.png',
         };
       }).toList();
 
@@ -721,12 +719,10 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           width: 30,
           height: 30,
           child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.blue,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD32F2F), // merah untuk lokasi user
               shape: BoxShape.circle,
-              border: Border.fromBorderSide(
-                BorderSide(color: Colors.white, width: 2),
-              ),
+              border: Border.all(color: Colors.white, width: 2),
             ),
             child: const Icon(
               Icons.location_pin,
@@ -796,7 +792,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
             width: 35,
             height: 35,
             decoration: BoxDecoration(
-              color: Colors.red.withValues(alpha: 0.8),
+              color: const Color(0xFF4AA3FF), // biru terang
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
             ),
@@ -896,124 +892,130 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.25),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(16),
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(16.0),
-            child: SizedBox(
-              width: 70,
-              height: 180,
-              child: Image.asset(
-                clinic['image'],
-                width: 60,
-                height: 140,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 100,
-                    height: 140,
-                    color: Colors.grey.shade200,
-                    child: const Icon(
-                      Icons.local_hospital,
-                      color: Colors.grey,
-                      size: 45,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          title: Text(
-            clinic['nama'],
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: Colors.black,
-            ),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    distance != '-' ? "~$distance km • " : "",
-                    style: const TextStyle(
-                      fontFamily: 'Istok Web',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 13,
-                      color: Colors.black,
-                    ),
-                  ),
-                  Text(
-                    "$jam • ",
-                    style: const TextStyle(
-                      fontFamily: 'Istok Web',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 13,
-                      color: Colors.black,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      statusText,
-                      style: TextStyle(
-                        fontFamily: 'Istok Web',
-                        fontSize: 12,
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                clinic['alamat'],
-                style: const TextStyle(
-                  fontFamily: 'Instrument Sans',
-                  fontWeight: FontWeight.w400,
-                  fontSize: 13,
-                  color: Colors.black,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
           onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) =>
-                    DateBookingScreen(clinicData: clinic), // Map dikirim
+                builder: (context) => DateBookingScreen(clinicData: clinic),
               ),
             );
           },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.grey.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE3F2FD), // biru muda
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.local_hospital,
+                          color: Color(0xFF2158A1), // biru utama
+                          size: 32,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            clinic['nama'],
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                distance != '-' ? "~$distance km • " : "",
+                                style: const TextStyle(
+                                  fontFamily: 'Istok Web',
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 13,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              Text(
+                                "$jam • ",
+                                style: const TextStyle(
+                                  fontFamily: 'Istok Web',
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 13,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  statusText,
+                                  style: TextStyle(
+                                    fontFamily: 'Istok Web',
+                                    fontSize: 12,
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            clinic['alamat'],
+                            style: const TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              fontWeight: FontWeight.w400,
+                              fontSize: 13,
+                              color: Colors.black,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

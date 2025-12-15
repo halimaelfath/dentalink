@@ -149,13 +149,22 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: InputDecoration(
                     labelText: "Email",
                     labelStyle: const TextStyle(color: Color(0xFFA0A0A0)),
-                    hintText: "Email",
-                    hintStyle: const TextStyle(color: Color(0xFFA0A0A0)),
+                    floatingLabelStyle: const TextStyle(
+                      color: Color(0xFF2158A1),
+                      fontWeight: FontWeight.w600,
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFF0F0F0),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF2158A1),
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -169,8 +178,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: InputDecoration(
                     labelText: "Password",
                     labelStyle: const TextStyle(color: Color(0xFFA0A0A0)),
-                    hintText: "Password",
-                    hintStyle: const TextStyle(color: Color(0xFFA0A0A0)),
+                    floatingLabelStyle: const TextStyle(
+                      color: Color(0xFF2158A1),
+                      fontWeight: FontWeight.w600,
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFF0F0F0),
                     suffixIcon: IconButton(
@@ -190,6 +201,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF2158A1),
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),

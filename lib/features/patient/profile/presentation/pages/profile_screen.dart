@@ -365,26 +365,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(
-                    Icons.calendar_today_outlined,
-                    color: Colors.black,
-                  ),
-                  title: const Text("Riwayat Booking", style: titleStyle),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    color: Colors.black,
-                  ),
-                  onTap: () => Navigator.pushNamed(context, '/riwayat-booking'),
-                  contentPadding: listTilePadding,
-                ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                  color: Colors.black12,
-                ),
-                ListTile(
                   leading: const Icon(Icons.access_time, color: Colors.black),
                   title: const Text("Riwayat Konsultasi", style: titleStyle),
                   trailing: const Icon(

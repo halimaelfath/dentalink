@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 // 🔹 Import Model & Service (Pastikan path sesuai)
 import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 import '/core/services/booking_schedule_service.dart';
+import '/features/patient/layouts/navbar.dart';
 
 // 🔹 Warna tema
 const Color blueDark = Color(0xFF2158A1);
@@ -42,7 +43,15 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     InkWell(
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MainPage(initialIndex: 2),
+                          ),
+                          (route) => false,
+                        );
+                      },
                       borderRadius: BorderRadius.circular(8),
                       child: const SizedBox(
                         width: 36, height: 36,
@@ -281,13 +290,18 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                           final success = await BookingService().cancelBooking(booking.id);
 
                           if (success) {
-                            // 5. API Sukses -> Tutup Halaman Detail
-                            // Kirim 'true' agar halaman list me-refresh diri
                             debugPrint("✅ Sukses Cancel! Menutup halaman detail...");
-                            navigator.pop(true); 
-                            
                             messenger.showSnackBar(
-                              const SnackBar(content: Text("Booking berhasil dibatalkan"), backgroundColor: Colors.green),
+                              const SnackBar(
+                                content: Text("Booking berhasil dibatalkan"),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            navigator.pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) => const MainPage(initialIndex: 2),
+                              ),
+                              (route) => false,
                             );
                           } else {
                             debugPrint("❌ Gagal Cancel: API return false");

@@ -655,7 +655,7 @@ class _DentaPointCardState extends State<_DentaPointCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 116,
+      constraints: const BoxConstraints(minHeight: 116),
       width: MediaQuery.of(context).size.width - 42,
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -686,8 +686,9 @@ class _DentaPointCardState extends State<_DentaPointCard> {
               fontStyle: FontStyle.italic,
             ),
           ),
-          const Spacer(),
-          Center(
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
             child: _isLoading
                 ? const SizedBox(
                     width: 20,
@@ -697,37 +698,34 @@ class _DentaPointCardState extends State<_DentaPointCard> {
                       strokeWidth: 2,
                     ),
                   )
-                : Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          _formatCurrency(_points),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _formatCurrency(_points),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontFamily: 'InstrumentSans',
+                          fontWeight: FontWeight.bold,
+                          height: 1.0,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                          "Denta Point",
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 13,
                             fontFamily: 'InstrumentSans',
-                            fontWeight: FontWeight.bold,
-                            height: 1.0,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4.0, right: 20.0),
-                          child: Text(
-                            "Denta Point",
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13,
-                              fontFamily: 'InstrumentSans',
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
           ),
 
@@ -735,32 +733,30 @@ class _DentaPointCardState extends State<_DentaPointCard> {
           const SizedBox(height: 10),
 
           // Tombol Tukar Poin
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15.0),
+          SizedBox(
+            width: double.infinity,
             child: GestureDetector(
-              onTap: () {
-                Navigator.pushNamed(context, '/denta-points');
-              },
+              onTap: () => Navigator.pushNamed(context, '/denta-points'),
               child: Container(
-                height: 24, // Sedikit dipertinggi agar area tap lebih nyaman
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 14.0),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.0),
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+                  children: const [
                     Text(
                       "Tukar Poin menjadi Voucher",
                       style: TextStyle(
                         color: Colors.blue,
-                        fontSize: 10, // Font sedikit lebih jelas
+                        fontSize: 11,
                         fontFamily: 'InstrumentSans',
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 10),
+                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 12),
                   ],
                 ),
               ),

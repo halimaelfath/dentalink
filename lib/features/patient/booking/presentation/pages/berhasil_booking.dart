@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../layouts/navbar.dart'; // Import MainPage untuk navigasi dengan navbar
+import '/core/services/booking_schedule_service.dart';
+import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
+import '/features/patient/booking/presentation/pages/scheduled_detail_booking_screen.dart';
 
 class BookingBerhasilPage extends StatefulWidget {
   const BookingBerhasilPage({super.key});
@@ -27,6 +30,9 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
   // Animasi sparkle berkelanjutan untuk bintang
   late AnimationController _sparkleController;
   late Animation<double> _sparkleAnimation;
+
+  final BookingService _bookingService = BookingService();
+  bool _isFetchingDetail = false;
 
   // Posisi akhir bintang (keluar dari centang)
   final List<Offset> _starFinalPositions = [
@@ -160,6 +166,78 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
         _sparkleController.repeat(reverse: true);
       }
     });
+  }
+
+  Future<void> _goToLatestBookedDetail() async {
+    if (_isFetchingDetail) return;
+    setState(() {
+      _isFetchingDetail = true;
+    });
+
+    try {
+      final bookings = await _bookingService.getMyBookings();
+      final scheduled = bookings
+          .where((b) => b.status == BookingStatus.terjadwal)
+          .toList();
+
+      if (scheduled.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Belum ada booking berstatus booked")),
+          );
+        }
+        return;
+      }
+
+      DateTime? _parseDateTime(Booking bk) {
+        try {
+          final date = DateTime.tryParse(bk.date);
+          if (date == null) return null;
+          final parts = bk.time.split(':');
+          return DateTime(
+            date.year,
+            date.month,
+            date.day,
+            int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 0,
+            int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0,
+          );
+        } catch (_) {
+          return null;
+        }
+      }
+
+      Booking pickLatest(Booking a, Booking b) {
+        final da = _parseDateTime(a);
+        final db = _parseDateTime(b);
+        if (da != null && db != null) {
+          return da.isAfter(db) ? a : b;
+        }
+        return a.id >= b.id ? a : b;
+      }
+
+      final latest = scheduled.reduce(pickLatest);
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ScheduledDetailBookingScreen(booking: latest),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuka detail booking: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFetchingDetail = false;
+        });
+      }
+    }
   }
 
   @override
@@ -322,29 +400,23 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {
-                      // --- NAVIGASI KE PAGE TEMANMU ---
-                      // Ini placeholder. Temanmu yang merge nanti tinggal ganti
-                      // 'PlaceholderDetailPage' dengan nama class page buatannya.
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PlaceholderDetailPage(),
-                        ),
-                      );
-                    },
+                    onPressed: _isFetchingDetail ? null : _goToLatestBookedDetail,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: const Color(
-                        0xFF2158A1,
-                      ), // Warna teks biru
+                      foregroundColor: const Color(0xFF2158A1), // Warna teks biru
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
+                    child: _isFetchingDetail
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
                       "Lihat Detail Booking",
                       style: TextStyle(
                         fontFamily: 'Instrument Sans',
