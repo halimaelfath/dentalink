@@ -48,7 +48,7 @@ class VoucherService {
     } else {
       // Ambil pesan error dari server jika ada
       String errorMessage = 'Terjadi kesalahan tidak diketahui';
-      
+
       if (body is Map) {
         if (body.containsKey('message')) {
           errorMessage = body['message'];
@@ -67,14 +67,14 @@ class VoucherService {
 
   /// 0. Mengambil Saldo Poin Pasien (BARU DITAMBAHKAN)
   // --- FUNGSI getPatientPoints DI VoucherService.dart ---
-  
+
   Future<int> getPatientPoints() async {
     try {
       final headers = await _getHeaders();
-      
+
       // PERBAIKAN: Gunakan 'patient/patient/points' sesuai struktur api.php
       final response = await http.get(
-        Uri.parse('${ApiConstants.baseUrl}/patient/patient/points'), 
+        Uri.parse('${ApiConstants.baseUrl}/patient/patient/points'),
         headers: headers,
       );
 
@@ -85,8 +85,10 @@ class VoucherService {
         if (body.containsKey('points')) {
           return body['points']?.toInt() ?? 0;
         }
-        if (body.containsKey('data') && body['data'] is Map && body['data'].containsKey('points')) {
-             return body['data']['points']?.toInt() ?? 0;
+        if (body.containsKey('data') &&
+            body['data'] is Map &&
+            body['data'].containsKey('points')) {
+          return body['data']['points']?.toInt() ?? 0;
         }
       }
       return 0;
@@ -102,7 +104,7 @@ class VoucherService {
       final headers = await _getHeaders();
       // Pastikan endpoint di ApiConstants sudah benar (misal: /vouchers)
       final response = await http.get(
-        Uri.parse('${ApiConstants.baseUrl}/vouchers'), 
+        Uri.parse('${ApiConstants.baseUrl}/vouchers'),
         headers: headers,
       );
 
@@ -120,7 +122,7 @@ class VoucherService {
     } catch (e) {
       // Return list kosong biar UI tidak error/stuck jika katalog gagal
       debugPrint("Error Catalog: $e");
-      return []; 
+      return [];
     }
   }
 
@@ -129,7 +131,7 @@ class VoucherService {
     try {
       final headers = await _getHeaders();
       final response = await http.get(
-        Uri.parse('${ApiConstants.baseUrl}/patient/vouchers'), 
+        Uri.parse('${ApiConstants.baseUrl}/patient/vouchers'),
         headers: headers,
       );
 
@@ -141,8 +143,7 @@ class VoucherService {
       } else if (responseBody is List) {
         dataList = responseBody;
       }
-      return dataList.map((json) => Voucher.fromJson(json)).toList(); 
-
+      return dataList.map((json) => Voucher.fromJson(json)).toList();
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException('Gagal memuat voucher saya: $e', 0);
@@ -156,10 +157,11 @@ class VoucherService {
       // Endpoint POST untuk redeem voucher
       // Pastikan backend mengharapkan di /vouchers/redeem
       final response = await http.post(
-        Uri.parse('${ApiConstants.baseUrl}/vouchers/redeem'), 
+        Uri.parse('${ApiConstants.baseUrl}/vouchers/redeem'),
         headers: headers,
         body: json.encode({
-          'voucher_id': voucherId, // Mengirim ID sesuai format database (snake_case)
+          'voucher_id':
+              voucherId, // Mengirim ID sesuai format database (snake_case)
         }),
       );
 
@@ -168,7 +170,7 @@ class VoucherService {
         return true;
       } else {
         // Jika gagal (misal poin kurang), throw error
-        _handleResponse(response); 
+        _handleResponse(response);
         return false;
       }
     } catch (e) {

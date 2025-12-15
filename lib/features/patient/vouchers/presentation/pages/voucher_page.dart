@@ -65,12 +65,12 @@ class VoucherCard extends StatelessWidget {
       try {
         // 1. Ubah String dari database menjadi DateTime
         final DateTime date = DateTime.parse(voucher.expiresAt!);
-        
+
         // 2. Format manual ke "DD-MM-YYYY" (tanpa perlu package intl)
         // .padLeft(2, '0') gunanya agar tanggal '5' jadi '05'
-        final String formattedDate = 
+        final String formattedDate =
             "${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}";
-            
+
         expirationText = 'Berlaku s/d $formattedDate';
       } catch (e) {
         // Fallback jika parsing tanggal gagal
@@ -98,13 +98,16 @@ class VoucherCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(10.0),
           // onTap ditangani di ListView.builder agar logic navigasi terpusat
           // Tapi jika ingin di sini juga bisa, pastikan parameter navigasi lengkap
-          onTap: null, 
+          onTap: null,
           child: Column(
             children: [
               // Bagian ATAS: Gradien & Judul
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 12.0,
+                  ),
                   decoration: BoxDecoration(
                     gradient: _getGradientForVoucherType(voucher.type),
                     borderRadius: const BorderRadius.only(
@@ -140,7 +143,10 @@ class VoucherCard extends StatelessWidget {
               ),
               // Bagian BAWAH: Info Kadaluarsa
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 10.0,
+                ),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
@@ -153,10 +159,7 @@ class VoucherCard extends StatelessWidget {
                   children: [
                     const Text(
                       'Kedaluarsa :',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                     Text(
                       expirationText,
@@ -189,7 +192,7 @@ class VoucherPenggunaPage extends StatefulWidget {
 
 class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
   final TextEditingController _searchController = TextEditingController();
-  
+
   List<Voucher> _allVouchers = [];
   List<Voucher> _filteredVouchers = [];
   bool _isLoading = true;
@@ -207,9 +210,9 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
 
     try {
       final service = VoucherService();
-      
+
       // Mengambil daftar voucher MILIK user
-      final vouchers = await service.getUserVouchers(); 
+      final vouchers = await service.getUserVouchers();
 
       if (mounted) {
         setState(() {
@@ -223,9 +226,9 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memuat voucher: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal memuat voucher: $e')));
       }
     }
   }
@@ -238,9 +241,14 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
     } else {
       setState(() {
         _filteredVouchers = _allVouchers
-            .where((voucher) =>
-                voucher.title.toLowerCase().contains(query.toLowerCase()) ||
-                (voucher.description?.toLowerCase().contains(query.toLowerCase()) ?? false))
+            .where(
+              (voucher) =>
+                  voucher.title.toLowerCase().contains(query.toLowerCase()) ||
+                  (voucher.description?.toLowerCase().contains(
+                        query.toLowerCase(),
+                      ) ??
+                      false),
+            )
             .toList();
       });
     }
@@ -259,7 +267,11 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
         leading: Padding(
           padding: const EdgeInsets.only(top: 30.0),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, size: 20, color: Color(0xFF0047AB)),
+            icon: const Icon(
+              Icons.arrow_back_ios,
+              size: 20,
+              color: Color(0xFF0047AB),
+            ),
             onPressed: () {
               Navigator.pop(context);
             },
@@ -268,7 +280,7 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
         title: Padding(
           padding: const EdgeInsets.only(top: 30.0),
           child: const Text(
-            'Voucher Saya', 
+            'Voucher Saya',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
@@ -294,11 +306,17 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.0),
-                        borderSide: BorderSide(color: Colors.blue.shade200, width: 1.5),
+                        borderSide: BorderSide(
+                          color: Colors.blue.shade200,
+                          width: 1.5,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.0),
-                        borderSide: BorderSide(color: Colors.blue.shade200, width: 1.5),
+                        borderSide: BorderSide(
+                          color: Colors.blue.shade200,
+                          width: 1.5,
+                        ),
                       ),
                       filled: true,
                       fillColor: Colors.white,
@@ -317,9 +335,12 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
                       context: context,
                       isScrollControlled: true,
                       shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
                       ),
-                      builder: (context) => FilterDentaPointSheet(currentSelectedType: null),
+                      builder: (context) =>
+                          FilterDentaPointSheet(currentSelectedType: null),
                     );
                   },
                   icon: const Icon(Icons.filter_list),
@@ -335,48 +356,51 @@ class _VoucherPenggunaPageState extends State<VoucherPenggunaPage> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _filteredVouchers.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.confirmation_number_outlined, 
-                                size: 60, color: Colors.grey.shade300),
-                              const SizedBox(height: 16),
-                              const Text(
-                                'Belum ada voucher',
-                                style: TextStyle(color: Colors.grey, fontSize: 16),
-                              ),
-                            ],
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.confirmation_number_outlined,
+                            size: 60,
+                            color: Colors.grey.shade300,
                           ),
-                        )
-                      : ListView.builder(
-                          itemCount: _filteredVouchers.length,
-                          itemBuilder: (context, index) {
-                            final voucher = _filteredVouchers[index];
-                            return GestureDetector(
-                              onTap: () {
-                                // --- INI BAGIAN PENTING YANG DITAMBAHKAN ---
-                                // Navigasi ke Detail dengan mengirim uniqueCode
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => VoucherDetailScreen(
-                                      voucher: voucher,
-                                      isOwned: true,
-                                      // Kirim kode unik dari database (VCR-XXX)
-                                      // Ini akan menyembunyikan tombol Redeem di halaman detail
-                                      uniqueCode: voucher.code, 
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: VoucherCard(
-                                voucher: voucher, 
-                                isCategoryCard: false
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Belum ada voucher',
+                            style: TextStyle(color: Colors.grey, fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _filteredVouchers.length,
+                      itemBuilder: (context, index) {
+                        final voucher = _filteredVouchers[index];
+                        return GestureDetector(
+                          onTap: () {
+                            // --- INI BAGIAN PENTING YANG DITAMBAHKAN ---
+                            // Navigasi ke Detail dengan mengirim uniqueCode
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => VoucherDetailScreen(
+                                  voucher: voucher,
+                                  isOwned: true,
+                                  // Kirim kode unik dari database (VCR-XXX)
+                                  // Ini akan menyembunyikan tombol Redeem di halaman detail
+                                  uniqueCode: voucher.code,
+                                ),
                               ),
                             );
                           },
-                        ),
+                          child: VoucherCard(
+                            voucher: voucher,
+                            isCategoryCard: false,
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

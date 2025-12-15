@@ -457,7 +457,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 ListTile(
                   leading: const Icon(
-                    Icons.laptop_chromebook,
+                    Icons.confirmation_number_outlined,
                     color: Colors.black,
                   ),
                   title: const Text("Voucher Pengguna", style: titleStyle),
@@ -476,12 +476,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: Colors.black12,
                 ),
                 ListTile(
-                  leading: Image.asset(
-                    'assets/images/Tooth.png',
-                    width: 24,
-                    color: Colors.black,
+                  leading: const Text(
+                    "DP",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.w700,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
-                  title: const Text("Denta Poin Pengguna", style: titleStyle),
+                  title: const Text("Beli Voucher", style: titleStyle),
                   trailing: const Icon(
                     Icons.chevron_right,
                     color: Colors.black,

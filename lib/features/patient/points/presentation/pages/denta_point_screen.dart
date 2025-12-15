@@ -245,7 +245,9 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
           final myVouchers = results[2] as List<Voucher>;
           _claimedVoucherIds = myVouchers.map((v) => v.voucherId).toSet();
 
-          vouchersAvailable = _allRedeemableVouchers.length;
+          vouchersAvailable = _allRedeemableVouchers
+              .where((v) => !_claimedVoucherIds.contains(v.voucherId))
+              .length;
           _isLoading = false;
         });
         _applyFilter(); // Terapkan filter awal
@@ -264,7 +266,9 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
 
   void _applyFilter() {
     setState(() {
-      _filteredVouchers = _allRedeemableVouchers;
+      _filteredVouchers = _allRedeemableVouchers
+          .where((v) => !_claimedVoucherIds.contains(v.voucherId))
+          .toList();
 
       // Filter Search
       String searchQuery = _searchController.text.toLowerCase();
@@ -499,13 +503,6 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
                       ),
                     ),
                   ],
-                ),
-                TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    'Point Details',
-                    style: TextStyle(color: Colors.white),
-                  ),
                 ),
               ],
             ),

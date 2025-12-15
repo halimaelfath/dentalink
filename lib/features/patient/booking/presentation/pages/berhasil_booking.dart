@@ -16,7 +16,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
   late AnimationController _checkmarkController;
   late Animation<double> _checkmarkScaleAnimation;
   late Animation<double> _checkmarkOpacityAnimation;
-  
+
   // Animasi untuk lingkaran luar (ripple effect)
   late Animation<double> _outerCircleScaleAnimation;
   late Animation<double> _outerCircleOpacityAnimation;
@@ -26,7 +26,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
   late final List<Animation<double>> _starScaleAnimations = [];
   late final List<Animation<double>> _starPositionAnimations = [];
   late final List<Animation<double>> _starOpacityAnimations = [];
-  
+
   // Animasi sparkle berkelanjutan untuk bintang
   late AnimationController _sparkleController;
   late Animation<double> _sparkleAnimation;
@@ -37,9 +37,9 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
   // Posisi akhir bintang (keluar dari centang)
   final List<Offset> _starFinalPositions = [
     const Offset(-50, -50), // Top-left
-    const Offset(50, -40),   // Top-right
-    const Offset(-40, 50),   // Bottom-left
-    const Offset(45, 45),    // Bottom-right
+    const Offset(50, -40), // Top-right
+    const Offset(-40, 50), // Bottom-left
+    const Offset(45, 45), // Bottom-right
   ];
 
   @override
@@ -55,13 +55,17 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
     // Animasi scale dari 0 ke 1.2 lalu kembali ke 1.0 untuk efek overshoot
     _checkmarkScaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: 1.2)
-            .chain(CurveTween(curve: Curves.elasticOut)),
+        tween: Tween<double>(
+          begin: 0.0,
+          end: 1.2,
+        ).chain(CurveTween(curve: Curves.elasticOut)),
         weight: 70,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.2, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 1.2,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 30,
       ),
     ]).animate(_checkmarkController);
@@ -75,21 +79,22 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
 
     // Animasi lingkaran luar - efek ripple yang lebih besar
     _outerCircleScaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _checkmarkController,
-        curve: Curves.easeOut,
-      ),
+      CurvedAnimation(parent: _checkmarkController, curve: Curves.easeOut),
     );
 
     _outerCircleOpacityAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: 0.3)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 0.0,
+          end: 0.3,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 50,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.3, end: 0.2)
-            .chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween<double>(
+          begin: 0.3,
+          end: 0.2,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 50,
       ),
     ]).animate(_checkmarkController);
@@ -109,18 +114,12 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
 
       // Scale animation untuk efek pop
       final scaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-          parent: starController,
-          curve: Curves.elasticOut,
-        ),
+        CurvedAnimation(parent: starController, curve: Curves.elasticOut),
       );
 
       // Position animation - dari center ke posisi akhir
       final positionAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-          parent: starController,
-          curve: Curves.easeOutCubic,
-        ),
+        CurvedAnimation(parent: starController, curve: Curves.easeOutCubic),
       );
 
       // Opacity animation
@@ -154,10 +153,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
     );
 
     _sparkleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(
-        parent: _sparkleController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _sparkleController, curve: Curves.easeInOut),
     );
 
     // Start sparkle animation setelah bintang muncul (delay 1.5 detik)
@@ -189,7 +185,7 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
         return;
       }
 
-      DateTime? _parseDateTime(Booking bk) {
+      DateTime? parseDateTime(Booking bk) {
         try {
           final date = DateTime.tryParse(bk.date);
           if (date == null) return null;
@@ -207,8 +203,8 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
       }
 
       Booking pickLatest(Booking a, Booking b) {
-        final da = _parseDateTime(a);
-        final db = _parseDateTime(b);
+        final da = parseDateTime(a);
+        final db = parseDateTime(b);
         if (da != null && db != null) {
           return da.isAfter(db) ? a : b;
         }
@@ -320,7 +316,8 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                             )!;
 
                             // Efek sparkle hanya aktif setelah bintang sudah di posisi akhir
-                            final sparkleScale = _starPositionAnimations[index].value >= 0.8
+                            final sparkleScale =
+                                _starPositionAnimations[index].value >= 0.8
                                 ? _sparkleAnimation.value
                                 : 1.0;
 
@@ -334,9 +331,15 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                                   child: Transform.scale(
                                     scale: sparkleScale,
                                     child: Icon(
-                                      index % 2 == 0 ? Icons.star : Icons.star_border,
-                                      color: Colors.white.withValues(alpha: 0.9),
-                                      size: index == 1 ? 28 : (index == 3 ? 18 : 22),
+                                      index % 2 == 0
+                                          ? Icons.star
+                                          : Icons.star_border,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      size: index == 1
+                                          ? 28
+                                          : (index == 3 ? 18 : 22),
                                     ),
                                   ),
                                 ),
@@ -400,10 +403,14 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: _isFetchingDetail ? null : _goToLatestBookedDetail,
+                    onPressed: _isFetchingDetail
+                        ? null
+                        : _goToLatestBookedDetail,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF2158A1), // Warna teks biru
+                      foregroundColor: const Color(
+                        0xFF2158A1,
+                      ), // Warna teks biru
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -417,13 +424,13 @@ class _BookingBerhasilPageState extends State<BookingBerhasilPage>
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text(
-                      "Lihat Detail Booking",
-                      style: TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
+                            "Lihat Detail Booking",
+                            style: TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                   ),
                 ),
 
