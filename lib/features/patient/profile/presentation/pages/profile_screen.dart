@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/services/auth_service.dart';
+import 'package:dentalink/core/constants/api_constants.dart';
 // Pastikan model User diimport dari sini atau sesuaikan path-nya
 import 'package:dentalink/core/services/patient_service.dart';
 import 'package:dentalink/models/patient_model.dart';
@@ -48,6 +49,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Variabel State
   PatientModel? patient;
   bool loading = true;
+
+  String? _profileImageUrl() {
+    final url = patient?.user?.profileImage;
+    if (url == null || url.isEmpty) return null;
+    if (url.startsWith('http')) return url;
+    final base = ApiConstants.baseUrl;
+    if (url.startsWith('/')) return '$base$url';
+    return '$base/$url';
+  }
 
   @override
   void initState() {
@@ -200,23 +210,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Gambar profil
                 ClipRRect(
                   borderRadius: BorderRadius.circular(50),
-                  child:
-                      (patient?.user?.profileImage != null &&
-                          patient!.user!.profileImage!.isNotEmpty)
-                      ? Image.network(
-                          patient!.user!.profileImage!,
-                          width: 70,
-                          height: 70,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(
-                              Icons.person,
-                              size: 70,
-                              color: Colors.grey,
-                            );
-                          },
-                        )
-                      : const Icon(Icons.person, size: 70, color: Colors.grey),
+                  child: () {
+                    final url = _profileImageUrl();
+                    if (url != null) {
+                      return Image.network(
+                        url,
+                        width: 70,
+                        height: 70,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.person,
+                            size: 70,
+                            color: Colors.grey,
+                          );
+                        },
+                      );
+                    }
+                    return const Icon(
+                      Icons.person,
+                      size: 70,
+                      color: Colors.grey,
+                    );
+                  }(),
                 ),
 
                 const SizedBox(width: 15),
