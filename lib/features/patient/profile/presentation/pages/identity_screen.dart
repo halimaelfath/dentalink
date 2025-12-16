@@ -143,8 +143,11 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     // FIX: Menggunakan 'phoneNumber' agar sesuai dengan Model User yang umum digunakan
     final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
 
+    final String alamat = patient?.address ?? "Alamat belum diisi";
+    
     // FIX: Logika Avatar
     final avatarUrl = userAccount?.profileImage;
+    
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -196,6 +199,14 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
               label: 'Nomor Telepon',
               value: nomorTelepon,
             ),
+            const SizedBox(height: 15),
+
+            _buildInfoCard(
+              icon: Icons.location_on_outlined,
+              label: 'Alamat',
+              value: alamat,
+            ),
+            
             const SizedBox(height: 80),
 
             // Tombol Edit Profile
