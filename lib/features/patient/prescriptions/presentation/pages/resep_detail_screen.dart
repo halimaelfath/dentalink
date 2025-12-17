@@ -161,7 +161,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // 🔸 Header Klinik
+                      // 🔸 Header Klinik - Informasi dari objek resep
                       Column(
                         children: [
                           Image.asset(
@@ -170,27 +170,27 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                             height: 60,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            "Klinik Gigi DentaLink",
-                            style: TextStyle(
+                          Text(
+                            widget.resep.namaKlinik ?? "Klinik Gigi DentaLink",
+                            style: const TextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
                               color: Color(0xFF2158A1),
                             ),
                           ),
-                          const Text(
-                            "Jl. Mawar No. 10, Ngawen - Blora",
-                            style: TextStyle(
+                          Text(
+                            widget.resep.alamatKlinik ?? "Alamat Klinik Tidak Tersedia",
+                            style: const TextStyle(
                               fontFamily: 'InstrumentSans',
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
                               color: Colors.black,
                             ),
                           ),
-                          const Text(
-                            "Telp. (0296) 123456",
-                            style: TextStyle(
+                          Text(
+                            "Telp. ${widget.resep.teleponKlinik ?? "Nomor Telepon Tidak Tersedia"}",
+                            style: const TextStyle(
                               fontFamily: 'InstrumentSans',
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
@@ -234,7 +234,6 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                           children: [
                             Text("Tanggal : ${widget.resep.tanggal}"),
                             Text("Dokter  : ${widget.resep.namaDokter}"),
-                            const Text("SIP     : 4412/123/KES/2025"),
                             const SizedBox(height: 20),
 
                             // --- LOGIKA TAMPILAN OBAT (MENJOROK & ADA "SELAMA") ---

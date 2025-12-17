@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 // Import Service & Auth (Sesuaikan path import Anda)
 import '../../../core/services/resep_service.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/chat_service.dart'; // Ganti path import
 import '../../../core/constants/api_constants.dart';
 
 class PrescriptionScreen extends StatefulWidget {
@@ -30,7 +31,7 @@ class PrescriptionScreen extends StatefulWidget {
 class _PrescriptionScreenState extends State<PrescriptionScreen> {
   final ResepService _resepService = ResepService();
   final AuthService _authService = AuthService();
-  
+
   bool _isLoading = false;
   String? _doctorName;
 
@@ -110,7 +111,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
         final data = json.decode(response.body);
         if (data['success'] == true && data['data'] != null) {
           final profile = data['data'];
-          final userObj = profile['user'] ?? profile; 
+          final userObj = profile['user'] ?? profile;
           String? name = userObj['full_name'] ?? userObj['name'];
 
           if (name != null) {
@@ -202,7 +203,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       final token = _authService.getAccessToken();
       if (token == null || token.isEmpty) throw Exception("Sesi habis, login ulang.");
 
-      await _resepService.createResepStructured(
+      bool prescriptionCreated = await _resepService.createResepStructured(
         token: token,
         items: itemsToSend,
         consultationId: widget.consultationId,
@@ -210,14 +211,52 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
         initialDiagnosis: _diagnosisController.text.trim(),
       );
 
-      if (!mounted) return;
+      if (prescriptionCreated) {
+        // Jika resep berhasil dibuat, kirim pesan ke chat dengan link resep
+        try {
+          // Buat pesan khusus yang menunjukkan bahwa resep telah dikirim
+          String prescriptionSummary = "Resep baru telah dibuat:\n";
+          for (int i = 0; i < itemsToSend.length; i++) {
+            var item = itemsToSend[i];
+            prescriptionSummary += "- ${item['medication_name']} ${item['dosage']} (${item['frequency']}, ${item['duration']})\n";
+          }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resep berhasil dikirim!'), backgroundColor: Colors.green),
-      );
+          if (_notesController.text.trim().isNotEmpty) {
+            prescriptionSummary += "\nCatatan: ${_notesController.text.trim()}";
+          }
 
-      Navigator.pop(context, true);
+          // Kirim pesan ke WebSocket untuk ditampilkan di chat
+          // Kita kirim pesan khusus dengan type 'prescription_link' untuk menandakan ini adalah link resep
+          ChatService.sendRealTimeMessage(
+            null, // Akan diisi oleh server (senderId)
+            widget.patientId, // Kirim ke pasien (receiverId)
+            "Link Resep Baru", // Pesan umum (message)
+            'prescription_link', // Type khusus untuk link resep (type)
+          );
 
+          if (!mounted) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Resep berhasil dikirim!'), backgroundColor: Colors.green),
+          );
+
+          // Kembali ke chat screen setelah sukses
+          Navigator.pop(context, true);
+        } catch (chatError) {
+          print('Error sending prescription link message to chat: $chatError');
+
+          if (!mounted) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Resep berhasil dibuat, tetapi pesan link gagal dikirim ke chat'), backgroundColor: Colors.orange),
+          );
+
+          // Tetap kembali ke chat screen karena resep berhasil dibuat
+          Navigator.pop(context, true);
+        }
+      } else {
+        _showError("Gagal membuat resep di server.");
+      }
     } catch (e) {
       String errorMessage = "Gagal mengirim resep.";
       if (e.toString().contains("ApiException")) {
@@ -240,10 +279,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
   @override
   Widget build(BuildContext context) {
     String displayName = widget.patientName ?? "Pasien";
-    
+
     // 🔹 PANGGIL FUNGSI HITUNG DI SINI
-    String displayAge = _calculateAge(widget.patientBirthDate); 
-    
+    String displayAge = _calculateAge(widget.patientBirthDate);
+
     bool isButtonEnabled = !_isLoading && widget.consultationId != null;
 
     return Scaffold(
@@ -385,7 +424,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                   ),
                 ),
               ),
-              
+
               const SizedBox(height: 40),
             ],
           ),

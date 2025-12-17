@@ -18,6 +18,7 @@ import 'package:dentalink/core/services/notification_tracker_service.dart';
 // Import halaman review dokter
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_doctor_screen.dart';
 
+
 // --- LAYAR CHAT (PASIEN) ---
 // Kita gunakan StatefulWidget untuk mengelola TextEditingController
 
@@ -190,10 +191,25 @@ class _ChatScreenState extends State<ChatScreen> {
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     // Tutup popup dan navigasi ke halaman review dokter
                     Navigator.of(context).pop();
-                    _navigateToReviewScreen();
+
+                    // Ambil consultationId dari session sebelum navigasi
+                    int? consultationId = await ConsultationSessionService.getCurrentActiveConsultationId();
+
+                    // Navigasi ke halaman review dokter dengan membawa informasi dokter dan konsultasi
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => ReviewDokterPage(
+                          doctorId: widget.doctorId,
+                          doctorName: widget.doctorName,
+                          doctorSpecialization: widget.doctorRole,
+                          doctorAvatar: widget.doctorAvatar,
+                          consultationId: consultationId,
+                        ),
+                      ),
+                    );
                   },
                   style: ButtonStyle(
                     backgroundColor: MaterialStateProperty.all<Color>(Colors.transparent),
@@ -223,7 +239,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Fungsi untuk navigasi ke halaman review dokter
   void _navigateToReviewScreen() {
-    // Navigasi ke halaman review dokter dengan membawa informasi dokter
+    // Navigasi ke halaman review dokter dengan membawa informasi dokter dan konsultasi
+    // Kita coba ambil ID konsultasi yang aktif saat ini dari session
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => ReviewDokterPage(
@@ -231,6 +248,8 @@ class _ChatScreenState extends State<ChatScreen> {
           doctorName: widget.doctorName,
           doctorSpecialization: widget.doctorRole,
           doctorAvatar: widget.doctorAvatar,
+          // Coba dapatkan consultationId dari session service
+          consultationId: null, // Kita akan coba dapatkan dari session service di dalam widget
         ),
       ),
     );
@@ -1454,7 +1473,85 @@ class _ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isImage)
+            // Periksa apakah ini adalah pesan resep
+            if (dataMessage.type == 'prescription_link')
+              // Tampilkan pesan link resep
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 5),
+                decoration: BoxDecoration(
+                  color: Colors.purple[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.purple[200]!, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.medical_services, color: Colors.purple, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Resep Baru Tersedia',
+                            style: TextStyle(
+                              color: Colors.purple[700],
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Dokter telah membuat resep untuk Anda. Tekan untuk melihat detail resep.',
+                      style: TextStyle(
+                        color: Colors.purple[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Tombol yang bisa diklik untuk membuka daftar resep
+                    InkWell(
+                      onTap: () {
+                        // Arahkan ke halaman daftar resep
+                        // Ini akan menampilkan semua resep yang dibuat untuk pasien ini
+                        Navigator.pushNamed(context, '/resep');
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.purple[100],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.purple[300]!),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Lihat Resep',
+                              style: TextStyle(
+                                color: Colors.purple[700],
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 12,
+                              color: Colors.purple,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (isImage)
               GestureDetector(
                 onTap: () {
                   // Callback untuk tap pada gambar

@@ -526,14 +526,127 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Tampilkan pesan
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
-              child: Text(
-                message.message ?? '',
-                style: const TextStyle(color: Colors.black87, fontSize: 15),
+            // Tampilkan pesan sesuai dengan tipenya
+            if (message.type == 'prescription_link')
+              // Tampilkan pesan resep
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 5),
+                decoration: BoxDecoration(
+                  color: Colors.purple[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.purple[200]!, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.medical_services, color: Colors.purple, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Resep Tersedia',
+                            style: TextStyle(
+                              color: Colors.purple[700],
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Anda telah membuat resep untuk pasien. Tekan untuk melihat detail resep.',
+                      style: TextStyle(
+                        color: Colors.purple[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Tombol untuk melihat resep
+                    InkWell(
+                      onTap: () {
+                        // Navigasi ke halaman daftar resep dokter
+                        // Karena ini dari perspektif dokter, mungkin ingin melihat resep yang telah dibuat
+                        Navigator.pushNamed(context, '/resep');
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.purple[100],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.purple[300]!),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Lihat Resep',
+                              style: TextStyle(
+                                color: Colors.purple[700],
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 12,
+                              color: Colors.purple,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (message.type == 'image')
+              // Tampilkan gambar jika pesan bertipe image
+              Container(
+                constraints: BoxConstraints(
+                  maxWidth: 200, // Lebar maksimum gambar
+                  maxHeight: 200, // Tinggi maksimum gambar
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.network(
+                    message.message ?? '', // URL gambar
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.broken_image, color: Colors.grey),
+                      );
+                    },
+                  ),
+                ),
+              )
+            else
+              // Tampilkan teks jika bukan pesan resep atau gambar
+              Padding(
+                padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
+                child: Text(
+                  message.message ?? '',
+                  style: const TextStyle(color: Colors.black87, fontSize: 15),
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
               child: Row(

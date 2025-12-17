@@ -48,6 +48,9 @@ class Resep {
   final String tandaTanganDokter;
   final String? notes;
   final List<PrescriptionItem> items;
+  final String? namaKlinik; // <--- BARU: Nama klinik tempat dokter bekerja
+  final String? alamatKlinik; // <--- BARU: Alamat klinik tempat dokter bekerja
+  final String? teleponKlinik; // <--- BARU: Telepon klinik tempat dokter bekerja
 
   Resep({
     required this.id,
@@ -63,6 +66,9 @@ class Resep {
     required this.tandaTanganDokter,
     this.notes,
     this.items = const [],
+    this.namaKlinik, // <--- BARU: Constructor
+    this.alamatKlinik, // <--- BARU: Constructor
+    this.teleponKlinik, // <--- BARU: Constructor
   });
 
   factory Resep.fromJson(Map<String, dynamic> json) {
@@ -98,8 +104,8 @@ class Resep {
       id: prescriptionId,
       namaDokter: doctorName,
       // <--- BARU: Mapping dari JSON Laravel
-      fotoDokter: json['foto_dokter']?.toString(), 
-      
+      fotoDokter: json['foto_dokter']?.toString(),
+
       spesialisasi: json['spesialisasi']?.toString() ??
           json['specialization']?.toString() ??
           '-',
@@ -120,6 +126,19 @@ class Resep {
           '',
       notes: json['notes']?.toString(),
       items: itemsList,
+      // <--- BARU: Mapping data klinik dari JSON
+      namaKlinik: json['clinic_name']?.toString() ??
+          json['nama_klinik']?.toString() ??
+          json['clinic']?['name']?.toString() ??
+          json['clinic']?['nama']?.toString(),
+      alamatKlinik: json['clinic_address']?.toString() ??
+          json['alamat_klinik']?.toString() ??
+          json['clinic']?['address']?.toString() ??
+          json['clinic']?['alamat']?.toString(),
+      teleponKlinik: json['clinic_phone']?.toString() ??
+          json['telepon_klinik']?.toString() ??
+          json['clinic']?['phone']?.toString() ??
+          json['clinic']?['telepon']?.toString(),
     );
   }
 
@@ -142,6 +161,13 @@ class Resep {
       'issued_at': tanggal,
       'notes': notes,
       'items': items.map((item) => item.toJson()).toList(),
+      // <--- BARU: Simpan data klinik ke JSON
+      'clinic_name': namaKlinik,
+      'clinic_address': alamatKlinik,
+      'clinic_phone': teleponKlinik,
+      'nama_klinik': namaKlinik,
+      'alamat_klinik': alamatKlinik,
+      'telepon_klinik': teleponKlinik,
     };
   }
 }

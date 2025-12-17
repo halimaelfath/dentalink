@@ -23,7 +23,7 @@ class ChatScreen extends StatefulWidget {
   final String? partnerAvatar;
   final bool? isOnline;
   final String? patientBirthDate;
-  
+
 
   const ChatScreen({
     super.key,
@@ -487,21 +487,54 @@ class _ChatScreenState extends State<ChatScreen> {
         // Ini adalah pesan yang dikirim dari dokter ke pasien dan di-echo oleh server WebSocket
         // Di sini kita bisa memperbarui status pesan lokal yang sudah dikirim sebelumnya
         final sentMessageId = messageData['id'];
-        if (sentMessageId != null) {  // Pastikan ID pesan tidak null
-          final messageIndex = _messages.indexWhere((msg) =>
-            msg.senderId == _currentUserId &&
-            msg.receiverId == widget.doctorId &&
-            msg.message == content &&
-            msg.status != 'sent' // Hanya update jika belum dalam status 'sent'
+        final messageType = messageData['type'] ?? 'text';
+
+        // Jika ini adalah pesan resep ('prescription_link'), tambahkan ke UI agar dokter bisa melihatnya
+        if (messageType == 'prescription_link') {
+          // Buat pesan baru dari echo data dan tambahkan ke UI dokter
+          final timestamp = messageData['timestamp'] != null ? DateTime.parse(messageData['timestamp']) : DateTime.now();
+
+          final echoedMessage = Message(
+            id: sentMessageId,
+            senderId: senderId,
+            receiverId: receiverId,
+            message: content,
+            type: messageType, // Gunakan type dari data
+            timestamp: messageData['timestamp'],
+            isRead: messageData['is_read'],
+            senderName: messageData['sender_name'] ?? messageData['sender_username'] ?? 'Unknown',
+            isReceived: false, // Ini adalah pesan yang dikirim oleh dokter
+            status: 'sent', // Status echo dari server
           );
 
-          if (messageIndex != -1 && mounted && !_isSessionEnded) {
+          // Tambahkan pesan ke UI jika belum ada di daftar (untuk pesan resep baru)
+          final existingIndex = _messages.indexWhere((msg) =>
+            msg.id != null && msg.id == sentMessageId
+          );
+
+          if (existingIndex == -1 && mounted && !_isSessionEnded) {
             setState(() {
-              _messages[messageIndex] = _messages[messageIndex].copyWith(
-                id: sentMessageId,
-                status: 'sent' // Perbarui status menjadi 'sent'
-              );
+              _messages.add(echoedMessage);
             });
+          }
+        } else {
+          // Untuk pesan biasa, hanya update status pesan lokal yang sudah dikirim sebelumnya
+          if (sentMessageId != null) {  // Pastikan ID pesan tidak null
+            final messageIndex = _messages.indexWhere((msg) =>
+              msg.senderId == _currentUserId &&
+              msg.receiverId == widget.doctorId &&
+              msg.message == content &&
+              msg.status != 'sent' // Hanya update jika belum dalam status 'sent'
+            );
+
+            if (messageIndex != -1 && mounted && !_isSessionEnded) {
+              setState(() {
+                _messages[messageIndex] = _messages[messageIndex].copyWith(
+                  id: sentMessageId,
+                  status: 'sent' // Perbarui status menjadi 'sent'
+                );
+              });
+            }
           }
         }
       }
@@ -731,32 +764,104 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Fungsi untuk menampilkan dialog setelah sesi diakhiri
   void _showSessionEndedDialog(BuildContext context) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: false,
+      isDismissible: false, // Mencegah pengguna menutup popup dengan swipe
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Sesi Berhasil Diakhiri'),
-          content: const Text('Anda telah mengakhiri sesi konsultasi. Apakah Anda ingin kembali ke halaman konsultasi?'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Tutup dialog
-              },
-              child: const Text('Nanti Saja'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Tutup dialog
-                Navigator.pop(context); // Kembali ke halaman sebelumnya (halaman konsultasi)
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF3B30),
-                foregroundColor: Colors.white,
+        return Container(
+          padding: EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon untuk sesi diakhiri
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Color(0xFFFFE6E6), // Warna latar merah muda untuk konsistensi tema
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.cancel,
+                  size: 60,
+                  color: Color(0xFFD32F2F), // Warna merah untuk penutupan sesi
+                ),
               ),
-              child: const Text('Kembali'),
-            ),
-          ],
+
+              SizedBox(height: 24.0),
+
+              // Judul popup
+              Text(
+                'Sesi Berhasil\nDitutup',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'InstrumentSans',
+                  color: Colors.black,
+                  height: 1.2,
+                ),
+              ),
+
+              SizedBox(height: 12.0),
+
+              // Pesan tambahan
+              Text(
+                'Anda telah mengakhiri sesi konsultasi dengan pasien',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontFamily: 'InstrumentSans',
+                ),
+              ),
+
+              SizedBox(height: 32.0),
+
+              // Tombol "Kembali ke Konsultasi"
+              Container(
+                width: double.infinity,
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFD32F2F), Color(0xFFFF6B6B)], // Gradient merah
+                  ),
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: TextButton(
+                  onPressed: () {
+                    // Tutup popup dan kembali ke halaman sebelumnya
+                    Navigator.of(context).pop(); // Tutup bottom sheet
+                    Navigator.pop(context); // Kembali ke halaman sebelumnya (halaman konsultasi)
+                  },
+                  style: ButtonStyle(
+                    backgroundColor: MaterialStateProperty.all<Color>(Colors.transparent),
+                    shadowColor: MaterialStateProperty.all(Colors.transparent),
+                    foregroundColor: MaterialStateProperty.all(Colors.white),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+                    ),
+                  ),
+                  child: Text(
+                    'Kembali ke Konsultasi',
+                    style: TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -812,6 +917,8 @@ class _ChatScreenState extends State<ChatScreen> {
                               isMe: isMe,
                               isSeen: message.isRead ?? false,
                               type: message.type, // Pass message type to handle images properly
+                              receiverId: message.receiverId, // Pass receiverId for consultation lookup
+                              senderId: message.senderId, // Pass senderId for consultation lookup
                             );
                           },
                         ),
@@ -1128,6 +1235,8 @@ class ChatBubble extends StatelessWidget {
   final bool isMe;
   final bool isSeen;
   final String? type;  // Add type parameter to handle different message types
+  final int? receiverId; // Add receiverId parameter for consultation lookup
+  final int? senderId; // Add senderId parameter for consultation lookup
 
   const ChatBubble({
     super.key,
@@ -1136,6 +1245,8 @@ class ChatBubble extends StatelessWidget {
     required this.isMe,
     this.isSeen = false,
     this.type,  // Add type parameter
+    this.receiverId, // Add receiverId parameter
+    this.senderId, // Add senderId parameter
   });
 
   @override
@@ -1187,7 +1298,8 @@ class ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (type == 'image')
+            // Conditional widgets using spread operators
+            ...[if (type == 'image')
               // Display image if message type is image
               Container(
                 constraints: BoxConstraints(
@@ -1221,15 +1333,95 @@ class ChatBubble extends StatelessWidget {
                   ),
                 ),
               )
+            else if (type == 'prescription_link')
+              // Display prescription link message
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 5),
+                decoration: BoxDecoration(
+                  color: Colors.purple[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.purple[200]!, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.medical_services, color: Colors.purple, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isMe ? 'Resep Tersedia' : 'Resep Baru Tersedia',
+                            style: TextStyle(
+                              color: Colors.purple[700],
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isMe
+                        ? 'Anda telah membuat resep untuk pasien. Tekan untuk melihat detail resep.'
+                        : 'Dokter telah membuat resep untuk Anda. Tekan untuk melihat detail resep.',
+                      style: TextStyle(
+                        color: Colors.purple[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Clickable button to navigate to prescription detail
+                    InkWell(
+                      onTap: () {
+                        // Navigate to prescription list screen
+                        // For doctor, this should show the prescriptions created for this patient
+                        // For now, we'll navigate to the prescription list
+                        Navigator.pushNamed(context, '/resep');
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.purple[100],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.purple[300]!),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Lihat Resep',
+                              style: TextStyle(
+                                color: Colors.purple[700],
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 12,
+                              color: Colors.purple,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
             else
-              // Display text if message type is not image
+              // Display text if message type is not image or prescription
               Padding(
                 padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
                 child: Text(
                   text,
                   style: const TextStyle(color: Colors.black87, fontSize: 15),
                 ),
-              ),
+              )],
             Padding(
               padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
               child: Row(
