@@ -8,8 +8,9 @@ import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:dentalink/core/models/banner_model.dart';
 import 'package:dentalink/core/widgets/banner_card.dart';
-import 'package:dentalink/core/services/auth_service.dart';
+import 'package:dentalink/core/services/patient_service.dart';
 import 'package:dentalink/core/services/voucher_service.dart';
+import '../../../profile/presentation/pages/identity_screen.dart';
 
 // --- HELPER UNTUK UKURAN CAROUSEL ---
 double _sectionItemWidth(BuildContext context) {
@@ -223,7 +224,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
     final double cardWidth = _sectionItemWidth(context);
     final double viewportFraction = _sectionViewportFraction(context);
 
-    const double fixedSectionHeight = 350;
+    const double fixedSectionHeight = 360;
 
     return Column(
       children: [
@@ -476,34 +477,65 @@ class _HeaderContent extends StatefulWidget {
 }
 
 class _HeaderContentState extends State<_HeaderContent> {
-  final AuthService _authService = AuthService();
-  String _userName = 'Pengguna';
+  final PatientService _patientService = PatientService();
+  
+  String _userName = 'Memuat...'; // Default text saat loading
+  String? _userProfileImage;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _loadFreshUserData();
   }
 
-  Future<void> _loadUserData() async {
-    // Pastikan auth data sudah di-load
-    await _authService.loadAuthData();
+  // Fungsi baru: Ambil data langsung dari API
+  Future<void> _loadFreshUserData() async {
+    try {
+      final patientModel = await _patientService.getPatientProfile();
 
-    if (mounted) {
-      final user = _authService.getCurrentUser();
-      setState(() {
-        _userName = user?.name ?? 'Pengguna';
-      });
+      if (mounted) {
+        setState(() {
+          // Ambil nama dan foto dari data Patient -> User
+          _userName = patientModel?.user?.fullName ?? 'Pengguna';
+          _userProfileImage = patientModel?.user?.profileImage;
+          _isLoading = false;
+        });
+        
+        // Debugging untuk memastikan URL masuk
+        print("Home Screen Image URL: $_userProfileImage");
+      }
+    } catch (e) {
+      debugPrint("Error loading home header: $e");
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
+  }
+
+  void _navigateToProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const UserIdentityScreen()), 
+    ).then((_) {
+      print("Kembali ke Home, refresh data...");
+      _loadFreshUserData(); 
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Helper cek URL valid
+    bool isValidUrl(String? url) {
+      return url != null && url.isNotEmpty && url.startsWith('http');
+    }
+
     return Padding(
       padding: const EdgeInsets.all(20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // LOGO & NOTIFIKASI
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -556,50 +588,88 @@ class _HeaderContentState extends State<_HeaderContent> {
               ),
             ],
           ),
-          const SizedBox(height: 79),
-          Padding(
-            padding: const EdgeInsets.only(left: 9.0),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+          
+          const SizedBox(height: 30),
+          
+          // FOTO PROFIL & NAMA (MENGGUNAKAN DATA DARI PATIENT SERVICE)
+          InkWell(
+            onTap: _navigateToProfile, // Panggil fungsi navigasi di sini
+            borderRadius: BorderRadius.circular(15), // Efek klik membulat
+            child: Padding(
+              padding: const EdgeInsets.only(left: 9.0),
+              child: Row(
+                children: [
+                  // FOTO PROFIL
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      image: (!_isLoading && isValidUrl(_userProfileImage))
+                          ? DecorationImage(
+                              image: NetworkImage(_userProfileImage!),
+                              fit: BoxFit.cover,
+                              onError: (exception, stackTrace) {
+                                debugPrint("Gagal load gambar home: $exception");
+                              },
+                            )
+                          : null,
+                    ),
+                    child: _isLoading
+                        ? const Padding(
+                            padding: EdgeInsets.all(15.0),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : (isValidUrl(_userProfileImage)
+                            ? null
+                            : const Icon(Icons.person, size: 80, color: Colors.blue)),
                   ),
-                  child: const Icon(Icons.person, size: 24, color: Colors.blue),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Selamat Datang,",
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 12,
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w500,
+                  
+                  const SizedBox(width: 20),
+                  
+                  // NAMA USER
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Selamat Datang,",
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 15,
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Text(
-                        _userName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                        _isLoading
+                            ? Container(
+                                width: 100,
+                                height: 20,
+                                margin: const EdgeInsets.only(top: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              )
+                            : Text(
+                                _userName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontFamily: 'Poppins',
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+          const SizedBox(height: 12),
         ],
       ),
     );

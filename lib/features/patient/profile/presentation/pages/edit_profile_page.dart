@@ -200,24 +200,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_selectedGender == 'Laki - Laki') genderApi = 'L';
     if (_selectedGender == 'Perempuan') genderApi = 'P';
 
-    // Konversi Tanggal UI (2 Oktober 1990) ke API (1990-10-02)
-    // Catatan: _dateController.text berisi format display.
-    // Sebaiknya simpan DateTime asli di variabel terpisah, tapi untuk cepat kita parse balik:
+    // Konversi Tanggal
     String? birthDateApi;
     if (_selectedBirthDate != null) {
-      // Format YYYY-MM-DD untuk Laravel
       birthDateApi = "${_selectedBirthDate!.year}-${_selectedBirthDate!.month.toString().padLeft(2, '0')}-${_selectedBirthDate!.day.toString().padLeft(2, '0')}";
     }
 
     try {
-      // Panggil Service baru dengan parameter lengkap
+      // Panggil API Update (PatientService)
       final response = await PatientService().updatePatientProfile(
-        fullName: _namaController.text, // Kirim Nama
-        phone: _phoneController.text,   // Kirim HP
-        address: _addressController.text, // Kirim Alamat
+        fullName: _namaController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
         gender: genderApi,
         birthDate: birthDateApi,
-        imageFile: _profileImageFile,   // Kirim File Gambar
+        imageFile: _profileImageFile,
       );
 
       if (mounted) {
@@ -230,7 +227,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
               backgroundColor: Colors.green,
             ),
           );
-          // Kembali ke halaman sebelumnya dengan nilai true agar halaman depan refresh
           Navigator.pop(context, true);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(

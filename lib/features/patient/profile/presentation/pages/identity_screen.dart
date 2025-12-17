@@ -113,7 +113,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
       return Container(
         margin: const EdgeInsets.only(bottom: 20),
         child: CircleAvatar(
-          radius: 35,
+          radius: 60,
           backgroundColor: const Color(0xFF0066FF),
           backgroundImage: imageProvider,
           child: imageProvider == null
@@ -235,9 +235,12 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                       MaterialPageRoute(
                         builder: (context) => const EditProfilePage(),
                       ),
-                    ).then((_) {
+                    ).then((result) {
                       // Refresh data ketika kembali dari halaman Edit
-                      _loadUserData();
+                      if (result == true) {
+                          // Panggil fungsi yang sudah ada di file ini
+                          _loadUserData(); 
+                        }
                     });
                   },
                   style: ElevatedButton.styleFrom(
@@ -273,7 +276,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     return PreferredSize(
       preferredSize: const Size.fromHeight(60.0),
       child: Padding(
-        padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+        padding: const EdgeInsets.only(top: 50, left: 20, right: 20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

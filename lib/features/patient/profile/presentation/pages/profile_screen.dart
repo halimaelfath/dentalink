@@ -209,14 +209,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 // Gambar profil
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(50),
+                  borderRadius: BorderRadius.circular(60),
                   child: () {
                     final url = _profileImageUrl();
                     if (url != null) {
                       return Image.network(
                         url,
-                        width: 70,
-                        height: 70,
+                        width: 80,
+                        height: 80,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return const Icon(
@@ -253,7 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       patient?.user?.email ?? '',
                       style: const TextStyle(
                         fontFamily: 'Instrument Sans',
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                         color: Colors.grey,
                       ),
@@ -280,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ).then(
                           (_) => _loadUserData(),
-                        ); // Tambahkan ini untuk refresh
+                        );
                       },
                       icon: const Icon(
                         Icons.person_outline,
