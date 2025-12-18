@@ -1,12 +1,7 @@
-﻿// ignore_for_file: unnecessary_underscores
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:dentalink/core/constants/colors.dart';
-import 'konsultasi.dart';
 import 'notification.dart';
-import 'dokter_artikel.dart';
-import 'profil_dokter.dart';
-import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
+import 'article.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -16,71 +11,23 @@ class DoctorHomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<DoctorHomeScreen> {
-  int _currentIndex = 0;
-
-  void _onItemTapped(int index) {
-    if (_currentIndex == index) return;
-
-    if (!mounted) return; // Guard untuk memastikan widget masih mounted
-
-    setState(() => _currentIndex = index);
-
-    switch (index) {
-      case 0:
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ArticleListScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 2:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const Konsultasi(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ProfilDokterScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    // Padding bawah untuk menghindari ketabrak navbar
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final bottomPadding = MediaQuery.of(context).padding.bottom + 100;
 
     return Scaffold(
       backgroundColor: Colors.white,
+      // HAPUS property bottomNavigationBar dari sini
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: bottomPadding + 16),
+        padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- HEADER & JADWAL (pola seperti pasien: Stack + Transform.translate) ---
+            // --- HEADER & JADWAL ---
             Column(
               children: [
                 Hero(tag: "header_gradient", child: _buildHeader()),
-                // Jadwal naik ke atas seperti DentaPointCard di pasien
                 Transform.translate(
                   offset: const Offset(0, -40),
                   child: _buildSchedule(),
@@ -88,45 +35,15 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
               ],
             ),
 
-            // --- ARTIKEL DENTALINK (langsung mengisi ruang di bawah, seperti menu/promosi di pasien) ---
-            const SizedBox(
-              height: 12,
-            ), // spacing kecil seperti di homescreen pasien
+            // --- ARTIKEL DENTALINK ---
+            const SizedBox(height: 12),
             _buildDoctorArticlesSection(),
           ],
         ),
       ),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: _onItemTapped,
-        items: [
-          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(
-            icon: Icons.query_stats,
-            label: 'Statistik',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.local_hospital,
-            label: 'Konsultasi',
-            customIcon: Image.asset(
-              'assets/navbar/tooth_outline.png',
-              width: 20.0,
-              height: 20.0,
-              errorBuilder: (context, error, stackTrace) {
-                return const Icon(Icons.medical_services_outlined, size: 20.0);
-              },
-            ),
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.account_circle_outlined,
-            label: 'Profil',
-          ),
-        ],
-      ),
     );
   }
 
-  /// Section artikel DentaLink (mirip milik pasien) tepat di bawah jadwal.
   Widget _buildDoctorArticlesSection() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -148,14 +65,10 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                 ),
                 TextButton(
                   onPressed: () {
+                    // Contoh navigasi ke halaman lain (tetap di stack)
                     Navigator.push(
                       context,
-                      PageRouteBuilder(
-                        pageBuilder: (context, animation1, animation2) =>
-                            const ArticleListScreen(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
+                      MaterialPageRoute(builder: (context) => const ArticleListScreen()),
                     );
                   },
                   child: const Text(
@@ -168,7 +81,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 258, // sama seperti homescreen pasien
+            height: 258,
             child: FutureBuilder<List<_DoctorArticle>>(
               future: _fetchDummyArticles(),
               builder: (context, snapshot) {
@@ -197,7 +110,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
+   Widget _buildHeader() {
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 269,
@@ -209,7 +122,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       ),
       child: SafeArea(
-        bottom: false, // SafeArea hanya untuk top dan sides
+        bottom: false, 
         child: Padding(
           padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
           child: Column(
@@ -257,12 +170,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        PageRouteBuilder(
-                          pageBuilder: (context, animation1, animation2) =>
-                              const NotificationScreen(),
-                          transitionDuration: Duration.zero,
-                          reverseTransitionDuration: Duration.zero,
-                        ),
+                         MaterialPageRoute(builder: (context) => const NotificationScreen()),
                       );
                     },
                     icon: const Icon(
@@ -275,7 +183,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
               ),
               const SizedBox(
                 height: 50,
-              ), // dikurangi agar nama dokter lebih turun dan seimbang dengan detail pasien
+              ), 
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -301,7 +209,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   }
 
   Widget _buildSchedule() {
-    final schedules = <_ScheduleData>[
+     final schedules = <_ScheduleData>[
       const _ScheduleData(
         patientName: 'Thomas Shelbien',
         scheduleTime: '19:00',
@@ -531,7 +439,7 @@ class _DoctorArticleCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Gambar Artikel (format sama seperti homescreen pasien)
+          // Gambar Artikel
           ClipRRect(
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(16.0),

@@ -1,9 +1,7 @@
 import 'dart:async';
-// ignore_for_file: library_prefixes, unnecessary_underscores, unused_element
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
@@ -11,13 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // --- IMPORT FILE CHAT ---
 import 'chat.dart';
-import 'history_consultation.dart'; // Import halaman riwayat konsultasi
-
-// Sesuaikan import halaman lain
+import 'history_consultation.dart';
 import 'home_screen.dart';
 import 'notification.dart';
-import 'profil_dokter.dart';
-import 'dokter_artikel.dart';
+import 'profile_screen.dart';
+import 'article.dart';
 
 class Konsultasi extends StatefulWidget {
   const Konsultasi({super.key});
@@ -275,25 +271,6 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: 2,
-        onTap: (index) {
-            if (index == 2) return;
-             switch (index) {
-              case 0: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const DoctorHomeScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
-              case 1: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const ArticleListScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
-              case 3: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const NotificationScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
-              case 4: Navigator.pushReplacement(context, PageRouteBuilder(pageBuilder: (_,__,___) => const ProfilDokterScreen(), transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero)); break;
-            }
-        },
-        items: [
-          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(icon: Icons.article, label: 'Artikel'),
-          CustomBottomNavigationBarItem(icon: Icons.local_hospital, label: 'Konsultasi', customIcon: Image.asset('assets/navbar/tooth.png', width: 20, height: 20), showRedDot: true),
-          CustomBottomNavigationBarItem(icon: Icons.notifications_none, label: 'Notifikasi'),
-          CustomBottomNavigationBarItem(icon: Icons.account_circle, label: 'Profil'),
-        ],
-      ),
       body: Column(
         children: [
           // --- HEADER AREA ---
