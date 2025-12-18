@@ -4,7 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
-import 'package:dentalink/features/doctor/home_screen.dart';
+import 'package:dentalink/features/doctor/doctor_navbar.dart';
 import 'package:dentalink/features/patient/app/patient_routes.dart';
 import 'package:dentalink/features/patient/article/presentation/pages/article_show.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
@@ -204,7 +204,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // Patient Routes
           '/main': (context) => const MainPage(),
           '/patient_home': (context) => const MainPage(),
-          '/doctor-home': (context) => const DoctorHomeScreen(),
+          '/doctor-home': (context) => const DoctorMainPage(),
           '/diagnosis': (context) => const DiagnosisScreen(),
           '/booking-klinik': (context) => const MainPage(initialIndex: 2),
           '/booking-screen': (context) => const JadwalBookingScreen(),

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/auth_service.dart';
-import 'konsultasi.dart'; // halaman konsultasi
+import 'consultation.dart';
 import 'forgot_password_page.dart';
-import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'home_screen.dart';
 import 'notification.dart';
-import 'dokter_artikel.dart';
+import 'article.dart';
 
 class ProfilDokterScreen extends StatelessWidget {
   const ProfilDokterScreen({super.key});
@@ -15,85 +14,6 @@ class ProfilDokterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: 4,
-        onTap: (index) {
-          if (index == 4) return;
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const DoctorHomeScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const ArticleListScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 2:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const Konsultasi(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const NotificationScreen(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-              break;
-          }
-        },
-        items: [
-          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(
-            icon: Icons.query_stats,
-            label: 'Statistik',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.local_hospital,
-            label: 'Konsultasi',
-            customIcon: Image.asset(
-              'assets/navbar/tooth.png',
-              width: 20.0,
-              height: 20.0,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, size: 20.0);
-              },
-            ),
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.notifications_none,
-            label: 'Notifikasi',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.account_circle,
-            label: 'Profil',
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [

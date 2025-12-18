@@ -1,120 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/constants/colors.dart';
-import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
-import 'home_screen.dart';
-import 'konsultasi.dart';
-import 'profil_dokter.dart';
-import 'dokter_artikel.dart';
 import 'notification_detail.dart';
 
-class NotificationScreen extends StatefulWidget {
+class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
 
   @override
-  State<NotificationScreen> createState() => _NotificationScreenState();
-}
-
-class _NotificationScreenState extends State<NotificationScreen> {
-  int _currentIndex = 3;
-
-  void _onItemTapped(int index) {
-    // 1. Jika menekan "Home" (index 0)
-    if (index == 0) {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation1, animation2) =>
-              const DoctorHomeScreen(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
-      );
-      return;
-    }
-
-    // 2. Jika menekan tab yang sama (index 3)
-    if (_currentIndex == index) return;
-
-    // 3. Jika menekan tab lain
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      // case 0 sudah ditangani di atas
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ArticleListScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 2:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const Konsultasi(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      // case 3 sudah ditangani di atas
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ProfilDokterScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       backgroundColor: Colors.white,
+      // Hapus BottomNavigationBar, cukup tampilkan Body saja
       body: NotificationListBody(),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: _onItemTapped,
-        items: [
-          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(
-            icon: Icons.query_stats,
-            label: 'Statistik',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.local_hospital,
-            label: 'Konsultasi',
-            customIcon: Image.asset(
-              'assets/navbar/tooth.png',
-              width: 20.0,
-              height: 20.0,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, size: 20.0);
-              },
-            ),
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.notifications_none,
-            label: 'Notifikasi',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.account_circle,
-            label: 'Profil',
-          ),
-        ],
-      ),
     );
   }
 }
@@ -141,7 +37,6 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       'timestamp': DateTime(2025, 10, 24, 10, 0),
       'detail_title': 'Pengingat Janji Temu',
       'detail_tanggal': '24 Oktober 2025, 10:00 AM',
-      // ... (detail lainnya)
     },
     {
       'id': 'n2',
@@ -154,7 +49,6 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       'timestamp': DateTime.now(),
       'detail_title': 'Pasien',
       'detail_tanggal': '10 Oktober 2025, 10:30 AM',
-      // ... (detail lainnya)
     },
   ];
 
@@ -199,8 +93,6 @@ class _NotificationListBodyState extends State<NotificationListBody> {
     });
   }
 
-  // --- WIDGET HELPER BARU ---
-  // Method untuk membangun item menu kustom
   PopupMenuItem<SortType> _buildSortMenuItem(
     SortType value,
     String text,
@@ -209,13 +101,10 @@ class _NotificationListBodyState extends State<NotificationListBody> {
     bool isSelected = _currentSortType == value;
     return PopupMenuItem<SortType>(
       value: value,
-      // Hapus padding default agar Container bisa di-stretch
       padding: EdgeInsets.zero,
       child: Container(
-        // Beri padding di dalam container
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          // Atur warna background jika item terpilih
           color: isSelected
               ? AppColors.lightBlue.withValues(alpha: 0.2)
               : Colors.transparent,
@@ -241,7 +130,6 @@ class _NotificationListBodyState extends State<NotificationListBody> {
       ),
     );
   }
-  // --- AKHIR WIDGET HELPER ---
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +154,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
         left: 16.0,
         right: 16.0,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         image: DecorationImage(
           image: AssetImage('assets/images/Gradient_Dot.png'),
           fit: BoxFit.cover,
@@ -279,41 +167,52 @@ class _NotificationListBodyState extends State<NotificationListBody> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 10.0),
-                child: Text(
-                  'Notifikasi',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+              // --- UPDATE: Menambahkan Tombol Back di sini ---
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context), // Logic Back
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    visualDensity: VisualDensity.compact,
                   ),
-                ),
+                  const SizedBox(width: 12), // Jarak antara panah dan judul
+                  const Text(
+                    'Notifikasi',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-
-              // --- MODIFIKASI: Menggunakan PopupMenuButton kustom ---
+              
               Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
                 child: PopupMenuButton<SortType>(
-                  icon: Icon(Icons.filter_list, color: AppColors.darkBlue),
+                  icon: const Icon(Icons.filter_list, color: AppColors.darkBlue),
                   tooltip: "Urutkan",
                   onSelected: (SortType result) {
                     _sortNotifications(result);
                   },
-                  // Style untuk dropdown menu
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 4,
-                  // Padding untuk dropdown menu
                   padding: const EdgeInsets.all(8.0),
                   itemBuilder: (BuildContext context) =>
                       <PopupMenuEntry<SortType>>[
-                        // Panggil helper untuk setiap item
                         _buildSortMenuItem(
                           SortType.newest,
                           'Terbaru',
@@ -324,7 +223,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                           'Terlama',
                           Icons.arrow_upward_rounded,
                         ),
-                        const PopupMenuDivider(height: 10), // Garis pemisah
+                        const PopupMenuDivider(height: 10),
                         _buildSortMenuItem(
                           SortType.az,
                           'A-Z',
@@ -338,12 +237,11 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                       ],
                 ),
               ),
-              // --- AKHIR MODIFIKASI ---
             ],
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.only(left: 10.0),
+            padding: const EdgeInsets.only(left: 36.0), // Sesuaikan padding agar rata dengan teks Notifikasi (karena ada icon back)
             child: RichText(
               text: TextSpan(
                 style: TextStyle(
@@ -354,17 +252,17 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                   height: 1.4,
                 ),
                 children: <TextSpan>[
-                  TextSpan(text: 'Anda memiliki '),
+                  const TextSpan(text: 'Anda memiliki '),
                   TextSpan(
                     text: '$unreadCount',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamily: 'InstrumentSans',
                       color: AppColors.darkBlue,
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
                     ),
                   ),
-                  TextSpan(
+                  const TextSpan(
                     text: ' notifikasi',
                     style: TextStyle(
                       fontFamily: 'InstrumentSans',
@@ -373,7 +271,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
                       fontSize: 13,
                     ),
                   ),
-                  TextSpan(text: ' belum dibaca'),
+                  const TextSpan(text: ' belum dibaca'),
                 ],
               ),
             ),
@@ -385,7 +283,7 @@ class _NotificationListBodyState extends State<NotificationListBody> {
 
   Widget _buildNotificationList() {
     return ListView.builder(
-      padding: EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: 16),
       itemCount: _dummyNotifications.length,
       itemBuilder: (context, index) {
         final notif = _dummyNotifications[index];
@@ -444,12 +342,8 @@ class NotificationItemTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 25,
-            backgroundColor: const Color.fromRGBO(
-              170,
-              170,
-              170,
-              0,
-            ).withValues(alpha: 0.1),
+            backgroundColor: const Color.fromRGBO(170, 170, 170, 0)
+                .withValues(alpha: 0.1),
             child: Icon(icon, color: const Color.fromRGBO(74, 74, 74, 1)),
           ),
           if (isUnread)
@@ -481,7 +375,7 @@ class NotificationItemTile extends StatelessWidget {
           ),
           Text(
             title,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'InstrumentSans',
               fontSize: 16,
               fontWeight: FontWeight.w500,

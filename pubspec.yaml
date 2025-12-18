@@ -39,6 +39,8 @@ dependencies:
   app_links: ^6.3.0
   youtube_player_iframe: ^5.2.2
   provider: ^6.1.2
+  # SVG
+  flutter_svg: ^2.0.0
 
 dev_dependencies:
   flutter_test:

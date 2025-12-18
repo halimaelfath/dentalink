@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'home_screen.dart';
-import 'konsultasi.dart';
+import 'consultation.dart';
 import 'notification.dart';
-import 'profil_dokter.dart';
+import 'profile_screen.dart';
 
 // Detail Article Screen
 class DetailArtikelScreen extends StatelessWidget {

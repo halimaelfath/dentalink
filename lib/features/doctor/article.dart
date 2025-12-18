@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'detail_artikel.dart'; // Import detail artikel screen
+import 'article_show.dart';
 import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
 import 'home_screen.dart';
-import 'konsultasi.dart';
+import 'consultation.dart';
 import 'notification.dart';
-import 'profil_dokter.dart';
+import 'profile_screen.dart';
 
 // =============================================
 // 1. MODEL DATA ARTIKEL
