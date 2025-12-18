@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-// TAMBAHKAN KODE INI
+import 'package:intl/intl.dart';
 import 'package:dentalink/core/services/patient_service.dart';
 import 'package:dentalink/models/patient_model.dart';
 import 'package:dentalink/models/user_model.dart';
@@ -47,8 +47,6 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  // --- STATE ---
-  // --- STATE BARU (DINAMIS) ---
   File? _profileImageFile;
   User? user;
   PatientModel? patient;
@@ -60,8 +58,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
 
   String? _selectedGender;
+  DateTime? _selectedBirthDate;
 
   @override
   void initState() {
@@ -82,10 +82,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
             // Isi Controller dengan data dari API
             _namaController.text = patient?.user?.fullName ?? '';
             _emailController.text = patient?.user?.email ?? '';
-            _phoneController.text =
-                patient?.user?.phone ??
-                ''; // Pastikan field phoneNumber sesuai User Model
-            _dateController.text = _formatDateForDisplay(patient?.birthDate);
+            _phoneController.text = patient?.user?.phone ?? '';
+            _addressController.text = patient?.address ?? '';
+
+            if (patient?.birthDate != null) {
+              try {
+                // Simpan tanggal asli dari API ke variabel DateTime
+                _selectedBirthDate = DateTime.parse(patient!.birthDate!);
+                // Tampilkan format (Indonesia) di UI
+                _dateController.text = DateFormat(
+                  'd MMMM yyyy',
+                  'id_ID',
+                ).format(_selectedBirthDate!);
+              } catch (e) {
+                _dateController.text = patient!.birthDate!;
+              }
+            }
 
             // Logic Gender (API 'L'/'P' -> UI 'Laki - Laki'/'Perempuan')
             String g = patient?.gender?.toLowerCase() ?? '';
@@ -105,31 +117,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     } catch (e) {
       debugPrint("Error loading data: $e");
       if (mounted) setState(() => isLoading = false);
-    }
-  }
-
-  // Helper kecil untuk format tanggal dari API (YYYY-MM-DD) ke UI (DD Bulan YYYY)
-  String _formatDateForDisplay(String? isoDate) {
-    if (isoDate == null || isoDate.isEmpty) return "";
-    try {
-      DateTime date = DateTime.parse(isoDate);
-      const monthNames = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
-      return "${date.day} ${monthNames[date.month - 1]} ${date.year}";
-    } catch (e) {
-      return isoDate;
     }
   }
 
@@ -153,92 +140,47 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     if (pickedFile != null) {
       setState(() {
-        _profileImageFile = File(pickedFile.path); // Simpan file yang dipilih
+        _profileImageFile = File(pickedFile.path);
       });
     }
   }
 
   Future<void> _selectDate(BuildContext context) async {
-    FocusScope.of(context).unfocus();
-
-    DateTime initialDate;
-    try {
-      final parts = _dateController.text.split(' ');
-      if (parts.length == 3) {
-        final day = int.parse(parts[0]);
-        final year = int.parse(parts[2]);
-
-        final monthMap = {
-          'Januari': 1,
-          'Februari': 2,
-          'Maret': 3,
-          'April': 4,
-          'Mei': 5,
-          'Juni': 6,
-          'Juli': 7,
-          'Agustus': 8,
-          'September': 9,
-          'Oktober': 10,
-          'November': 11,
-          'Desember': 12,
-        };
-
-        final month = monthMap[parts[1]];
-        initialDate = month != null
-            ? DateTime(year, month, day)
-            : DateTime.now();
-      } else {
-        initialDate = DateTime.now();
-      }
-    } catch (_) {
-      initialDate = DateTime.now();
-    }
+    final DateTime now = DateTime.now();
+    final DateTime initial = _selectedBirthDate ?? DateTime(2000);
 
     final pickedDate = await showDatePicker(
       context: context,
-      initialDate: initialDate,
+      initialDate: initial,
       firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: primaryBlue,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-            dialogTheme: DialogThemeData(backgroundColor: Colors.white),
-          ),
-          child: child!,
-        );
-      },
+      lastDate: now,
     );
 
     if (pickedDate != null) {
-      const monthNames = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
-
       setState(() {
+        _selectedBirthDate = pickedDate;
+        const months = [
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
+        ];
         _dateController.text =
-            "${pickedDate.day} ${monthNames[pickedDate.month - 1]} ${pickedDate.year}";
+            "${pickedDate.day} ${months[pickedDate.month - 1]} ${pickedDate.year}";
       });
     }
   }
 
   // ============================================================================
-  // MARK: - ⚙️ LOGIC SIMPAN PROFIL
+  // ⚙️ LOGIC SIMPAN PROFIL
   // ============================================================================
 
   Future<void> _saveProfile() async {
@@ -249,41 +191,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_selectedGender == 'Laki - Laki') genderApi = 'L';
     if (_selectedGender == 'Perempuan') genderApi = 'P';
 
-    // Konversi Tanggal UI (2 Oktober 1990) ke API (1990-10-02)
-    // Catatan: _dateController.text berisi format display.
-    // Sebaiknya simpan DateTime asli di variabel terpisah, tapi untuk cepat kita parse balik:
+    // Konversi Tanggal
     String? birthDateApi;
-    try {
-      // Logic parsing sederhana berdasarkan format "2 Oktober 1990"
-      final parts = _dateController.text.split(' ');
-      if (parts.length == 3) {
-        final day = parts[0].padLeft(2, '0');
-        final year = parts[2];
-        final monthMap = {
-          'Januari': '01',
-          'Februari': '02',
-          'Maret': '03',
-          'April': '04',
-          'Mei': '05',
-          'Juni': '06',
-          'Juli': '07',
-          'Agustus': '08',
-          'September': '09',
-          'Oktober': '10',
-          'November': '11',
-          'Desember': '12',
-        };
-        final month = monthMap[parts[1]] ?? '01';
-        birthDateApi = "$year-$month-$day";
-      }
-    } catch (_) {}
+    if (_selectedBirthDate != null) {
+      birthDateApi =
+          "${_selectedBirthDate!.year}-${_selectedBirthDate!.month.toString().padLeft(2, '0')}-${_selectedBirthDate!.day.toString().padLeft(2, '0')}";
+    }
 
     try {
+      // Panggil API Update (PatientService)
       final response = await PatientService().updatePatientProfile(
         fullName: _namaController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
         gender: genderApi,
         birthDate: birthDateApi,
-        // Tambahkan parameter lain jika service mendukung, misal phone/address
+        imageFile: _profileImageFile,
       );
 
       if (mounted) {
@@ -296,7 +219,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
               backgroundColor: Colors.green,
             ),
           );
-          // Kembali ke halaman sebelumnya dengan nilai true agar halaman depan refresh
           Navigator.pop(context, true);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -535,8 +457,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget _buildProfileAvatar() {
-    final String initials = (patient?.user?.fullName ?? 'U').trim().isNotEmpty
-        ? patient!.user!.fullName!.trim()[0].toUpperCase()
+    final String initials = (_namaController.text.trim().isNotEmpty)
+        ? _namaController.text.trim()[0].toUpperCase()
         : 'U';
 
     ImageProvider? imageProvider;
@@ -555,7 +477,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
         children: [
           CircleAvatar(
             radius: 60,
-            backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+            backgroundColor: Theme.of(
+              context,
+            ).primaryColor.withValues(alpha: 0.15),
             backgroundImage: imageProvider,
             child: imageProvider == null
                 ? Text(
@@ -593,8 +517,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
     );
   }
-
-  // <--- AKHIR PERBAIKAN UTAMA --->
 
   Widget _buildSaveButton() {
     return Padding(
@@ -743,7 +665,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
               icon: Icons.call_outlined,
               keyboardType: TextInputType.phone,
             ),
+            const SizedBox(height: 15),
 
+            _buildLabel(label: 'Alamat Rumah'),
+            _buildInputField(
+              controller: _addressController,
+              icon: Icons.location_on_outlined, // Icon lokasi
+              keyboardType: TextInputType.streetAddress,
+            ),
             const SizedBox(height: 60),
             _buildSaveButton(),
           ],

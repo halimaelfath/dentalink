@@ -17,10 +17,7 @@ class WelcomeScreen extends StatelessWidget {
               // LOGO + TEXT
               Row(
                 children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    height: 40,
-                  ),
+                  Image.asset('assets/images/logo.png', height: 40),
                   const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,17 +38,14 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
 
               const SizedBox(height: 32),
 
               Center(
-                child: Image.asset(
-                  'assets/images/image_37.png',
-                  height: 260,
-                ),
+                child: Image.asset('assets/images/image_37.png', height: 260),
               ),
 
               const SizedBox(height: 40),
@@ -97,10 +91,7 @@ class WelcomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF2158A1),
-                        Color(0xFF4AA3FF),
-                      ],
+                      colors: [Color(0xFF2158A1), Color(0xFF4AA3FF)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),

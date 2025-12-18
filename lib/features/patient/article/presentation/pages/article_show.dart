@@ -34,15 +34,36 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
   }
 
   Future<void> _loadData() async {
-    // Data dikirim lengkap dari halaman sebelumnya
+    // KASUS 1: Data dikirim dari halaman List (widget.article ada isinya)
     if (widget.article != null) {
+      // Set data awal dulu (judul, gambar, dll)
       setState(() {
         _displayArticle = widget.article;
         isSaved = widget.article!.isSaved;
-        _isLoading = false;
       });
+
+      // CEK Apakah content kosong?
+      if (widget.article!.content.isEmpty) {
+        // Jika kosong, kita harus fetch detail lagi ke API untuk dapat content-nya
+        try {
+          final fullData = await ArticleApiService().fetchArticleDetail(widget.article!.id);
+          if (mounted) {
+            setState(() {
+              _displayArticle = fullData; // Update dengan data lengkap (ada content)
+              _isLoading = false;
+            });
+          }
+        } catch (e) {
+          debugPrint("Gagal mengambil detail konten: $e");
+          // Jika gagal, biarkan data yang ada, matikan loading
+          if (mounted) setState(() => _isLoading = false);
+        }
+      } else {
+        // Jika content entah kenapa sudah ada, langsung stop loading
+        setState(() => _isLoading = false);
+      }
     } 
-    // Cuma dikirim ID (dari Deep Link)
+    // Cuma dikirim ID (misal dari Deep Link / Notifikasi)
     else if (widget.id != null) {
       try {
         final data = await ArticleApiService().fetchArticleDetail(widget.id!);
@@ -54,7 +75,6 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
           });
         }
       } catch (e) {
-        // Handle error jika ID tidak ditemukan
         debugPrint("Error loading article by ID: $e");
         if (mounted) setState(() => _isLoading = false);
       }

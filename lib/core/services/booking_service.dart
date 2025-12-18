@@ -40,12 +40,37 @@ class BookingService {
       }),
     );
 
-    final body = jsonDecode(response.body);
-
+    // Cek status code terlebih dahulu
     if (response.statusCode == 200 || response.statusCode == 201) {
-      return body as Map<String, dynamic>;
+      // Cek apakah response body adalah JSON
+      try {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        return body;
+      } catch (e) {
+        // Jika bukan JSON, kemungkinan server mengembalikan HTML atau format lain
+        throw Exception(
+          'Server mengembalikan response yang tidak valid. Status: ${response.statusCode}',
+        );
+      }
     } else {
-      throw Exception(body['message'] ?? 'Gagal membuat booking');
+      // Untuk error response, coba parse JSON dulu
+      try {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        throw Exception(body['message'] ?? 'Gagal membuat booking');
+      } catch (e) {
+        // Jika bukan JSON, kemungkinan HTML error page
+        if (response.body.contains('<!DOCTYPE') || 
+            response.body.contains('<html')) {
+          throw Exception(
+            'Server error (${response.statusCode}): Halaman error HTML diterima. '
+            'Pastikan endpoint API benar dan server berjalan dengan baik.',
+          );
+        }
+        throw Exception(
+          'Gagal membuat booking. Status: ${response.statusCode}. '
+          'Response: ${response.body.length > 100 ? "${response.body.substring(0, 100)}..." : response.body}',
+        );
+      }
     }
   }
 }

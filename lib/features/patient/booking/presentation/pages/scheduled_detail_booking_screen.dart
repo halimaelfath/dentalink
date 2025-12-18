@@ -54,9 +54,14 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                       },
                       borderRadius: BorderRadius.circular(8),
                       child: const SizedBox(
-                        width: 36, height: 36,
+                        width: 36,
+                        height: 36,
                         child: Center(
-                          child: Icon(Icons.chevron_left, color: Colors.white, size: 30),
+                          child: Icon(
+                            Icons.chevron_left,
+                            color: Colors.white,
+                            size: 30,
+                          ),
                         ),
                       ),
                     ),
@@ -96,18 +101,25 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                         children: [
                           // Gambar Klinik
                           Padding(
-                            padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
+                            padding: const EdgeInsets.only(
+                              top: 16,
+                              left: 16,
+                              right: 16,
+                            ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
                               child: AspectRatio(
                                 aspectRatio: 16 / 9,
                                 // Menggunakan asset dengan handling error
                                 child: Image.asset(
-                                  booking.imageUrl, 
+                                  booking.imageUrl,
                                   fit: BoxFit.cover,
                                   errorBuilder: (ctx, err, stack) => Container(
                                     color: Colors.grey[200],
-                                    child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                                    child: const Icon(
+                                      Icons.image_not_supported,
+                                      color: Colors.grey,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -157,12 +169,19 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                                 Text(
                                   "Status Booking",
                                   style: GoogleFonts.instrumentSans(
-                                    textStyle: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.bold),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
@@ -171,7 +190,11 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                                   child: Text(
                                     _capitalizeFirstLetter(booking.status.name),
                                     style: GoogleFonts.instrumentSans(
-                                      textStyle: const TextStyle(fontSize: 10, color: blueDark, fontWeight: FontWeight.w400),
+                                      textStyle: const TextStyle(
+                                        fontSize: 10,
+                                        color: blueDark,
+                                        fontWeight: FontWeight.w400,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -188,7 +211,10 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
 
             // 🔹 TOMBOL BATALKAN
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 16.0,
+              ),
               child: SizedBox(
                 height: 50,
                 width: double.infinity,
@@ -211,7 +237,11 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                       child: Text(
                         "Batalkan",
                         style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -234,128 +264,155 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (BuildContext dialogContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
-          ),
-          child: SizedBox(
-            height: 430,
-            child: Container(
-              padding: const EdgeInsets.all(24.0),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const SizedBox(height: 20),
-                  Image.asset(
-                    'assets/images/cancel_booking.png',
-                    height: 149,
-                    fit: BoxFit.contain,
-                    errorBuilder: (ctx, err, _) => const Icon(Icons.cancel, size: 80, color: Colors.red),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    "Apakah Anda Yakin Ingin\nMembatalkan Booking Ini?",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
+            ),
+            child: SizedBox(
+              height: 430,
+              child: Container(
+                padding: const EdgeInsets.all(24.0),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 20),
+                    Image.asset(
+                      'assets/images/cancel_booking.png',
+                      height: 149,
+                      fit: BoxFit.contain,
+                      errorBuilder: (ctx, err, _) =>
+                          const Icon(Icons.cancel, size: 80, color: Colors.red),
                     ),
-                  ),
-                  const SizedBox(height: 32),
+                    const SizedBox(height: 20),
+                    Text(
+                      "Apakah Anda Yakin Ingin\nMembatalkan Booking Ini?",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        textStyle: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
 
-                  // --- TOMBOL "IYA, BATALKAN" ---
-                  SizedBox(
-                    height: 45,
-                    width: double.infinity,
-                    child: InkWell(
-                      onTap: () async {
-                        // 1. Tangkap 'Tools' Navigasi SEBELUM proses async
-                        // Ini trik agar tidak kehilangan jejak halaman saat proses berjalan
-                        final navigator = Navigator.of(parentContext);
-                        final messenger = ScaffoldMessenger.of(parentContext);
+                    // --- TOMBOL "IYA, BATALKAN" ---
+                    SizedBox(
+                      height: 45,
+                      width: double.infinity,
+                      child: InkWell(
+                        onTap: () async {
+                          // 1. Tangkap 'Tools' Navigasi SEBELUM proses async
+                          // Ini trik agar tidak kehilangan jejak halaman saat proses berjalan
+                          final navigator = Navigator.of(parentContext);
+                          final messenger = ScaffoldMessenger.of(parentContext);
 
-                        // 2. Tutup Popup Dialog dulu (Gunakan context dialog)
-                        Navigator.pop(dialogContext);
+                          // 2. Tutup Popup Dialog dulu (Gunakan context dialog)
+                          Navigator.pop(dialogContext);
 
-                        // 3. Tampilkan Pesan Loading
-                        messenger.showSnackBar(
-                          const SnackBar(content: Text("Memproses pembatalan...")),
-                        );
+                          // 3. Tampilkan Pesan Loading
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text("Memproses pembatalan..."),
+                            ),
+                          );
 
-                        // 4. Panggil API
-                        try {
-                          final success = await BookingService().cancelBooking(booking.id);
+                          // 4. Panggil API
+                          try {
+                            final success = await BookingService()
+                                .cancelBooking(booking.id);
 
-                          if (success) {
-                            debugPrint("✅ Sukses Cancel! Menutup halaman detail...");
+                            if (success) {
+                              debugPrint(
+                                "✅ Sukses Cancel! Menutup halaman detail...",
+                              );
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text("Booking berhasil dibatalkan"),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                              navigator.pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const MainPage(initialIndex: 2),
+                                ),
+                                (route) => false,
+                              );
+                            } else {
+                              debugPrint("❌ Gagal Cancel: API return false");
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text("Gagal membatalkan booking"),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            debugPrint("❌ Error Exception: $e");
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text("Booking berhasil dibatalkan"),
-                                backgroundColor: Colors.green,
+                              SnackBar(
+                                content: Text("Error: $e"),
+                                backgroundColor: Colors.red,
                               ),
-                            );
-                            navigator.pushAndRemoveUntil(
-                              MaterialPageRoute(
-                                builder: (_) => const MainPage(initialIndex: 2),
-                              ),
-                              (route) => false,
-                            );
-                          } else {
-                            debugPrint("❌ Gagal Cancel: API return false");
-                            messenger.showSnackBar(
-                              const SnackBar(content: Text("Gagal membatalkan booking"), backgroundColor: Colors.red),
                             );
                           }
-                        } catch (e) {
-                          debugPrint("❌ Error Exception: $e");
-                          messenger.showSnackBar(
-                            SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
-                          );
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [redCancel, redmuda],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [redCancel, redmuda],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          borderRadius: BorderRadius.circular(10),
+                          child: Text(
+                            "Iya, batalkan",
+                            style: GoogleFonts.instrumentSans(
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // --- TOMBOL "TIDAK" ---
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        style: TextButton.styleFrom(
+                          foregroundColor: redCancel,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                         child: Text(
-                          "Iya, batalkan",
+                          "Tidak, tetap booking",
                           style: GoogleFonts.instrumentSans(
-                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // --- TOMBOL "TIDAK" ---
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      style: TextButton.styleFrom(
-                        foregroundColor: redCancel,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: Text(
-                        "Tidak, tetap booking",
-                        style: GoogleFonts.instrumentSans(
-                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -365,18 +422,42 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
   }
 
   // --- HELPER WIDGETS ---
-  
-  Widget _buildDetailRow({required IconData icon, required String title, required String subtitle}) {
+
+  Widget _buildDetailRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12))),
+        Text(
+          title,
+          style: GoogleFonts.instrumentSans(
+            textStyle: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
             Icon(icon, color: Colors.black),
             const SizedBox(width: 12),
-            Expanded(child: Text(subtitle, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black)))),
+            Expanded(
+              child: Text(
+                subtitle,
+                style: GoogleFonts.instrumentSans(
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ],
@@ -387,13 +468,37 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12))),
+        Text(
+          title,
+          style: GoogleFonts.instrumentSans(
+            textStyle: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
-            CircleAvatar(radius: 12, backgroundColor: blueLight.withValues(alpha: 0.3), child: const Icon(Icons.person, color: blueDark, size: 20)),
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: blueLight.withValues(alpha: 0.3),
+              child: const Icon(Icons.person, color: blueDark, size: 20),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(doctorName, style: GoogleFonts.instrumentSans(textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black)))),
+            Expanded(
+              child: Text(
+                doctorName,
+                style: GoogleFonts.instrumentSans(
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ],

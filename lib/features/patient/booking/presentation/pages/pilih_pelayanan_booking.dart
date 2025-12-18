@@ -209,96 +209,236 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // --- LAYER 1: KONTEN SCROLLABLE ---
-          SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 120),
+          // 1. BACKGROUND BIRU HEADER (TETAP)
+          Container(
+            height: 215,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF2158A1), Color.fromARGB(255, 127, 184, 248)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
+              child: CustomPaint(
+                size: const Size(double.infinity, 220),
+                painter: PolkaDotPainter(),
+              ),
+            ),
+          ),
+
+          // 2. KONTEN UTAMA
+          SafeArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. HEADER BIRU (Sama persis dengan page sebelumnya)
-                _buildHeader(),
+                // --- BAGIAN STATIC (TIDAK SCROLL) ---
 
-                // 2. KONTEN PELAYANAN
+                // Custom App Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 30,
+                    bottom: 10,
+                  ),
+                  child: Row(
                     children: [
-                      const SizedBox(height: 30),
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          Icons.arrow_back_ios,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       const Text(
                         "Pilih Pelayanan",
                         style: TextStyle(
                           fontFamily: 'Poppins',
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-
-                      // A. KOTAK TAMBAH PERAWATAN (YANG DIPILIH)
-                      _buildSelectedServicesCard(),
-
-                      const SizedBox(height: 15),
-
-                      // B. KOTAK INPUT KELUHAN
-                      TextField(
-                        controller: _keluhanController,
-                        maxLines: 4, // Membuat kotak tinggi
-                        style: const TextStyle(
-                          fontFamily: 'Instrument Sans',
-                          fontSize: 14,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: "Tuliskan keluhan anda (opsional)",
-                          hintStyle: TextStyle(
-                            fontFamily: 'Instrument Sans',
-                            color: Colors.grey.shade400,
-                            fontSize: 14,
-                          ),
-                          contentPadding: const EdgeInsets.all(16),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade400),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade400),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF2158A1),
-                              width: 1.5,
-                            ),
-                          ),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
                       ),
                     ],
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                // Kartu Klinik
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildClinicInfoCard(),
+                ),
+
+                const SizedBox(height: 15),
+
+                // Kartu Dokter
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildDoctorInfoCard(),
+                ),
+
+                const SizedBox(height: 30),
+
+                // --- BAGIAN SCROLLABLE (KONTEN PELAYANAN) ---
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+                        const Text(
+                          "Pilih Pelayanan",
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF2158A1),
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+
+                        // A. KOTAK TAMBAH PERAWATAN (YANG DIPILIH)
+                        _buildSelectedServicesCard(),
+
+                        const SizedBox(height: 15),
+
+                        // RENCANA PERAWATAN (jika ada layanan yang dipilih)
+                        if (_selectedServices.isNotEmpty) ...[
+                          const Text(
+                            "Rencana Perawatan",
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF2158A1),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF4DAFFF), width: 1),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.grey.withValues(alpha: 0.1),
+                                  blurRadius: 5,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: _selectedServices.map((service) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle,
+                                        color: Color(0xFF2158A1),
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          service.name,
+                                          style: const TextStyle(
+                                            fontFamily: 'Instrument Sans',
+                                            fontSize: 14,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                        ],
+
+                        // B. KOTAK INPUT KELUHAN
+                        TextField(
+                          controller: _keluhanController,
+                          maxLines: 4, // Membuat kotak tinggi
+                          style: const TextStyle(
+                            fontFamily: 'Instrument Sans',
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: "Tuliskan keluhan anda (opsional)",
+                            hintStyle: TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              color: Colors.grey.shade400,
+                              fontSize: 14,
+                            ),
+                            contentPadding: const EdgeInsets.all(16),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: Colors.grey.shade400),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: Colors.grey.shade400),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF2158A1),
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Space kosong di bawah agar tidak tertutup tombol sticky
+                        const SizedBox(height: 100),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
 
-          // --- LAYER 2: TOMBOL SELANJUTNYA (FIXED) ---
+          // 3. TOMBOL SELANJUTNYA (Sticky Bottom - TETAP)
           Positioned(
             bottom: 0,
             left: 0,
             right: 0,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: InkWell(
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: InkWell(
                 // Di file pilih_pelayanan_screen.dart
                 onTap: () {
                   // Pelayanan tidak wajib, bisa lanjut tanpa memilih pelayanan
@@ -349,6 +489,7 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ],
@@ -493,33 +634,36 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
                   ),
 
                   // Tombol Selanjutnya di Dialog
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: InkWell(
-                      onTap: () {
-                        // 4. SAAT DI-KLIK, BARU UPDATE VARIABEL UTAMA
-                        setState(() {
-                          _selectedServices = tempSelected;
-                        });
-                        Navigator.pop(context); // Tutup dialog
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: InkWell(
+                        onTap: () {
+                          // 4. SAAT DI-KLIK, BARU UPDATE VARIABEL UTAMA
+                          setState(() {
+                            _selectedServices = tempSelected;
+                          });
+                          Navigator.pop(context); // Tutup dialog
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                            ),
                           ),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            "Selanjutnya", // Atau "Simpan Pilihan"
-                            style: TextStyle(
-                              fontFamily: 'Instrument Sans',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          child: const Center(
+                            child: Text(
+                              "Selanjutnya", // Atau "Simpan Pilihan"
+                              style: TextStyle(
+                                fontFamily: 'Instrument Sans',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -535,95 +679,6 @@ class _PilihPelayananScreenState extends State<PilihPelayananScreen> {
     ).whenComplete(() {
       _searchQuery = "";
     });
-  }
-
-  // --- WIDGET HEADER (Copy Paste dari Page Sebelumnya) ---
-  Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF2158A1), Color.fromARGB(255, 127, 184, 248)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(30),
-          bottomRight: Radius.circular(30),
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
-              ),
-              child: CustomPaint(painter: PolkaDotPainter()),
-            ),
-          ),
-
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // App Bar
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: 30,
-                    bottom: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      InkWell(
-                        onTap: () => Navigator.pop(context),
-                        child: const Icon(
-                          Icons.arrow_back_ios,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        "Pilih Pelayanan",
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 15),
-
-                // Kartu Klinik
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildClinicInfoCard(),
-                ),
-
-                const SizedBox(height: 15),
-
-                // Kartu Dokter
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildDoctorInfoCard(),
-                ),
-
-                const SizedBox(height: 30),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // WIDGET: Kartu Klinik

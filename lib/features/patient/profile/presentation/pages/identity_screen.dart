@@ -113,7 +113,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
       return Container(
         margin: const EdgeInsets.only(bottom: 20),
         child: CircleAvatar(
-          radius: 35,
+          radius: 60,
           backgroundColor: const Color(0xFF0066FF),
           backgroundImage: imageProvider,
           child: imageProvider == null
@@ -143,8 +143,11 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     // FIX: Menggunakan 'phoneNumber' agar sesuai dengan Model User yang umum digunakan
     final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
 
+    final String alamat = patient?.address ?? "Alamat belum diisi";
+    
     // FIX: Logika Avatar
     final avatarUrl = userAccount?.profileImage;
+    
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -196,6 +199,14 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
               label: 'Nomor Telepon',
               value: nomorTelepon,
             ),
+            const SizedBox(height: 15),
+
+            _buildInfoCard(
+              icon: Icons.location_on_outlined,
+              label: 'Alamat',
+              value: alamat,
+            ),
+            
             const SizedBox(height: 80),
 
             // Tombol Edit Profile
@@ -224,9 +235,12 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                       MaterialPageRoute(
                         builder: (context) => const EditProfilePage(),
                       ),
-                    ).then((_) {
+                    ).then((result) {
                       // Refresh data ketika kembali dari halaman Edit
-                      _loadUserData();
+                      if (result == true) {
+                          // Panggil fungsi yang sudah ada di file ini
+                          _loadUserData(); 
+                        }
                     });
                   },
                   style: ElevatedButton.styleFrom(
@@ -262,7 +276,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     return PreferredSize(
       preferredSize: const Size.fromHeight(60.0),
       child: Padding(
-        padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+        padding: const EdgeInsets.only(top: 50, left: 20, right: 20),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

@@ -39,6 +39,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
   late int _currentPageIndex;
   int _selectedFilterIndex = 0; // 0=Semua, 1=Terjadwal, 2=Selesai, 3=Batal
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -55,11 +56,19 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
         _currentPageIndex = _pageController.page?.round() ?? 0;
       });
     });
+
+    // Add listener untuk search controller
+    _searchController.addListener(() {
+      setState(() {
+        _searchQuery = _searchController.text;
+      });
+    });
   }
 
   @override
   void dispose() {
     _pageController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -99,14 +108,18 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
     // Filter berdasarkan Search
     if (_searchQuery.isNotEmpty) {
-      final query = _searchQuery.toLowerCase();
+      final query = _searchQuery.toLowerCase().trim();
       filtered = filtered
           .where(
             (b) =>
-                b.clinicName.toLowerCase().contains(query) ||
-                b.clinicAddress.toLowerCase().contains(query) ||
-                b.doctorName.toLowerCase().contains(query) ||
-                b.treatmentPlan.toLowerCase().contains(query),
+                (b.clinicName.isNotEmpty &&
+                    b.clinicName.toLowerCase().contains(query)) ||
+                (b.clinicAddress.isNotEmpty &&
+                    b.clinicAddress.toLowerCase().contains(query)) ||
+                (b.doctorName.isNotEmpty &&
+                    b.doctorName.toLowerCase().contains(query)) ||
+                (b.treatmentPlan.isNotEmpty &&
+                    b.treatmentPlan.toLowerCase().contains(query)),
           )
           .toList();
     }
@@ -129,18 +142,17 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Container(
-        color: Colors.white,
-        child: Column(
-          children: [
-            _buildHeaderWithSearch(context),
-            const SizedBox(height: 16),
-            _buildTabBar(),
-            const SizedBox(height: 8),
-            _buildTabContent(),
-          ],
-        ),
+    return Scaffold(
+      appBar: null,
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          _buildHeaderWithSearch(context),
+          const SizedBox(height: 16),
+          _buildTabBar(),
+          const SizedBox(height: 8),
+          _buildTabContent(),
+        ],
       ),
     );
   }
@@ -150,7 +162,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final horizontalPadding = screenWidth * 0.08;
-    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0);
+    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0) + MediaQuery.of(context).padding.top;
     final bottomPadding = (screenHeight * 0.01).clamp(8.0, 10.0);
 
     return Container(
@@ -210,9 +222,10 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                       border: Border.all(color: Colors.grey[300]!),
                     ),
                     child: TextField(
+                      controller: _searchController,
                       onChanged: (value) {
                         setState(() {
-                          _searchQuery = value;
+                          _searchQuery = value.trim();
                         });
                       },
                       style: GoogleFonts.instrumentSans(
@@ -241,6 +254,18 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                             size: 20,
                           ),
                         ),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                color: Colors.grey[400],
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _searchQuery = '';
+                                  });
+                                },
+                              )
+                            : null,
                         border: InputBorder.none,
                       ),
                     ),
@@ -267,6 +292,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                     onSelected: (int index) {
                       setState(() {
                         _selectedFilterIndex = index;
+                        _searchController.clear();
                         _searchQuery = '';
                       });
                     },
@@ -416,6 +442,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                   );
                   setState(() {
                     _selectedFilterIndex = 0;
+                    _searchController.clear();
                     _searchQuery = '';
                     _fetchBookings();
                   });
@@ -438,6 +465,7 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
             _currentPageIndex = index;
             if (index == 1) {
               _selectedFilterIndex = 0;
+              _searchController.clear();
               _searchQuery = '';
               _fetchBookings();
             }

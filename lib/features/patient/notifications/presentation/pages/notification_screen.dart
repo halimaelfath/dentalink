@@ -44,7 +44,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
             child: Container(
               height: 180,
               decoration: const BoxDecoration(
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(40),
+                ),
                 image: DecorationImage(
                   image: AssetImage('assets/images/frame.png'),
                   fit: BoxFit.cover,
@@ -53,6 +55,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ),
           ),
           SafeArea(
+            bottom: true,
             child: Column(
               children: [
                 _buildHeader(context),
@@ -132,45 +135,48 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _controller.loadNotifications(),
-                        borderRadius: BorderRadius.circular(50),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.refresh,
-                            color: Colors.white,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _showFilterDialog(context),
+                    borderRadius: BorderRadius.circular(50),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _controller.selectedFilter != null
+                            ? Colors.white
+                            : const Color(0xFFEFF6FF),
+                        shape: BoxShape.circle,
+                        border: _controller.selectedFilter != null
+                            ? Border.all(color: Colors.white, width: 2)
+                            : null,
+                      ),
+                      child: Stack(
+                        children: [
+                          Icon(
+                            Icons.filter_list,
+                            color: _controller.selectedFilter != null
+                                ? const Color(0xFF1258E3)
+                                : const Color(0xFF1258E3),
                             size: 24,
                           ),
-                        ),
+                          if (_controller.selectedFilter != null)
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: Colors.red,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.filter_list,
-                        color: Color(0xFF1258E3),
-                        size: 24,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -191,7 +197,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(_controller.error!, style: const TextStyle(color: Colors.red)),
+              Text(
+                _controller.error!,
+                style: const TextStyle(color: Colors.red),
+              ),
               ElevatedButton(
                 onPressed: () => _controller.loadNotifications(),
                 child: const Text('Coba Lagi'),
@@ -203,7 +212,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
 
     if (_controller.notifications.isEmpty) {
-      return const Expanded(child: Center(child: Text('Tidak ada notifikasi')));
+      return Expanded(
+        child: Center(
+          child: Text(
+            _controller.selectedFilter != null
+                ? 'Tidak ada notifikasi ${_controller.selectedFilter}'
+                : 'Tidak ada notifikasi',
+            style: const TextStyle(fontSize: 14, color: Colors.grey),
+          ),
+        ),
+      );
     }
 
     return Expanded(
@@ -212,13 +230,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
         child: RefreshIndicator(
           onRefresh: () => _controller.loadNotifications(),
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: _controller.notifications.length,
-            separatorBuilder: (context, index) => const Divider(
-              indent: 24,
-              endIndent: 24,
-              thickness: 0.5,
+            padding: EdgeInsets.only(
+              top: 8,
+              bottom: 8 + MediaQuery.of(context).padding.bottom,
             ),
+            itemCount: _controller.notifications.length,
+            separatorBuilder: (context, index) =>
+                const Divider(indent: 24, endIndent: 24, thickness: 0.5),
             itemBuilder: (context, index) {
               final notification = _controller.notifications[index];
 
@@ -283,17 +301,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => NotificationDetail(
-                  notification: fullNotificationData,
-                ),
+                builder: (context) =>
+                    NotificationDetail(notification: fullNotificationData),
               ),
             );
           }
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          color:
-              hasRedDot ? Colors.blue.withValues(alpha: 0.05) : Colors.transparent,
+          color: hasRedDot
+              ? Colors.blue.withValues(alpha: 0.05)
+              : Colors.transparent,
           child: Row(
             children: [
               Container(
@@ -339,8 +357,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontFamily: 'InstrumentSans',
-                        fontWeight:
-                            hasRedDot ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: hasRedDot
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                         color: Colors.black87,
                       ),
                       maxLines: 2,
@@ -360,5 +379,150 @@ class _NotificationScreenState extends State<NotificationScreen> {
       ),
     );
   }
-}
 
+  void _showFilterDialog(BuildContext context) {
+    final filterOptions = [
+      {
+        'value': null,
+        'label': 'Semua Notifikasi',
+        'icon': Icons.notifications_outlined,
+      },
+      {'value': 'booking', 'label': 'Booking', 'icon': Icons.calendar_today},
+      {'value': 'system', 'label': 'System', 'icon': Icons.settings},
+      {'value': 'promo', 'label': 'Promo', 'icon': Icons.local_offer},
+      {
+        'value': 'consultation',
+        'label': 'Consultation',
+        'icon': Icons.chat_bubble_outline,
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).padding.bottom,
+          ),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle bar
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                // Title
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Filter Notifikasi',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                // Filter options
+                ...filterOptions.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final option = entry.value;
+                  final isSelected =
+                      _controller.selectedFilter == option['value'];
+                  final isLastItem = index == filterOptions.length - 1;
+
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        _controller.setFilter(option['value'] as String?);
+                        Navigator.pop(context);
+                      },
+                      child: Container(
+                        padding: EdgeInsets.only(
+                          left: 24,
+                          right: 24,
+                          top: 16,
+                          bottom: isLastItem ? 32 : 16,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? const Color(0xFFEFF6FF)
+                                    : Colors.grey[100],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                option['icon'] as IconData,
+                                color: isSelected
+                                    ? const Color(0xFF1258E3)
+                                    : Colors.grey[600],
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                option['label'] as String,
+                                style: TextStyle(
+                                  fontFamily: 'InstrumentSans',
+                                  fontSize: 16,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                  color: isSelected
+                                      ? const Color(0xFF1258E3)
+                                      : Colors.black87,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              const Icon(
+                                Icons.check_circle,
+                                color: Color(0xFF1258E3),
+                                size: 24,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

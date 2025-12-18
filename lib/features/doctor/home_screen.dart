@@ -498,7 +498,10 @@ class _ScheduleCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             data.notes,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), height: 1.5),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              height: 1.5,
+            ),
           ),
         ],
       ),

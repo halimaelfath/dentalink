@@ -55,22 +55,26 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   void _filterDoctors() {
     final RegExp nonAlphabetic = RegExp(r'[^a-zA-Z]');
-    String query = _searchController.text.toLowerCase().replaceAll(
+    String query = _searchController.text.toLowerCase().trim().replaceAll(
       nonAlphabetic,
       '',
     );
 
     setState(() {
       _displayedDoctors = _allDoctors.where((doctor) {
-        final nameSanitized =
-            doctor.name!.toLowerCase().replaceAll(nonAlphabetic, '');
+        final doctorName = doctor.name ?? '';
+        final nameSanitized = doctorName.toLowerCase().replaceAll(
+              nonAlphabetic,
+              '',
+            );
         final specialtySanitized =
             (doctor.specialization ?? '').toLowerCase().replaceAll(
                   nonAlphabetic,
                   '',
                 );
-        bool matchesSearch =
-            nameSanitized.contains(query) || specialtySanitized.contains(query);
+        bool matchesSearch = query.isEmpty ||
+            nameSanitized.contains(query) ||
+            specialtySanitized.contains(query);
         bool matchesStatus = true;
         if (_filterStatus == 'Online') {
           matchesStatus = doctor.isOnline == true;
@@ -132,18 +136,24 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final horizontalPadding = screenWidth * 0.08;
+    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0) + MediaQuery.of(context).padding.top;
+    final bottomPadding = (screenHeight * 0.01).clamp(8.0, 10.0);
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
-        32,
-        MediaQuery.of(context).padding.top + 35,
-        32,
-        16,
+        horizontalPadding,
+        topPadding,
+        horizontalPadding,
+        bottomPadding,
       ),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(50),
-          bottomRight: Radius.circular(50),
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
         ),
         image: DecorationImage(
           image: AssetImage('assets/images/Gradient_Dot.png'),
@@ -154,38 +164,35 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          Text(
+            'Konsultasi',
+            style: GoogleFonts.poppins(
+              textStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Pilih dokter untuk konsultasi',
+            style: GoogleFonts.instrumentSans(
+              textStyle: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           Padding(
-            padding: EdgeInsets.fromLTRB(16.0, MediaQuery.of(context).padding.top + 10, 16.0, 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: Row(
               children: [
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Konsultasi',
-                        style: GoogleFonts.poppins(
-                          textStyle: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(child: _buildSearchBar()),
-                    const SizedBox(width: 12),
-                    _buildFilterButton(),
-                  ],
-                ),
+                Expanded(child: _buildSearchBar()),
+                const SizedBox(width: 12),
+                _buildFilterButton(),
               ],
             ),
           ),
@@ -196,47 +203,81 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   Widget _buildSearchBar() {
     return Container(
-      height: 45.0,
+      height: 37,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(30.0),
+        borderRadius: BorderRadius.circular(50),
+        border: Border.all(color: Colors.grey[300]!),
       ),
-      child: TextField(
-        controller: _searchController,
-        decoration: const InputDecoration(
-          hintText: 'Search',
-          hintStyle: TextStyle(
-            fontFamily: 'InstrumentSans',
-            color: Colors.grey,
-            fontSize: 14,
-          ),
-          prefixIcon: Padding(
-            padding: EdgeInsets.only(left: 12.0, right: 8.0),
-            child: Icon(Icons.search, color: Colors.grey, size: 25),
-          ),
-          contentPadding: EdgeInsets.symmetric(vertical: 10.0),
-          border: InputBorder.none,
-        ),
+      child: StatefulBuilder(
+        builder: (context, setState) {
+          return TextField(
+            controller: _searchController,
+            onChanged: (value) {
+              setState(() {});
+              _filterDoctors();
+            },
+            style: GoogleFonts.instrumentSans(
+              textStyle: const TextStyle(
+                fontSize: 14,
+                color: Colors.black,
+              ),
+            ),
+            decoration: InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 2,
+              ),
+              hintText: "Search",
+              hintStyle: GoogleFonts.instrumentSans(
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
+              ),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 4, right: 2),
+                child: Icon(
+                  Icons.search,
+                  color: Colors.grey[400],
+                  size: 20,
+                ),
+              ),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 18),
+                      color: Colors.grey[400],
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                        _filterDoctors();
+                      },
+                    )
+                  : null,
+              border: InputBorder.none,
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildFilterButton() {
     return Container(
-      width: 45.0,
-      height: 45.0,
-      decoration: const BoxDecoration(
-        color: Color(0xFFEAF6FF),
-        shape: BoxShape.circle,
+      width: 37,
+      height: 37,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(50),
+        border: Border.all(color: Colors.grey[300]!),
       ),
       child: PopupMenuButton<String>(
         offset: const Offset(0, 50),
-        icon: const Icon(Icons.filter_list, color: AppColors.darkBlue),
-        color: const Color.fromARGB(255, 246, 245, 255),
+        color: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.darkBlue, width: 1.0),
+          side: BorderSide(color: Colors.grey[300]!),
         ),
         onSelected: (v) => setState(() {
           _filterStatus = v;
@@ -247,6 +288,13 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
           _buildPopupItem('Online', _filterStatus == 'Online'),
           _buildPopupItem('Offline', _filterStatus == 'Offline'),
         ],
+        child: Center(
+          child: Icon(
+            Icons.filter_list,
+            color: AppColors.darkBlue,
+            size: 20,
+          ),
+        ),
       ),
     );
   }

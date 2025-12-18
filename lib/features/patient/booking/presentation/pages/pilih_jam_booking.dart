@@ -91,155 +91,143 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      // GUNAKAN STACK SEBAGAI ROOT BODY
       body: Stack(
         children: [
-          // --- LAYER 1: KONTEN SCROLLABLE (Header + List) ---
-          SingleChildScrollView(
-            // PENTING: Beri padding bawah yang besar (misal 100-120)
-            // agar item paling bawah tidak tertutup tombol saat di-scroll
-            padding: const EdgeInsets.only(bottom: 120),
+          // 1. BACKGROUND BIRU HEADER (TETAP)
+          Container(
+            height: 215,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF2158A1), Color.fromARGB(255, 127, 184, 248)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
+              child: CustomPaint(
+                size: const Size(double.infinity, 220),
+                painter: PolkaDotPainter(),
+              ),
+            ),
+          ),
+
+          // 2. KONTEN UTAMA
+          SafeArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. HEADER BIRU (RESPONSIF)
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFF2158A1),
-                        Color.fromARGB(255, 127, 184, 248),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(30),
-                      bottomRight: Radius.circular(30),
-                    ),
+                // --- BAGIAN STATIC (TIDAK SCROLL) ---
+
+                // Custom App Bar
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 30,
+                    bottom: 10,
                   ),
-                  child: Stack(
+                  child: Row(
                     children: [
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                            bottomLeft: Radius.circular(30),
-                            bottomRight: Radius.circular(30),
-                          ),
-                          child: CustomPaint(painter: PolkaDotPainter()),
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          Icons.arrow_back_ios,
+                          color: Colors.white,
+                          size: 20,
                         ),
                       ),
-
-                      SafeArea(
-                        bottom: false,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // App Bar
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                top: 30,
-                                bottom: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  InkWell(
-                                    onTap: () => Navigator.pop(context),
-                                    child: const Icon(
-                                      Icons.arrow_back_ios,
-                                      color: Colors.white,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  const Text(
-                                    "Pilih Jam Praktek",
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 15),
-
-                            // Kartu Klinik
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              child: _buildClinicInfoCard(),
-                            ),
-
-                            const SizedBox(height: 15),
-
-                            // Kartu Dokter
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              child: _buildDoctorInfoCard(),
-                            ),
-
-                            const SizedBox(height: 30),
-                          ],
+                      const SizedBox(width: 10),
+                      const Text(
+                        "Pilih Jam Praktek",
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
                       ),
                     ],
                   ),
                 ),
 
-                // 2. LIST JAM (DI BAWAH HEADER)
+                const SizedBox(height: 15),
+
+                // Kartu Klinik
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 30),
-                      const Text(
-                        "Pilih Jam Praktek",
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
+                  child: _buildClinicInfoCard(),
+                ),
 
-                      // List Tombol Jam
-                      _isLoading
-                          ? const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(32.0),
-                                child: CircularProgressIndicator(),
+                const SizedBox(height: 15),
+
+                // Kartu Dokter
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildDoctorInfoCard(),
+                ),
+
+                const SizedBox(height: 30),
+
+                // --- BAGIAN SCROLLABLE (LIST JAM) ---
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+                        const Text(
+                          "Pilih Jam Praktek",
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF2158A1),
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+
+                        // List Tombol Jam
+                        _isLoading
+                            ? const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(32.0),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            : _error != null
+                            ? _buildErrorState()
+                            : _schedules.isEmpty
+                            ? _buildEmptyState()
+                            : Column(
+                                children: _schedules.asMap().entries.map((
+                                  entry,
+                                ) {
+                                  final index = entry.key;
+                                  final schedule = entry.value;
+                                  return Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: index == _schedules.length - 1
+                                          ? 0
+                                          : 15,
+                                    ),
+                                    child: _buildTimeSlotCard(schedule),
+                                  );
+                                }).toList(),
                               ),
-                            )
-                          : _error != null
-                          ? _buildErrorState()
-                          : _schedules.isEmpty
-                          ? _buildEmptyState()
-                          : ListView.separated(
-                              padding: EdgeInsets.zero,
-                              shrinkWrap:
-                                  true, // Penting agar tidak conflict scroll
-                              physics:
-                                  const NeverScrollableScrollPhysics(), // Scroll ikut parent
-                              itemCount: _schedules.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: 15),
-                              itemBuilder: (context, index) {
-                                return _buildTimeSlotCard(_schedules[index]);
-                              },
-                            ),
-                    ],
+
+                        // Space kosong di bawah agar tidak tertutup tombol sticky
+                        const SizedBox(height: 100),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -252,60 +240,65 @@ class _PilihJamBookingScreenState extends State<PilihJamBookingScreen> {
             bottom: 0,
             left: 0,
             right: 0,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: InkWell(
-                // Di file pilih_jam_booking.dart
-                onTap: _selectedSchedule != null
-                    ? () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => PilihPelayananScreen(
-                              clinicData: widget.clinicData,
-                              doctorData: widget.doctorData,
-                              // --- KIRIM TANGGAL & SCHEDULE DATA DI SINI ---
-                              selectedDate: widget.selectedDate,
-                              selectedTime:
-                                  '${_selectedSchedule!.startTime} - ${_selectedSchedule!.endTime}',
-                              scheduleData: _selectedSchedule!,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: InkWell(
+                  // Di file pilih_jam_booking.dart
+                  onTap: _selectedSchedule != null
+                      ? () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PilihPelayananScreen(
+                                clinicData: widget.clinicData,
+                                doctorData: widget.doctorData,
+                                // --- KIRIM TANGGAL & SCHEDULE DATA DI SINI ---
+                                selectedDate: widget.selectedDate,
+                                selectedTime:
+                                    '${_selectedSchedule!.startTime} - ${_selectedSchedule!.endTime}',
+                                scheduleData: _selectedSchedule!,
+                              ),
                             ),
-                          ),
-                        );
-                      }
-                    : null,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: _selectedSchedule != null
-                        ? const LinearGradient(
-                            colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          )
-                        : null,
-                    color: _selectedSchedule != null ? null : Colors.grey[400],
-                  ),
-                  child: const Center(
-                    child: Text(
-                      "Selanjutnya",
-                      style: TextStyle(
-                        fontFamily: 'Instrument Sans',
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                          );
+                        }
+                      : null,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: _selectedSchedule != null
+                          ? const LinearGradient(
+                              colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            )
+                          : null,
+                      color: _selectedSchedule != null
+                          ? null
+                          : Colors.grey[400],
+                    ),
+                    child: const Center(
+                      child: Text(
+                        "Selanjutnya",
+                        style: TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

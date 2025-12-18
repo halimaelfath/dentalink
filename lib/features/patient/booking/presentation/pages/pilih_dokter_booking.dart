@@ -219,19 +219,21 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
             bottom: 0,
             left: 0,
             right: 0,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: InkWell(
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: InkWell(
                 onTap: _selectedDoctorIndex != null && !_isLoading
                     ? () {
                         final grouped = _groupedByDoctor;
@@ -297,6 +299,7 @@ class _PilihDokterScreenState extends State<PilihDokterScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ],

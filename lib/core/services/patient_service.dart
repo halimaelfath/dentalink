@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/models/patient_model.dart';
@@ -13,7 +14,7 @@ class PatientService {
   final String baseUrl = ApiConstants.baseUrl;
   final String _tokenKey = 'access_token';
 
-  // ✅ GET PROFILE
+  // GET PROFILE
   Future<PatientModel?> getPatientProfile() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -46,42 +47,55 @@ class PatientService {
     }
   }
 
-  // ✅ UPDATE PROFILE (JSON FORMAT BENAR)
+  // UPDATE PROFILE (JSON FORMAT)
   Future<Map<String, dynamic>> updatePatientProfile({
+    String? fullName,
+    String? phone,
     String? address,
     String? birthDate,
     String? gender,
-    String? fullName,
-    String? phone,
+    File? imageFile,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_tokenKey);
 
-      if (token == null) {}
+      var uri = Uri.parse('$baseUrl/patient/profile');
+      
+      // Gunakan MultipartRequest
+      var request = http.MultipartRequest('POST', uri);
+      
+      // Header Auth
+      request.headers.addAll({
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      });
 
-      final Map<String, dynamic> body = {};
+      // Field Teks
+      request.fields['_method'] = 'PUT'; 
 
-      if (address != null) body['address'] = address;
-      if (birthDate != null) body['birth_date'] = birthDate;
-      if (gender != null) body['gender'] = gender;
+      if (fullName != null) request.fields['full_name'] = fullName;
+      if (phone != null) request.fields['phone'] = phone;
+      if (address != null) request.fields['address'] = address; // Kirim alamat
+      if (birthDate != null) request.fields['birth_date'] = birthDate;
+      if (gender != null) request.fields['gender'] = gender;
 
-      if (fullName != null || phone != null) {
-        body['user'] = {};
-        if (fullName != null) body['user']['name'] = fullName;
-        if (phone != null) body['user']['phone'] = phone;
+      // File Gambar
+      if (imageFile != null) {
+        if (await imageFile.exists()) {
+            request.files.add(await http.MultipartFile.fromPath(
+              'profile_image', 
+              imageFile.path
+            ));
+        } else {
+            debugPrint("File gambar tidak ditemukan di path: ${imageFile.path}");
+        }
       }
 
-      final response = await http.put(
-        Uri.parse('$baseUrl/patient/profile'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(body),
-      );
-
+      // Kirim Request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      
       final responseData = json.decode(response.body);
 
       if (response.statusCode == 200) {

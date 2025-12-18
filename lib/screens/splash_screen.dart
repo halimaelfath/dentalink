@@ -22,13 +22,29 @@ class _SplashScreenState extends State<SplashScreen> {
     
     if (!mounted) return;
     
-    Future.delayed(const Duration(seconds: 3), () {
-      if (!mounted) return;
+    // Delay untuk splash screen effect
+    await Future.delayed(const Duration(seconds: 2));
+    
+    if (!mounted) return;
+    
+    // Cek apakah user sudah login
+    final authService = AuthService();
+    final user = authService.getCurrentUser();
+    
+    if (user != null && authService.isLoggedIn()) {
+      // User sudah login, navigasi langsung ke halaman utama berdasarkan role
+      if (user.role == 'doctor' || user.roleName == 'dokter') {
+        Navigator.pushReplacementNamed(context, '/doctor-home');
+      } else {
+        Navigator.pushReplacementNamed(context, '/main');
+      }
+    } else {
+      // User belum login, navigasi ke welcome screen
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const WelcomeScreen()),
       );
-    });
+    }
   }
 
   @override

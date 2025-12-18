@@ -162,6 +162,8 @@ class _BookingScreenState extends State<DateBookingScreen> {
             bottom: 0,
             left: 0,
             right: 0,
+            child: SafeArea(
+              top: false,
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -211,6 +213,7 @@ class _BookingScreenState extends State<DateBookingScreen> {
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
+                      ),
                       ),
                     ),
                   ),

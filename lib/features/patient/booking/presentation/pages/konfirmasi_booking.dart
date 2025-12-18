@@ -108,11 +108,11 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(
+      body: Stack(
         children: [
-          // --- 1. HEADER BIRU ---
+          // 1. BACKGROUND BIRU HEADER (TETAP)
           Container(
-            width: double.infinity,
+            height: 215,
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0xFF2158A1), Color.fromARGB(255, 127, 184, 248)],
@@ -124,226 +124,239 @@ class _KonfirmasiPageState extends State<KonfirmasiPage> {
                 bottomRight: Radius.circular(30),
               ),
             ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(30),
-                      bottomRight: Radius.circular(30),
-                    ),
-                    child: CustomPaint(painter: PolkaDotPainter()),
-                  ),
-                ),
-
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 30,
-                      bottom: 25,
-                    ),
-                    child: Row(
-                      children: [
-                        InkWell(
-                          onTap: () => Navigator.pop(context),
-                          child: const Icon(
-                            Icons.arrow_back_ios,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Text(
-                          "Konfirmasi Booking",
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // --- 2. KONTEN SCROLLABLE ---
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF4DAFFF), width: 1),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withValues(alpha: 0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Icon Klinik (tanpa gambar)
-                    Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Container(
-                        width: double.infinity,
-                        height: 150,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE3F2FD),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.local_hospital,
-                            size: 56,
-                            color: Color(0xFF2158A1),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Detail Info
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildDetailItem(
-                            icon: Icons.local_hospital_outlined,
-                            title: "Nama Klinik",
-                            content: clinicName,
-                          ),
-                          const SizedBox(height: 16),
-
-                          _buildDetailItem(
-                            icon: Icons.location_on_outlined,
-                            title: "Alamat Klinik",
-                            content: clinicAddress,
-                          ),
-                          const SizedBox(height: 16),
-
-                          _buildDetailItem(
-                            icon: Icons.calendar_today_outlined,
-                            title: "Tanggal Reservasi",
-                            content: fullDateTime,
-                          ),
-                          const SizedBox(height: 16),
-
-                          _buildDoctorItem(drName, drImage),
-                          const SizedBox(height: 16),
-
-                          // Hanya tampilkan jika ada pelayanan yang dipilih
-                          if (treatmentList.isNotEmpty)
-                            _buildDetailItem(
-                              icon: Icons.healing_outlined,
-                              title: "Rencana Perawatan",
-                              contentWidget: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: treatmentList
-                                    .map(
-                                      (t) => Text(
-                                        t,
-                                        style: const TextStyle(
-                                          fontFamily: 'Instrument Sans',
-                                          fontSize: 12,
-                                          color: Colors.black87,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
-                          if (treatmentList.isNotEmpty)
-                            const SizedBox(height: 16),
-
-                          // Hanya tampilkan keluhan jika ada
-                          if (userComplaint.isNotEmpty) ...[
-                            _buildDetailItem(
-                              icon: Icons.note_add_outlined,
-                              title: "Keluhan",
-                              content: userComplaint,
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          const SizedBox(height: 20),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
+              child: CustomPaint(
+                size: const Size(double.infinity, 220),
+                painter: PolkaDotPainter(),
               ),
             ),
           ),
 
-          // --- 3. TOMBOL BOOKING (FIXED BOTTOM) ---
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -5),
-                ),
-              ],
-            ),
-            child: InkWell(
-              onTap: _isSubmitting ? null : _submitBooking,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity, // Agar tombol lebar penuh
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: _isSubmitting
-                      ? const LinearGradient(
-                          colors: [Colors.grey, Colors.grey],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        )
-                      : const LinearGradient(
-                          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
+          // 2. KONTEN UTAMA
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Custom App Bar
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 30,
+                    bottom: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        child: const Icon(
+                          Icons.arrow_back_ios,
+                          color: Colors.white,
+                          size: 20,
                         ),
-                ),
-                alignment: Alignment.center,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : const Text(
-                        "Booking",
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        "Konfirmasi Booking",
                         style: TextStyle(
-                          fontFamily: 'Instrument Sans',
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Poppins',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
+                // --- BAGIAN SCROLLABLE ---
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF4DAFFF), width: 1),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.grey.withValues(alpha: 0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Icon Klinik (tanpa gambar)
+                          Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Container(
+                              width: double.infinity,
+                              height: 150,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.local_hospital,
+                                  size: 56,
+                                  color: Color(0xFF2158A1),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Detail Info
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildDetailItem(
+                                  icon: Icons.local_hospital_outlined,
+                                  title: "Nama Klinik",
+                                  content: clinicName,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _buildDetailItem(
+                                  icon: Icons.location_on_outlined,
+                                  title: "Alamat Klinik",
+                                  content: clinicAddress,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _buildDetailItem(
+                                  icon: Icons.calendar_today_outlined,
+                                  title: "Tanggal Reservasi",
+                                  content: fullDateTime,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _buildDoctorItem(drName, drImage),
+                                const SizedBox(height: 16),
+
+                                // Hanya tampilkan jika ada pelayanan yang dipilih
+                                if (treatmentList.isNotEmpty)
+                                  _buildDetailItem(
+                                    icon: Icons.healing_outlined,
+                                    title: "Rencana Perawatan",
+                                    contentWidget: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: treatmentList
+                                          .map(
+                                            (t) => Text(
+                                              t,
+                                              style: const TextStyle(
+                                                fontFamily: 'Instrument Sans',
+                                                fontSize: 12,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                  ),
+                                if (treatmentList.isNotEmpty)
+                                  const SizedBox(height: 16),
+
+                                // Hanya tampilkan keluhan jika ada
+                                if (userComplaint.isNotEmpty) ...[
+                                  _buildDetailItem(
+                                    icon: Icons.note_add_outlined,
+                                    title: "Keluhan",
+                                    content: userComplaint,
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                                const SizedBox(height: 20),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 3. TOMBOL BOOKING (Sticky Bottom - TETAP)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: InkWell(
+                  onTap: _isSubmitting ? null : _submitBooking,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: double.infinity, // Agar tombol lebar penuh
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: _isSubmitting
+                          ? const LinearGradient(
+                              colors: [Colors.grey, Colors.grey],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            )
+                          : const LinearGradient(
+                              colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                    ),
+                    alignment: Alignment.center,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            "Booking",
+                            style: TextStyle(
+                              fontFamily: 'Instrument Sans',
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ),
           ),

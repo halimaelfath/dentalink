@@ -577,12 +577,13 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
   void _applyFilter() {
     List<Map<String, dynamic>> filteredList = List.from(_sortedKlinikList);
 
-    final query = _searchController.text.toLowerCase();
+    final query = _searchController.text.toLowerCase().trim();
     if (query.isNotEmpty) {
       filteredList = filteredList.where((clinic) {
-        return clinic['nama']?.toString().toLowerCase().contains(query) ==
-                true ||
-            clinic['alamat']?.toString().toLowerCase().contains(query) == true;
+        final nama = clinic['nama']?.toString().toLowerCase() ?? '';
+        final alamat = clinic['alamat']?.toString().toLowerCase() ?? '';
+        return (nama.isNotEmpty && nama.contains(query)) ||
+            (alamat.isNotEmpty && alamat.contains(query));
       }).toList();
     }
 
@@ -649,7 +650,7 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
 
   Widget _buildMapSection() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 25.0, vertical: 10.0),
+      padding: const EdgeInsets.symmetric(horizontal: 25.0, vertical: 0),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
@@ -1061,7 +1062,7 @@ class HeaderWithPolkaDots extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 20),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 10),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(25.0),
@@ -1101,7 +1102,7 @@ class HeaderWithPolkaDots extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
               Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1114,33 +1115,55 @@ class HeaderWithPolkaDots extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(30),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: searchController,
-                                style: const TextStyle(
-                                  fontFamily: 'Instrument Sans',
-                                ),
-                                textAlignVertical: TextAlignVertical.center,
-                                decoration: const InputDecoration(
-                                  hintText: "Search",
-                                  hintStyle: TextStyle(
-                                    fontFamily: 'Instrument Sans',
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.grey,
+                        child: StatefulBuilder(
+                          builder: (context, setState) {
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: searchController,
+                                    onChanged: (value) {
+                                      setState(() {});
+                                    },
+                                    style: const TextStyle(
+                                      fontFamily: 'Instrument Sans',
+                                    ),
+                                    textAlignVertical: TextAlignVertical.center,
+                                    decoration: InputDecoration(
+                                      hintText: "Search",
+                                      hintStyle: const TextStyle(
+                                        fontFamily: 'Instrument Sans',
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.grey,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      prefixIcon: const Icon(
+                                        Icons.search,
+                                        color: Colors.grey,
+                                      ),
+                                      suffixIcon:
+                                          searchController != null &&
+                                              searchController!.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: const Icon(
+                                                Icons.clear,
+                                                size: 18,
+                                              ),
+                                              color: Colors.grey,
+                                              onPressed: () {
+                                                searchController!.clear();
+                                                setState(() {});
+                                              },
+                                            )
+                                          : null,
+                                    ),
                                   ),
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  prefixIcon: Icon(
-                                    Icons.search,
-                                    color: Colors.grey,
-                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
