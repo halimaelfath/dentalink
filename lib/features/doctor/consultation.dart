@@ -5,15 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
-import 'package:shared_preferences/shared_preferences.dart';
 
 // --- IMPORT FILE CHAT ---
 import 'chat.dart';
 import 'history_consultation.dart';
-import 'home_screen.dart';
-import 'notification.dart';
-import 'profile_screen.dart';
-import 'article.dart';
 
 class Konsultasi extends StatefulWidget {
   const Konsultasi({super.key});
@@ -112,12 +107,6 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         }
       });
     }
-  }
-
-  // Helper function to get auth token
-  Future<String> _getToken() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token') ?? '';
   }
 
   // Handle status update notifications (including new consultations)

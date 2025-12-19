@@ -3,9 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 import 'consultation.dart';
 import 'forgot_password_page.dart';
-import 'home_screen.dart';
-import 'notification.dart';
-import 'article.dart';
 
 class ProfilDokterScreen extends StatelessWidget {
   const ProfilDokterScreen({super.key});
