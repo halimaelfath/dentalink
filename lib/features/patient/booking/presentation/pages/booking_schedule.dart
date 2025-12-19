@@ -162,7 +162,9 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final horizontalPadding = screenWidth * 0.08;
-    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0) + MediaQuery.of(context).padding.top;
+    final topPadding =
+        (screenHeight * 0.03).clamp(30.0, 50.0) +
+        MediaQuery.of(context).padding.top;
     final bottomPadding = (screenHeight * 0.01).clamp(8.0, 10.0);
 
     return Container(
@@ -569,16 +571,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8.0),
-                              // 🔹 GAMBAR DARI HELPER (Support Network + Asset)
-                              child: SizedBox(
-                                width: 60,
-                                height: 60,
-                                child: _buildImage(booking.imageUrl),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,36 +661,6 @@ class _JadwalBookingScreenState extends State<JadwalBookingScreen> {
         ),
       ),
     );
-  }
-
-  // 🔹 HELPER MENAMPILKAN GAMBAR
-  Widget _buildImage(String imagePath) {
-    // Cek apakah URL valid dari internet
-    if (imagePath.startsWith('http')) {
-      return Image.network(
-        imagePath,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          // Jika gagal, pakai default asset
-          return Image.asset(
-            'assets/images/Rectangle_64.png',
-            fit: BoxFit.cover,
-          );
-        },
-      );
-    } else {
-      // Jika path lokal atau dummy
-      return Image.asset(
-        imagePath,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return Container(
-            color: Colors.grey[300],
-            child: const Icon(Icons.image_not_supported),
-          );
-        },
-      );
-    }
   }
 
   Widget _getStatusChip(BookingStatus status) {

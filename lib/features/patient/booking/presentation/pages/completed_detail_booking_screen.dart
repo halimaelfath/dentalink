@@ -103,16 +103,6 @@ class CompletedDetailBookingScreen extends StatelessWidget {
                               left: 16,
                               right: 16,
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                child: Image.asset(
-                                  booking.imageUrl,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
                           ),
                           // Detail
                           Padding(

@@ -79,8 +79,8 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'id': c.clinicId,
           'nama': c.name ?? 'Klinik',
           'alamat': c.address ?? '-',
-          'lat': c.latitude ?? -6.200000,
-          'lng': c.longitude ?? 106.816666,
+          'lat': c.latitude ?? 0.0,
+          'lng': c.longitude ?? 0.0,
           'jam': '07:00-19:00',
         };
       }).toList();
@@ -146,8 +146,8 @@ class _KlinikListScreenState extends State<KlinikListScreen> {
           'id': c.clinicId,
           'nama': c.name ?? 'Klinik',
           'alamat': c.address ?? '-',
-          'lat': c.latitude ?? -6.200000, // fallback kalau null
-          'lng': c.longitude ?? 106.816666,
+          'lat': c.latitude ?? 0.0, // fallback kalau null
+          'lng': c.longitude ?? 0.0,
           'jam': '07:00-19:00',
         };
       }).toList();

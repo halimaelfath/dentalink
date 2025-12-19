@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // 🔹 Import Model & Service (Pastikan path sesuai)
 import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
@@ -11,6 +12,18 @@ const Color blueDark = Color(0xFF2158A1);
 const Color blueLight = Color(0xFF4DAFFF);
 const Color redCancel = Color.fromARGB(255, 209, 27, 27);
 const Color redmuda = Color(0xFFE94242);
+
+Future<void> _openGoogleMaps(double lat, double lng) async {
+  final uri = Uri.parse(
+    'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+  );
+
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint("Gagal buka Maps: $e");
+  }
+}
 
 class ScheduledDetailBookingScreen extends StatelessWidget {
   final Booking booking;
@@ -47,7 +60,7 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const MainPage(initialIndex: 2),
+                            builder: (_) => MainPage(initialIndex: 2),
                           ),
                           (route) => false,
                         );
@@ -99,33 +112,6 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Gambar Klinik
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              top: 16,
-                              left: 16,
-                              right: 16,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                // Menggunakan asset dengan handling error
-                                child: Image.asset(
-                                  booking.imageUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (ctx, err, stack) => Container(
-                                    color: Colors.grey[200],
-                                    child: const Icon(
-                                      Icons.image_not_supported,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Detail
                           Padding(
                             padding: const EdgeInsets.all(20.0),
                             child: Column(
@@ -141,6 +127,36 @@ class ScheduledDetailBookingScreen extends StatelessWidget {
                                   icon: Icons.location_on_outlined,
                                   title: "Alamat Klinik",
                                   subtitle: booking.clinicAddress,
+                                ),
+
+                                const SizedBox(height: 8),
+
+                                InkWell(
+                                  onTap: () {
+                                    _openGoogleMaps(booking.clinicLatitude, booking.clinicLongitude);
+                                  },
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.map,
+                                        color: blueDark,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        "Buka di Google Maps",
+                                        style: GoogleFonts.instrumentSans(
+                                          textStyle: const TextStyle(
+                                            fontSize: 12,
+                                            color: blueDark,
+                                            fontWeight: FontWeight.w500,
+                                            decoration:
+                                                TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(height: 16),
                                 _buildDetailRow(

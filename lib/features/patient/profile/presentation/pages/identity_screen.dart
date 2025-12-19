@@ -144,10 +144,9 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
 
     final String alamat = patient?.address ?? "Alamat belum diisi";
-    
+
     // FIX: Logika Avatar
     final avatarUrl = userAccount?.profileImage;
-    
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -206,57 +205,59 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
               label: 'Alamat',
               value: alamat,
             ),
-            
-            const SizedBox(height: 80),
+
+            const SizedBox(height: 20),
 
             // Tombol Edit Profile
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primaryBlue.withValues(alpha: 0.3),
-                      spreadRadius: 1,
-                      blurRadius: 6,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
-                  ),
-                ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EditProfilePage(),
+            SafeArea(
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: primaryBlue.withValues(alpha: 0.3),
+                        spreadRadius: 1,
+                        blurRadius: 6,
+                        offset: const Offset(0, 3),
                       ),
-                    ).then((result) {
-                      // Refresh data ketika kembali dari halaman Edit
-                      if (result == true) {
-                          // Panggil fungsi yang sudah ada di file ini
-                          _loadUserData(); 
-                        }
-                    });
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    ],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
                     ),
                   ),
-                  child: const Text(
-                    'Edit Profile',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Poppins',
-                      color: Colors.white,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EditProfilePage(),
+                        ),
+                      ).then((result) {
+                        // Refresh data ketika kembali dari halaman Edit
+                        if (result == true) {
+                          // Panggil fungsi yang sudah ada di file ini
+                          _loadUserData();
+                        }
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Edit Profile',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Poppins',
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),

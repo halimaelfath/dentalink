@@ -519,44 +519,46 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget _buildSaveButton() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: SizedBox(
-        width: double.infinity,
-        height: 50,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              colors: [gradientStartColor, gradientEndColor],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: primaryBlue.withValues(alpha: 0.3),
-                spreadRadius: 1,
-                blurRadius: 6,
-                offset: const Offset(0, 3),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: const LinearGradient(
+                colors: [gradientStartColor, gradientEndColor],
               ),
-            ],
-          ),
-          child: ElevatedButton(
-            // Disable tombol jika sedang proses saving
-            onPressed: isSaving ? null : _showConfirmationDialog,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: EdgeInsets.zero,
+              boxShadow: [
+                BoxShadow(
+                  color: primaryBlue.withValues(alpha: 0.3),
+                  spreadRadius: 1,
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: const Text(
-              'Simpan',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Poppins',
+            child: ElevatedButton(
+              // Disable tombol jika sedang proses saving
+              onPressed: isSaving ? null : _showConfirmationDialog,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: EdgeInsets.zero,
+              ),
+              child: const Text(
+                'Simpan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Poppins',
+                ),
               ),
             ),
           ),

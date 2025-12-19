@@ -31,7 +31,9 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -42,16 +44,21 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const MainPage(initialIndex: 2),
+                            builder: (_) => MainPage(initialIndex: 2),
                           ),
                           (route) => false,
                         );
                       },
                       borderRadius: BorderRadius.circular(8),
                       child: const SizedBox(
-                        width: 36, height: 36,
+                        width: 36,
+                        height: 36,
                         child: Center(
-                          child: Icon(Icons.chevron_left, color: Colors.white, size: 30),
+                          child: Icon(
+                            Icons.chevron_left,
+                            color: Colors.white,
+                            size: 30,
+                          ),
                         ),
                       ),
                     ),
@@ -72,7 +79,7 @@ class CanceledDetailBookingScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
-            
+
             // 🔹 KONTEN UTAMA
             Expanded(
               child: SingleChildScrollView(
@@ -89,17 +96,6 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Gambar Klinik
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                child: Image.asset(booking.imageUrl, fit: BoxFit.cover),
-                              ),
-                            ),
-                          ),
                           // Detail
                           Padding(
                             padding: const EdgeInsets.all(20.0),
@@ -116,7 +112,8 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                                 _buildDetailRow(
                                   icon: Icons.location_on_outlined,
                                   title: "Alamat Klinik",
-                                  subtitle: booking.clinicAddress, // Update field name
+                                  subtitle: booking
+                                      .clinicAddress, // Update field name
                                 ),
                                 const SizedBox(height: 16),
 
@@ -160,7 +157,10 @@ class CanceledDetailBookingScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
@@ -204,7 +204,11 @@ class CanceledDetailBookingScreen extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+            textStyle: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -216,7 +220,11 @@ class CanceledDetailBookingScreen extends StatelessWidget {
               child: Text(
                 subtitle,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.black,
+                  ),
                 ),
               ),
             ),
@@ -225,18 +233,19 @@ class CanceledDetailBookingScreen extends StatelessWidget {
       ],
     );
   }
-  
-  Widget _buildDoctorRow({
-    required String title,
-    required String doctorName,
-  }) {
+
+  Widget _buildDoctorRow({required String title, required String doctorName}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
           style: GoogleFonts.instrumentSans(
-            textStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+            textStyle: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -252,7 +261,11 @@ class CanceledDetailBookingScreen extends StatelessWidget {
               child: Text(
                 doctorName,
                 style: GoogleFonts.instrumentSans(
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.black,
+                  ),
                 ),
               ),
             ),
