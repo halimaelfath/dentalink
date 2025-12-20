@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 import 'package:dentalink/core/services/article_service.dart';
 import 'package:dentalink/core/services/video_service.dart';
 import 'package:dentalink/core/services/banner_service.dart';
@@ -477,37 +479,17 @@ class _HeaderContent extends StatefulWidget {
 }
 
 class _HeaderContentState extends State<_HeaderContent> {
-  final PatientService _patientService = PatientService();
-
-  String _userName = 'Memuat...'; // Default text saat loading
-  String? _userProfileImage;
-  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadFreshUserData();
-  }
-
-  // Fungsi baru: Ambil data langsung dari API
-  Future<void> _loadFreshUserData() async {
-    try {
-      final patientModel = await _patientService.getPatientProfile();
-
-      if (mounted) {
-        setState(() {
-          // Ambil nama dan foto dari data Patient -> User
-          _userName = patientModel?.user?.fullName ?? 'Pengguna';
-          _userProfileImage = patientModel?.user?.profileImage;
-          _isLoading = false;
-        });
+    // Load data via Provider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.patient == null) {
+        userProvider.fetchUserProfile();
       }
-    } catch (e) {
-      debugPrint("Error loading home header: $e");
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
+    });
   }
 
   void _navigateToProfile() {
@@ -515,7 +497,8 @@ class _HeaderContentState extends State<_HeaderContent> {
       context,
       MaterialPageRoute(builder: (context) => const UserIdentityScreen()),
     ).then((_) {
-      _loadFreshUserData();
+      // Refresh user data when returning from profile
+      Provider.of<UserProvider>(context, listen: false).fetchUserProfile();
     });
   }
 
@@ -526,154 +509,162 @@ class _HeaderContentState extends State<_HeaderContent> {
       return url != null && url.isNotEmpty && url.startsWith('http');
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 0, left: 20.0, right: 20.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // LOGO & NOTIFIKASI
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+    return Consumer<UserProvider>(
+      builder: (context, userProvider, child) {
+        final userName = userProvider.userName;
+        final userProfileImage = userProvider.userProfileImage;
+        final isLoading = userProvider.isLoading;
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 0, left: 20.0, right: 20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6.0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(15.0),
-                ),
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 29,
-                  height: 29.0,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // LOGO & NOTIFIKASI
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    "Graha Dental App",
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 12,
-                      fontFamily: 'InstrumentSans',
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const Text(
-                    "Dentalink",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, '/notifications');
-                },
-                icon: const Icon(
-                  Icons.notifications_outlined,
-                  color: Colors.white,
-                  size: 32,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 50),
-
-          // FOTO PROFIL & NAMA (MENGGUNAKAN DATA DARI PATIENT SERVICE)
-          InkWell(
-            onTap: _navigateToProfile, // Panggil fungsi navigasi di sini
-            borderRadius: BorderRadius.circular(15), // Efek klik membulat
-            child: Padding(
-              padding: const EdgeInsets.only(left: 9.0),
-              child: Row(
-                children: [
-                  // FOTO PROFIL
                   Container(
-                    width: 56,
-                    height: 56,
+                    padding: const EdgeInsets.all(6.0),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      shape: BoxShape.circle,
-                      image: (!_isLoading && isValidUrl(_userProfileImage))
-                          ? DecorationImage(
-                              image: NetworkImage(_userProfileImage!),
-                              fit: BoxFit.cover,
-                              onError: (exception, stackTrace) {
-                                debugPrint(
-                                  "Gagal load gambar home: $exception",
-                                );
-                              },
-                            )
-                          : null,
+                      borderRadius: BorderRadius.circular(15.0),
                     ),
-                    child: _isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(10.0),
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : (isValidUrl(_userProfileImage)
-                              ? null
-                              : const Icon(
-                                  Icons.person,
-                                  size: 40,
-                                  color: Colors.blue,
-                                )),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 29,
+                      height: 29.0,
+                    ),
                   ),
-
-                  const SizedBox(width: 20),
-
-                  // NAMA USER
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Selamat Datang,",
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 15,
-                            fontFamily: 'Poppins',
-                            fontWeight: FontWeight.w500,
-                          ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Graha Dental App",
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12,
+                          fontFamily: 'InstrumentSans',
+                          fontWeight: FontWeight.w400,
                         ),
-                        _isLoading
-                            ? Container(
-                                width: 100,
-                                height: 20,
-                                margin: const EdgeInsets.only(top: 5),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              )
-                            : Text(
-                                _userName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontFamily: 'Poppins',
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                      ],
+                      ),
+                      const Text(
+                        "Dentalink",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/notifications');
+                    },
+                    icon: const Icon(
+                      Icons.notifications_outlined,
+                      color: Colors.white,
+                      size: 32,
                     ),
                   ),
                 ],
               ),
-            ),
+
+              const SizedBox(height: 50),
+
+              // FOTO PROFIL & NAMA (MENGGUNAKAN DATA DARI USER PROVIDER)
+              InkWell(
+                onTap: _navigateToProfile, // Panggil fungsi navigasi di sini
+                borderRadius: BorderRadius.circular(15), // Efek klik membulat
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 9.0),
+                  child: Row(
+                    children: [
+                      // FOTO PROFIL
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          image: (!isLoading && isValidUrl(userProfileImage))
+                              ? DecorationImage(
+                                  image: NetworkImage(userProfileImage!),
+                                  fit: BoxFit.cover,
+                                  onError: (exception, stackTrace) {
+                                    debugPrint(
+                                      "Gagal load gambar home: $exception",
+                                    );
+                                  },
+                                )
+                              : null,
+                        ),
+                        child: isLoading
+                            ? const Padding(
+                                padding: EdgeInsets.all(10.0),
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : (isValidUrl(userProfileImage)
+                                  ? null
+                                  : const Icon(
+                                      Icons.person,
+                                      size: 40,
+                                      color: Colors.blue,
+                                    )),
+                      ),
+
+                      const SizedBox(width: 20),
+
+                      // NAMA USER
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Selamat Datang,",
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 15,
+                                fontFamily: 'Poppins',
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            isLoading
+                                ? Container(
+                                    width: 100,
+                                    height: 20,
+                                    margin: const EdgeInsets.only(top: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.3),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  )
+                                : Text(
+                                    userName,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontFamily: 'Poppins',
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
           ),
-          const SizedBox(height: 12),
-        ],
-      ),
+        );
+      },
     );
   }
 }

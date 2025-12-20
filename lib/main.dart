@@ -23,6 +23,7 @@ import 'package:dentalink/features/patient/video/presentation/pages/video_show.d
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/features/patient/vouchers/presentation/pages/voucher_page.dart';
 import 'package:dentalink/core/services/notification_tracker_service.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 
 // Import screens
 import 'screens/login_screen.dart';
@@ -182,8 +183,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => _processPendingUri());
     }
 
-    return ChangeNotifierProvider(
-      create: (_) => NotificationTrackerService(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => NotificationTrackerService()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+      ],
       child: MaterialApp(
         navigatorKey: DeepLinkService.navigatorKey,
         debugShowCheckedModeBanner: false,

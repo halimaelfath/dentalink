@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 
 // Import Service dan Model
 import 'package:dentalink/core/services/patient_service.dart';
@@ -15,15 +17,18 @@ class UserIdentityScreen extends StatefulWidget {
 }
 
 class _UserIdentityScreenState extends State<UserIdentityScreen> {
-  // State untuk menampung data Pasien
-  PatientModel? patient;
-  bool loading = true;
   final Color primaryBlue = const Color(0xFF0066FF);
 
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    // Load data via Provider if needed
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.patient == null) {
+        userProvider.fetchUserProfile();
+      }
+    });
   }
 
   String getInitials(String? name) {
@@ -37,29 +42,6 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
       initials += nameParts[1][0].toUpperCase();
     }
     return initials;
-  }
-
-  // --- LOGIC: Load Data menggunakan PatientService ---
-  Future<void> _loadUserData() async {
-    try {
-      final service = PatientService();
-      // Mengambil data profil pasien dari API
-      final result = await service.getPatientProfile();
-
-      if (mounted) {
-        setState(() {
-          patient = result;
-          loading = false;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading patient data: $e');
-      if (mounted) {
-        setState(() {
-          loading = false;
-        });
-      }
-    }
   }
 
   // Helper formatting tanggal
@@ -100,173 +82,186 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     return gender;
   }
 
+  Widget _buildProfileAvatar(ImageProvider? imageProvider, String? fullName) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: CircleAvatar(
+        radius: 60,
+        backgroundColor: const Color(0xFF0066FF),
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Text(
+                getInitials(fullName),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    @override
-    Widget buildProfileAvatar(ImageProvider? imageProvider) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 20),
-        child: CircleAvatar(
-          radius: 60,
-          backgroundColor: const Color(0xFF0066FF),
-          backgroundImage: imageProvider,
-          child: imageProvider == null
-              ? Text(
-                  getInitials(patient?.user?.fullName),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              : null,
-        ),
-      );
-    }
+    return Consumer<UserProvider>(
+      builder: (context, userProvider, child) {
+        if (userProvider.isLoading && userProvider.patient == null) {
+          return const Scaffold(
+            backgroundColor: Colors.white,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    // --- MAPPING DATA DINAMIS (FIXED) ---
-    final userAccount = patient?.user;
+        final patient = userProvider.patient;
+        final userAccount = patient?.user;
 
-    final String namaLengkap = userAccount?.fullName ?? "Nama tidak tersedia";
-    final String email = userAccount?.email ?? "Email tidak tersedia";
+        final String namaLengkap =
+            userAccount?.fullName ?? "Nama tidak tersedia";
+        final String email = userAccount?.email ?? "Email tidak tersedia";
 
-    // Data Pasien (dari PatientModel)
-    final String tanggalLahir = _formatDateDisplay(patient?.birthDate);
-    final String jenisKelamin = _formatGender(patient?.gender);
+        // Data Pasien (dari PatientModel)
+        final String tanggalLahir = _formatDateDisplay(patient?.birthDate);
+        final String jenisKelamin = _formatGender(patient?.gender);
 
-    // FIX: Menggunakan 'phoneNumber' agar sesuai dengan Model User yang umum digunakan
-    final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
+        // FIX: Menggunakan 'phoneNumber' agar sesuai dengan Model User yang umum digunakan
+        final String nomorTelepon =
+            userAccount?.phone ?? "Nomor HP belum diisi";
 
-    final String alamat = patient?.address ?? "Alamat belum diisi";
+        final String alamat = patient?.address ?? "Alamat belum diisi";
 
-    // FIX: Logika Avatar
-    final avatarUrl = userAccount?.profileImage;
+        // FIX: Logika Avatar
+        final avatarUrl = userAccount?.profileImage;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(60.0),
-        child: _buildCustomHeader(context),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-        child: Column(
-          children: [
-            // Avatar & Nama
-            buildProfileAvatar(
-              avatarUrl != null && avatarUrl.isNotEmpty
-                  ? NetworkImage(avatarUrl)
-                  : null,
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(60.0),
+            child: _buildCustomHeader(context),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 10.0,
             ),
-            // Info Cards
-            _buildInfoCard(
-              icon: Icons.person_outline,
-              label: 'Nama Lengkap',
-              value: namaLengkap,
-            ),
-            const SizedBox(height: 15),
+            child: Column(
+              children: [
+                // Avatar & Nama
+                _buildProfileAvatar(
+                  avatarUrl != null && avatarUrl.isNotEmpty
+                      ? NetworkImage(avatarUrl)
+                      : null,
+                  namaLengkap,
+                ),
+                // Info Cards
+                _buildInfoCard(
+                  icon: Icons.person_outline,
+                  label: 'Nama Lengkap',
+                  value: namaLengkap,
+                ),
+                const SizedBox(height: 15),
 
-            _buildInfoCard(
-              icon: Icons.mail_outline,
-              label: 'Email',
-              value: email,
-            ),
-            const SizedBox(height: 15),
+                _buildInfoCard(
+                  icon: Icons.mail_outline,
+                  label: 'Email',
+                  value: email,
+                ),
+                const SizedBox(height: 15),
 
-            _buildInfoCard(
-              icon: Icons.calendar_today_outlined,
-              label: 'Tanggal Lahir',
-              value: tanggalLahir,
-            ),
-            const SizedBox(height: 15),
+                _buildInfoCard(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Tanggal Lahir',
+                  value: tanggalLahir,
+                ),
+                const SizedBox(height: 15),
 
-            _buildInfoCard(
-              icon: Icons.male_outlined,
-              label: 'Jenis Kelamin',
-              value: jenisKelamin,
-            ),
-            const SizedBox(height: 15),
+                _buildInfoCard(
+                  icon: Icons.male_outlined,
+                  label: 'Jenis Kelamin',
+                  value: jenisKelamin,
+                ),
+                const SizedBox(height: 15),
 
-            _buildInfoCard(
-              icon: Icons.call_outlined,
-              label: 'Nomor Telepon',
-              value: nomorTelepon,
-            ),
-            const SizedBox(height: 15),
+                _buildInfoCard(
+                  icon: Icons.call_outlined,
+                  label: 'Nomor Telepon',
+                  value: nomorTelepon,
+                ),
+                const SizedBox(height: 15),
 
-            _buildInfoCard(
-              icon: Icons.location_on_outlined,
-              label: 'Alamat',
-              value: alamat,
-            ),
+                _buildInfoCard(
+                  icon: Icons.location_on_outlined,
+                  label: 'Alamat',
+                  value: alamat,
+                ),
 
-            const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-            // Tombol Edit Profile
-            SafeArea(
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: primaryBlue.withValues(alpha: 0.3),
-                        spreadRadius: 1,
-                        blurRadius: 6,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
-                    ),
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EditProfilePage(),
-                        ),
-                      ).then((result) {
-                        // Refresh data ketika kembali dari halaman Edit
-                        if (result == true) {
-                          // Panggil fungsi yang sudah ada di file ini
-                          _loadUserData();
-                        }
-                      });
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
+                // Tombol Edit Profile
+                SafeArea(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: primaryBlue.withValues(alpha: 0.3),
+                            spreadRadius: 1,
+                            blurRadius: 6,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'Edit Profile',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Poppins',
-                        color: Colors.white,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const EditProfilePage(),
+                            ),
+                          ).then((result) {
+                            // Refresh data ketika kembali dari halaman Edit
+                            if (result == true) {
+                              // Refresh global data
+                              Provider.of<UserProvider>(
+                                context,
+                                listen: false,
+                              ).fetchUserProfile();
+                            }
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Edit Profile',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Poppins',
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 10),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
