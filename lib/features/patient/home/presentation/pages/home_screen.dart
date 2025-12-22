@@ -312,7 +312,7 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
                         ),
                         child: SizedBox(
                           width: cardWidth,
-                          child: ArticleCard(data: article),
+                          child: ArticleCard(data: article, showSaveButton: true),
                         ),
                       ),
                     );
@@ -573,20 +573,20 @@ class _HeaderContentState extends State<_HeaderContent> {
                 ],
               ),
 
-              const SizedBox(height: 50),
+              const SizedBox(height: 40),
 
               // FOTO PROFIL & NAMA (MENGGUNAKAN DATA DARI USER PROVIDER)
               InkWell(
                 onTap: _navigateToProfile, // Panggil fungsi navigasi di sini
-                borderRadius: BorderRadius.circular(15), // Efek klik membulat
+                borderRadius: BorderRadius.circular(30), // Efek klik membulat
                 child: Padding(
                   padding: const EdgeInsets.only(left: 9.0),
                   child: Row(
                     children: [
                       // FOTO PROFIL
                       Container(
-                        width: 56,
-                        height: 56,
+                        width: 80,
+                        height: 80,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -611,7 +611,7 @@ class _HeaderContentState extends State<_HeaderContent> {
                                   ? null
                                   : const Icon(
                                       Icons.person,
-                                      size: 40,
+                                      size: 80,
                                       color: Colors.blue,
                                     )),
                       ),
@@ -659,7 +659,6 @@ class _HeaderContentState extends State<_HeaderContent> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
             ],
           ),
         );

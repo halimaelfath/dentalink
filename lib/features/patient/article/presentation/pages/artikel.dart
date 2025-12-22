@@ -106,7 +106,8 @@ class _ArtikelContentState extends State<ArtikelContent> {
                },
                child: ArticleCard(
                  key: ValueKey(artikel.id), 
-                 data: artikel
+                 data: artikel,
+                 showSaveButton: true,
                ),
              ),
            );

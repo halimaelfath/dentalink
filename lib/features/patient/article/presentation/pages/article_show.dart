@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
@@ -11,11 +9,13 @@ import 'package:share_plus/share_plus.dart';
 class DetailArtikelScreen extends StatefulWidget {
   final ArticleModel? article;
   final int? id;
+  final bool showActionButtons;
 
   const DetailArtikelScreen({
     super.key, 
     this.article, 
-    this.id
+    this.id,
+    this.showActionButtons = true,
   });
 
   @override
@@ -196,34 +196,35 @@ class _DetailArtikelScreenState extends State<DetailArtikelScreen> {
                                 ],
                               ),
                             ),
-                            SizedBox(width: 8),
-                            Row(
-                              children: [
-                                _buildIconBox(
-                                  icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
-                                  color: primaryBlue,
-                                  onTap: _handleToggleSave,
-                                ),           
-                                SizedBox(width: 12),
-                                _buildIconBox(
-                                  icon: Icons.share_outlined,
-                                  color: primaryBlue,
-                                  onTap: () {
-                                    // FIX: Menggunakan data.id bukan widget.data.id
-                                    final int articleId = data.id;
-                                    // Format: https://[NAMA-SITUS].netlify.app/?type=article&id=[ID]
-                                    final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=article&id=$articleId";
-                                    
-                                  SharePlus.instance.share(
-                                    ShareParams(
-                                      text: "Baca artikel: ${data.title}\n\nKlik link ini: $webLink",
-                                      subject: "Artikel Dentalink",
-                                    ),
-                                  );
-                                  },
-                                ),
-                              ],
-                            )
+                            if (widget.showActionButtons) ...[
+                              SizedBox(width: 8),
+                              Row(
+                                children: [
+                                  _buildIconBox(
+                                    icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
+                                    color: primaryBlue,
+                                    onTap: _handleToggleSave,
+                                  ),           
+                                  SizedBox(width: 12),
+                                  _buildIconBox(
+                                    icon: Icons.share_outlined,
+                                    color: primaryBlue,
+                                    onTap: () {
+                                      final int articleId = data.id;
+                                      // Format: https://[NAMA-SITUS].netlify.app/?type=article&id=[ID]
+                                      final String webLink = "https://glistening-syrniki-2bd12d.netlify.app/?type=article&id=$articleId";
+                                      
+                                    SharePlus.instance.share(
+                                      ShareParams(
+                                        text: "Baca artikel: ${data.title}\n\nKlik link ini: $webLink",
+                                        subject: "Artikel Dentalink",
+                                      ),
+                                    );
+                                    },
+                                  ),
+                                ],
+                              )
+                            ]
                           ],
                         ),
                         SizedBox(height: 16),

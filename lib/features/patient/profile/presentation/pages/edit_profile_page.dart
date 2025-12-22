@@ -583,41 +583,54 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     // Tampilkan Loading Overlay (opsional/transparan) jika sedang menyimpan
     if (isSaving) {
-      // Kita biarkan UI tetap muncul tapi user tahu proses sedang berjalan
-      // (Indikator bisa ditambahkan di tombol simpan, tapi karena tidak boleh ubah UI,
-      // kita andalkan SnackBar error/success setelah proses selesai).
+      // kita andalkan SnackBar error/success setelah proses selesai
     }
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        title: InkWell(
-          onTap: () {
-            if (Navigator.canPop(context)) Navigator.pop(context);
-          },
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(Icons.arrow_back_ios_new, color: secondaryBlue, size: 20),
-                SizedBox(width: 13),
-                Text(
-                  "Edit Profile",
-                  style: TextStyle(
-                    color: secondaryBlue,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Poppins',
-                  ),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(100.0),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  if (Navigator.canPop(context)) Navigator.pop(context);
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 35,
+                      height: 29,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.only(left: 5),
+                        child: Icon(
+                          Icons.arrow_back_ios, // Icon disamakan
+                          color: secondaryBlue,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      "Edit Profile",
+                      style: TextStyle(
+                        color: secondaryBlue,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

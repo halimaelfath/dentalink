@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:dentalink/core/providers/user_provider.dart';
-
-// Import Service dan Model
-
 import 'edit_profile_page.dart';
 
 class UserIdentityScreen extends StatefulWidget {
@@ -82,7 +79,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
 
   Widget _buildProfileAvatar(ImageProvider? imageProvider, String? fullName) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(top:20, bottom: 20),
       child: CircleAvatar(
         radius: 60,
         backgroundColor: const Color(0xFF0066FF),
@@ -122,20 +119,14 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
         // Data Pasien (dari PatientModel)
         final String tanggalLahir = _formatDateDisplay(patient?.birthDate);
         final String jenisKelamin = _formatGender(patient?.gender);
-
-        // FIX: Menggunakan 'phoneNumber' agar sesuai dengan Model User yang umum digunakan
-        final String nomorTelepon =
-            userAccount?.phone ?? "Nomor HP belum diisi";
-
+        final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
         final String alamat = patient?.address ?? "Alamat belum diisi";
-
-        // FIX: Logika Avatar
         final avatarUrl = userAccount?.profileImage;
 
         return Scaffold(
           backgroundColor: Colors.white,
           appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(60.0),
+            preferredSize: const Size.fromHeight(100.0),
             child: _buildCustomHeader(context),
           ),
           body: SingleChildScrollView(
@@ -194,67 +185,67 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                   value: alamat,
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 70),
 
                 // Tombol Edit Profile
                 SafeArea(
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primaryBlue.withValues(alpha: 0.3),
-                            spreadRadius: 1,
-                            blurRadius: 6,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
-                        ),
-                      ),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const EditProfilePage(),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 20), 
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primaryBlue.withValues(alpha: 0.3),
+                              spreadRadius: 1,
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
                             ),
-                          ).then((result) {
-                            // Refresh data ketika kembali dari halaman Edit
-                            if (result == true) {
-                              // Refresh global data
-                              Provider.of<UserProvider>(
-                                context,
-                                listen: false,
-                              ).fetchUserProfile();
-                            }
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          ],
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
                           ),
                         ),
-                        child: const Text(
-                          'Edit Profile',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Poppins',
-                            color: Colors.white,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const EditProfilePage(),
+                              ),
+                            ).then((result) {
+                              if (result == true) {
+                                Provider.of<UserProvider>(
+                                  context,
+                                  listen: false,
+                                ).fetchUserProfile();
+                              }
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'Edit Profile',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
               ],
             ),
           ),
@@ -263,53 +254,48 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
     );
   }
 
-  // --- WIDGET HELPER UI (TIDAK DIUBAH) ---
-  // --- GANTI KODE _buildCustomHeader YANG LAMA DENGAN INI ---
+  // --- WIDGET HELPER UI ---
   Widget _buildCustomHeader(BuildContext context) {
-    // Warna Biru Dominan untuk latar belakang tombol back
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(60.0),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 50, left: 20, right: 20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // TOMBOL BACK KUSTOM DENGAN TEXT 'KEMBALI'
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 35,
-                    height: 29,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.only(left: 5),
-                      child: Icon(
-                        Icons.arrow_back_ios,
-                        color: Color(0xFF2158A1),
-                        size: 20,
-                      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 35,
+                  height: 29,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    // Opsional: tambahkan border atau warna background jika perlu terlihat kotak
+                    // color: Colors.grey.shade100, 
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 5),
+                    child: Icon(
+                      Icons.arrow_back_ios,
+                      color: Color(0xFF2158A1),
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Detail Akun',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      // Mengubah warna text menjadi biru sesuai request kode baru
-                      color: const Color(0xFF2158A1),
-                    ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Detail Akun',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF2158A1),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
