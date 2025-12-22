@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/notification_tracker_service.dart';
 // Import halaman review dokter
 import 'package:dentalink/features/patient/reviews/presentation/pages/review_doctor_screen.dart';
+import 'package:dentalink/core/widgets/auth_image.dart';
 
 // --- LAYAR CHAT (PASIEN) ---
 // Kita gunakan StatefulWidget untuk mengelola TextEditingController
@@ -445,16 +446,29 @@ class _ChatScreenState extends State<ChatScreen> {
   // Tambahkan variabel untuk menyimpan status dokter terbaru
   bool? _doctorIsOnline;
   int? _activeConsultationId; // Untuk menyimpan ID konsultasi aktif
+  String? _authToken; // Token untuk otentikasi gambar
 
   Future<void> _initializeChat() async {
-    setState(() {
-      _isLoading = true;
-    });
+    // Ambil token auth untuk gambar (lakukan di awal sebelum setState)
+    final token = await _getTokenAsync();
+
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _authToken =
+            token; // Simpan token ke state agar bisa digunakan oleh ChatBubble
+      });
+    }
 
     try {
       // Cek apakah doctorId ada - jika tidak ada, tampilkan error
       if (widget.doctorId == null) {
         debugPrint('Error: doctorId is null, cannot start chat session');
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
         return;
       }
 
@@ -480,8 +494,11 @@ class _ChatScreenState extends State<ChatScreen> {
           final authService = AuthService();
           await authService.loadAuthData();
           final currentUser = authService.getCurrentUser();
-          if (currentUser != null) {
-            _currentUserId = currentUser.id;
+          if (currentUser != null && mounted) {
+            setState(() {
+              _currentUserId = currentUser.id;
+              _authToken = token;
+            });
           }
         } catch (e) {
           debugPrint('❌ [ChatScreen] Error getting user from AuthService: $e');
@@ -939,6 +956,26 @@ class _ChatScreenState extends State<ChatScreen> {
         var responseData = json.decode(responseString);
         String? fileUrl =
             responseData['data']['file_url'] ?? responseData['file_url'];
+
+        // Jika URL dari backend bersifat relatif (e.g. /storage/...), tambahkan base URL
+        if (fileUrl != null && !fileUrl.startsWith('http')) {
+          // Base URL API biasanya http://domain/api, kita butuh http://domain
+          // Jadi kita hapus '/api' dari akhir string jika ada
+          String baseUrl = ApiConstants.BASE_URL;
+          if (baseUrl.endsWith('/api')) {
+            baseUrl = baseUrl.substring(0, baseUrl.length - 4);
+          }
+
+          // Pastikan tidak ada double slash
+          if (baseUrl.endsWith('/') && fileUrl.startsWith('/')) {
+            fileUrl = baseUrl + fileUrl.substring(1);
+          } else if (!baseUrl.endsWith('/') && !fileUrl.startsWith('/')) {
+            fileUrl = '$baseUrl/$fileUrl';
+          } else {
+            fileUrl = '$baseUrl$fileUrl';
+          }
+        }
+
         return fileUrl ?? '';
       } else {
         debugPrint('Upload failed: ${response.statusCode}, $responseString');
@@ -1323,6 +1360,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   dataMessage: message,
                                   isMe: isMe,
                                   onImageTap: _downloadAndSaveImage,
+                                  authToken: _authToken,
                                 );
                               },
                             ),
@@ -1806,17 +1844,48 @@ class _ChatBubble extends StatelessWidget {
   final Message dataMessage;
   final bool isMe;
   final Function(String) onImageTap; // Callback untuk tap pada gambar
+  final String? authToken; // Token untuk gambar
 
   const _ChatBubble({
     required this.dataMessage,
     required this.isMe,
     required this.onImageTap,
+    this.authToken,
   });
 
   @override
   Widget build(BuildContext context) {
-    final messageContent = dataMessage.message ?? '';
+    String messageContent = dataMessage.message ?? '';
     final isImage = dataMessage.type == 'image';
+
+    // Normalisasi URL gambar jika ini adalah pesan gambar
+    if (isImage) {
+      // Debugging URL sebelum normalisasi
+      if (messageContent.isNotEmpty && !messageContent.startsWith('http')) {
+        // ignore: avoid_print
+        print('🛠️ [ChatBubble] Normalizing relative URL: "$messageContent"');
+      }
+
+      // Jika URL bersifat relatif (dimulai dengan /storage atau tidak ada http), tambahkan base URL
+      if (!messageContent.startsWith('http')) {
+        String baseUrl = ApiConstants.BASE_URL;
+        // Hapus '/api' jika ada
+        if (baseUrl.endsWith('/api')) {
+          baseUrl = baseUrl.substring(0, baseUrl.length - 4);
+        }
+
+        if (!messageContent.startsWith('/')) {
+          messageContent = '/$messageContent';
+        }
+
+        // Hindari double slash jika baseUrl sudah ada slash
+        if (baseUrl.endsWith('/')) {
+          baseUrl = baseUrl.substring(0, baseUrl.length - 1);
+        }
+
+        messageContent = '$baseUrl$messageContent';
+      }
+    }
 
     DateTime timestamp;
     if (dataMessage.timestamp != null && dataMessage.timestamp!.isNotEmpty) {
@@ -1964,31 +2033,14 @@ class _ChatBubble extends StatelessWidget {
                       maxWidth: 200, // Maksimal lebar gambar
                       maxHeight: 200, // Maksimal tinggi gambar
                     ),
-                    child: Image.network(
-                      messageContent, // URL gambar
-                      fit: BoxFit.contain,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return Container(
-                          width: 100,
-                          height: 100,
-                          child: const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Icon(
-                            Icons.broken_image,
-                            color: Colors.grey,
-                          ),
+                    child: Builder(
+                      builder: (context) {
+                        return AuthImage(
+                          imageUrl: messageContent,
+                          authToken: authToken,
+                          fit: BoxFit.contain,
+                          width: null, // Biarkan menyesuaikan constraints
+                          height: null,
                         );
                       },
                     ),

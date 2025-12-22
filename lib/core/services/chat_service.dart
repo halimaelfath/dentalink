@@ -274,6 +274,24 @@ class ChatService {
     return uniqueMessages;
   }
 
+  // Fungsi untuk mendapatkan ID pengguna saat ini dari SharedPreferences
+  static Future<int?> getCurrentUserId() async {
+    try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      String? userJson =
+          prefs.getString('user_data') ?? prefs.getString('user');
+
+      if (userJson != null) {
+        final userData = json.decode(userJson);
+        return userData['id'] ?? userData['user_id'];
+      }
+      return null;
+    } catch (e) {
+      print('Error getting current user ID: $e');
+      return null;
+    }
+  }
+
   // Method untuk menambahkan listener pesan
   static void addMessageListener(Function(Map<String, dynamic>) listener) {
     WebSocketService.addMessageListener(listener);

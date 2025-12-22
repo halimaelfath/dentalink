@@ -4,7 +4,7 @@ import 'package:dentalink/models/patient_model.dart';
 
 class UserProvider extends ChangeNotifier {
   final PatientService _patientService = PatientService();
-  
+
   PatientModel? _patient;
   bool _isLoading = false;
   String? _error;
