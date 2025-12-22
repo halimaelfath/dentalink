@@ -1,7 +1,21 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 import 'api_service.dart';
+
+import 'package:dentalink/core/constants/api_constants.dart';
+
+// Dummy secure storage for demonstration (replace this with a real secure storage like flutter_secure_storage)
+class DummySecureStorage {
+  final Map<String, String?> _storage = {};
+  Future<String?> read({required String key}) async => _storage[key];
+  Future<void> write({required String key, required String? value}) async {
+    _storage[key] = value;
+  }
+}
+
+final DummySecureStorage _secureStorage = DummySecureStorage();
 
 class User {
   final int id;
@@ -54,6 +68,9 @@ class User {
   }
 }
 
+enum AuthState { authenticated, unauthenticated }
+final _authStateController = ValueNotifier<AuthState>(AuthState.unauthenticated);
+
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
@@ -65,6 +82,43 @@ class AuthService {
   final String _tokenKey = 'access_token'; // Ubah ke 'access_token' untuk konsistensi dengan service lain
   final String _userKey = 'user_data';
 
+  /// Try to refresh the access token using a stored refresh token.
+  /// Returns true if refresh succeeded (and token was stored), false otherwise.
+  Future<bool> refreshTokenIfPossible() async {
+    final refreshToken = await _secureStorage.read(key: 'refresh_token');
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.BASE_URL}/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': refreshToken}),
+      );
+
+      if (response.statusCode != 200) return false;
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final newToken = body['access_token'] ?? body['token'];
+      final newRefresh = body['refresh_token'];
+
+      if (newToken == null) return false;
+
+      await _secureStorage.write(key: 'access_token', value: newToken);
+      if (newRefresh != null) {
+        await _secureStorage.write(key: 'refresh_token', value: newRefresh);
+      }
+
+      // Notify listeners / update in-memory token if you have one
+      _accessToken = newToken;
+      _authStateController.value = AuthState.authenticated;
+
+      return true;
+    } catch (e) {
+      // log if desired
+      return false;
+    }
+  }
+
   // Login dengan API
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -74,6 +128,11 @@ class AuthService {
       _accessToken = response['access_token'];
       if (_accessToken == null) {
         throw ApiException('Token tidak ditemukan dalam response', 0);
+      }
+      // Store access & refresh token in "secure storage"
+      await _secureStorage.write(key: 'access_token', value: _accessToken);
+      if (response['refresh_token'] != null) {
+        await _secureStorage.write(key: 'refresh_token', value: response['refresh_token']);
       }
 
       // Parse user data
@@ -86,6 +145,8 @@ class AuthService {
 
       // Simpan ke SharedPreferences
       await _saveAuthData();
+
+      _authStateController.value = AuthState.authenticated;
 
       return {
         'success': true,
@@ -127,6 +188,11 @@ class AuthService {
       if (_accessToken == null) {
         throw ApiException('Token tidak ditemukan dalam response', 0);
       }
+      // Store access & refresh token in "secure storage"
+      await _secureStorage.write(key: 'access_token', value: _accessToken);
+      if (response['refresh_token'] != null) {
+        await _secureStorage.write(key: 'refresh_token', value: response['refresh_token']);
+      }
 
       // Parse user data
       final userData = response['user'];
@@ -138,6 +204,8 @@ class AuthService {
 
       // Simpan ke SharedPreferences
       await _saveAuthData();
+
+      _authStateController.value = AuthState.authenticated;
 
       return {
         'success': true,
@@ -176,18 +244,22 @@ class AuthService {
       String? token = prefs.getString('access_token') ?? prefs.getString('auth_token');
       final userJson = prefs.getString(_userKey);
 
-      if (token != null) {
-        _accessToken = token;
-        // Simpan ke key yang benar untuk konsistensi
-        if (prefs.getString('access_token') == null && prefs.getString('auth_token') != null) {
-          await prefs.setString('access_token', token);
-          await prefs.remove('auth_token'); // Hapus key lama
-        }
+      _accessToken = token;
+      // Simpan ke key yang benar untuk konsistensi
+      final authToken = prefs.getString('auth_token');
+      if (prefs.getString('access_token') == null && authToken != null) {
+        await prefs.setString('access_token', authToken);
+        await prefs.remove('auth_token'); // Hapus key lama
       }
-
+    
       if (userJson != null) {
         final userData = json.decode(userJson) as Map<String, dynamic>;
         _currentUser = User.fromJson(userData);
+      }
+      // Also restore tokens from "secure storage" if needed
+      final secureToken = await _secureStorage.read(key: 'access_token');
+      if (secureToken != null && secureToken.isNotEmpty) {
+        _accessToken = secureToken;
       }
     } catch (e) {
       // Jika ada error loading, jangan langsung logout (mungkin user belum login)
@@ -202,6 +274,7 @@ class AuthService {
 
       if (_accessToken != null) {
         await prefs.setString(_tokenKey, _accessToken!);
+        await _secureStorage.write(key: 'access_token', value: _accessToken);
       }
 
       if (_currentUser != null) {
@@ -233,11 +306,14 @@ class AuthService {
     _currentUser = null;
     _accessToken = null;
 
-    // Clear SharedPreferences
+    // Clear SharedPreferences and secure storage
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
+      await _secureStorage.write(key: 'access_token', value: null);
+      await _secureStorage.write(key: 'refresh_token', value: null);
+      _authStateController.value = AuthState.unauthenticated;
     } catch (e) {
       debugPrint('Failed clearing prefs on logout: $e');
     }

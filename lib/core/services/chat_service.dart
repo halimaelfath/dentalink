@@ -1,12 +1,11 @@
-// ignore_for_file: library_prefixes
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
 import 'package:dentalink/core/services/message_service.dart';
 import 'package:dentalink/core/services/local_chat_service.dart';
 import 'package:dentalink/core/services/chat_session_service.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
@@ -23,7 +22,7 @@ class ChatService {
 
   // Inisialisasi layanan-layanan
   static Future<void> initialize() async {
-    await WebSocketService.connect();
+    await WebSocketService.initialize();
   }
 
   // Method untuk mendapatkan pesan
@@ -77,7 +76,7 @@ class ChatService {
     if (WebSocketService.isConnected()) {
       WebSocketService.sendMessage(senderId, receiverId, message, type);
     } else {
-      debugPrint('WebSocket not connected, message will be sent via API only');
+      print('WebSocket not connected, message will be sent via API only');
     }
   }
 
@@ -90,7 +89,7 @@ class ChatService {
     try {
       return await MessageService.sendMessage(receiverId, message, type);
     } catch (e) {
-      debugPrint('Gagal mengirim pesan via API: $e');
+      print('Gagal mengirim pesan via API: $e');
       // Jika API gagal, kembalikan pesan dengan data lokal sementara
       return Message(
         message: message,
@@ -198,7 +197,7 @@ class ChatService {
         }
       }
     } catch (e) {
-      debugPrint('Error sending offline messages: $e');
+      print('Error sending offline messages: $e');
     }
   }
 
@@ -245,7 +244,7 @@ class ChatService {
     try {
       apiMessages = await MessageService.getMessages(userId);
     } catch (e) {
-      debugPrint('Gagal mengambil pesan dari API: $e');
+      print('Gagal mengambil pesan dari API: $e');
     }
 
     // Ambil pesan dari lokal
@@ -268,9 +267,8 @@ class ChatService {
 
     // Urutkan berdasarkan timestamp
     uniqueMessages.sort(
-      (a, b) => DateTime.parse(a.timestamp!).compareTo(
-        DateTime.parse(b.timestamp!),
-      ),
+      (a, b) =>
+          DateTime.parse(a.timestamp!).compareTo(DateTime.parse(b.timestamp!)),
     );
 
     return uniqueMessages;
@@ -350,16 +348,27 @@ class ChatService {
       );
 
       if (response.statusCode == 201) {
-        return ConsultationModel.Consultation.fromJson(
+        final consultation = ConsultationModel.Consultation.fromJson(
           json.decode(response.body)['data'],
         );
+
+        // Simpan sesi konsultasi ke local storage
+        if (consultation.consultationId != null) {
+          await ConsultationSessionService.openConsultationSession(
+            consultation.consultationId!,
+            patientId,
+            'Patient', // Helper to get name would be better, but ID is critical
+          );
+        }
+
+        return consultation;
       } else {
         throw Exception(
           'Failed to start consultation: ${response.statusCode} - ${response.body}',
         );
       }
     } catch (e) {
-      debugPrint('Error starting consultation: $e');
+      print('Error starting consultation: $e');
       rethrow;
     }
   }
@@ -384,6 +393,9 @@ class ChatService {
       );
 
       if (response.statusCode == 200) {
+        // Hapus sesi konsultasi dari local storage
+        await ConsultationSessionService.closeConsultationSession();
+
         return ConsultationModel.Consultation.fromJson(
           json.decode(response.body)['data'],
         );
@@ -393,7 +405,7 @@ class ChatService {
         );
       }
     } catch (e) {
-      debugPrint('Error ending consultation: $e');
+      print('Error ending consultation: $e');
       rethrow;
     }
   }
@@ -403,7 +415,7 @@ class ChatService {
   getActiveConsultations() async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('Tidak ada token auth, tidak bisa mengambil konsultasi aktif');
+      print('Tidak ada token auth, tidak bisa mengambil konsultasi aktif');
       return [];
     }
 
@@ -423,13 +435,13 @@ class ChatService {
             .map((json) => ConsultationModel.Consultation.fromJson(json))
             .toList();
       } else {
-        debugPrint(
+        print(
           'Gagal mengambil konsultasi aktif: ${response.statusCode} - ${response.body}',
         );
         return [];
       }
     } catch (e) {
-      debugPrint('Error mengambil konsultasi aktif: $e');
+      print('Error mengambil konsultasi aktif: $e');
       return [];
     }
   }
@@ -439,7 +451,7 @@ class ChatService {
   getEndedConsultations() async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint(
+      print(
         'Tidak ada token auth, tidak bisa mengambil konsultasi yang diakhiri',
       );
       return [];
@@ -526,7 +538,7 @@ class ChatService {
 
       // Handle fallback jika endpoint gagal karena hak akses (403)
       if (response.statusCode == 403) {
-        debugPrint(
+        print(
           'Gagal mengakses endpoint berdasarkan role: $endpoint, mencoba fallback...',
         );
 
@@ -535,7 +547,7 @@ class ChatService {
             ? '${ApiConstants.BASE_URL}/consultations/ended'
             : '${ApiConstants.BASE_URL}/consultations/patient/ended';
 
-        debugPrint('Mencoba alternate endpoint: $alternateEndpoint');
+        print('Mencoba alternate endpoint: $alternateEndpoint');
         final alternateResponse = await http.get(
           Uri.parse(alternateEndpoint),
           headers: {
@@ -553,7 +565,7 @@ class ChatService {
               .map((json) => ConsultationModel.Consultation.fromJson(json))
               .toList();
         } else {
-          debugPrint(
+          print(
             'Gagal mengambil konsultasi: ${alternateResponse.statusCode} - ${alternateResponse.body}',
           );
           return [];
@@ -566,13 +578,13 @@ class ChatService {
             .map((json) => ConsultationModel.Consultation.fromJson(json))
             .toList();
       } else {
-        debugPrint(
+        print(
           'Gagal mengambil konsultasi yang diakhiri: ${response.statusCode} - ${response.body}',
         );
         return [];
       }
     } catch (e) {
-      debugPrint('Error mengambil konsultasi yang diakhiri: $e');
+      print('Error mengambil konsultasi yang diakhiri: $e');
       return [];
     }
   }
@@ -581,7 +593,7 @@ class ChatService {
   static Future<bool> hasActiveConsultationWithDoctor(int doctorId) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('Tidak ada token auth, tidak bisa memeriksa konsultasi aktif');
+      print('Tidak ada token auth, tidak bisa memeriksa konsultasi aktif');
       return false;
     }
 
@@ -627,13 +639,13 @@ class ChatService {
 
         return false;
       } else {
-        debugPrint(
+        print(
           'Gagal mengambil konsultasi aktif: ${response.statusCode} - ${response.body}',
         );
         return false;
       }
     } catch (e) {
-      debugPrint('Error mengambil konsultasi aktif: $e');
+      print('Error mengambil konsultasi aktif: $e');
       return false;
     }
   }
@@ -663,7 +675,7 @@ class ChatService {
     int targetDoctorId = actualDoctorId ?? doctorId;
 
     try {
-      debugPrint(
+      print(
         'Attempting to create consultation with doctor ID: $targetDoctorId (original: $doctorId)',
       );
 
@@ -678,24 +690,35 @@ class ChatService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        debugPrint(
+        print(
           'Consultation created successfully with doctor ID: $targetDoctorId',
         );
-        return ConsultationModel.Consultation.fromJson(
+        final consultation = ConsultationModel.Consultation.fromJson(
           json.decode(response.body)['data'],
         );
+
+        // Simpan sesi konsultasi ke local storage
+        if (consultation.consultationId != null) {
+          await ConsultationSessionService.openConsultationSession(
+            consultation.consultationId!,
+            targetDoctorId,
+            'Doctor',
+          );
+        }
+
+        return consultation;
       } else {
         throw Exception(
           'Failed to create consultation: ${response.statusCode} - ${response.body}',
         );
       }
     } catch (e) {
-      debugPrint(
+      print(
         'Error creating consultation with doctor ID: $targetDoctorId (original: $doctorId), error: $e',
       );
 
       // Coba sekali lagi langsung dengan doctorId aslinya (mungkin user_id langsung diterima)
-      debugPrint(
+      print(
         'Retrying consultation creation with original doctor ID: $doctorId',
       );
       try {
@@ -711,7 +734,7 @@ class ChatService {
 
         if (retryResponse.statusCode == 200 ||
             retryResponse.statusCode == 201) {
-          debugPrint(
+          print(
             'Consultation created successfully with original doctor ID: $doctorId',
           );
           return ConsultationModel.Consultation.fromJson(
@@ -723,7 +746,7 @@ class ChatService {
           );
         }
       } catch (retryError) {
-        debugPrint(
+        print(
           'Retry failed to create consultation with doctor ID: $doctorId, error: $retryError',
         );
 
@@ -737,7 +760,7 @@ class ChatService {
   static Future<int?> _getPatientIdByUserId(int userId) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('No auth token available for getting patient ID');
+      print('No auth token available for getting patient ID');
       return null;
     }
 
@@ -781,16 +804,16 @@ class ChatService {
           }
         }
 
-        debugPrint('Patient not found for user_id: $userId');
+        print('Patient not found for user_id: $userId');
         return null;
       } else {
-        debugPrint(
+        print(
           'Failed to fetch patients: ${response.statusCode} - ${response.body}',
         );
         return null;
       }
     } catch (e) {
-      debugPrint('Error getting patient ID by user ID: $e');
+      print('Error getting patient ID by user ID: $e');
       return null;
     }
   }
@@ -800,7 +823,7 @@ class ChatService {
   getActiveConsultationWithPatientByUserId(int userId) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('No auth token available for getting active consultation');
+      print('No auth token available for getting active consultation');
       return null;
     }
 
@@ -808,7 +831,7 @@ class ChatService {
       // Ambil patient_id berdasarkan user_id
       int? patientId = await _getPatientIdByUserId(userId);
       if (patientId == null) {
-        debugPrint('Could not find patient ID for user ID: $userId');
+        print('Could not find patient ID for user ID: $userId');
         return null;
       }
 
@@ -836,18 +859,18 @@ class ChatService {
           }
         }
 
-        debugPrint(
+        print(
           'No active consultation found with patient (user ID: $userId, patient ID: $patientId)',
         );
         return null;
       } else {
-        debugPrint(
+        print(
           'Failed to get active consultations: ${response.statusCode} - ${response.body}',
         );
         return null;
       }
     } catch (e) {
-      debugPrint(
+      print(
         'Error getting active consultation with patient user ID: $userId, error: $e',
       );
       return null;
@@ -859,7 +882,7 @@ class ChatService {
   getActiveConsultationWithPatient(int patientId) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('No auth token available for getting active consultation');
+      print('No auth token available for getting active consultation');
       return null;
     }
 
@@ -888,16 +911,16 @@ class ChatService {
           }
         }
 
-        debugPrint('No active consultation found with patient ID: $patientId');
+        print('No active consultation found with patient ID: $patientId');
         return null;
       } else {
-        debugPrint(
+        print(
           'Failed to get active consultations: ${response.statusCode} - ${response.body}',
         );
         return null;
       }
     } catch (e) {
-      debugPrint(
+      print(
         'Error getting active consultation with patient ID: $patientId, error: $e',
       );
       return null;
@@ -918,17 +941,17 @@ class ChatService {
     final consultation = await getActiveConsultationWithPatientByUserId(userId);
 
     if (consultation == null) {
-      debugPrint('No active consultation found with user ID: $userId to end');
+      print('No active consultation found with user ID: $userId to end');
       return null;
     }
 
     // Akhiri konsultasi - menggunakan fungsi yang sudah ada
     try {
       final result = await endConsultation(consultation.consultationId!);
-      debugPrint('Successfully ended consultation with user ID: $userId');
+      print('Successfully ended consultation with user ID: $userId');
       return result;
     } catch (e) {
-      debugPrint('Failed to end consultation with user ID: $userId');
+      print('Failed to end consultation with user ID: $userId');
       rethrow;
     }
   }
@@ -936,20 +959,26 @@ class ChatService {
   // Fungsi pembantu untuk mengambil token
   static Future<String?> _getToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    return prefs.getString('access_token') ?? prefs.getString('auth_token');
   }
 
   // Fungsi pembantu untuk mendapatkan ID pengguna saat ini
   static Future<int?> _getCurrentUserId() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? userJson = prefs.getString('user');
+    // Prioritaskan 'user_data' (konsisten dengan AuthService), fallback ke 'user' (legacy)
+    String? userJson = prefs.getString('user_data') ?? prefs.getString('user');
 
     if (userJson != null) {
-      final userData = json.decode(userJson);
-      return userData['id'] ?? userData['user_id'];
+      try {
+        final userData = json.decode(userJson);
+        return userData['id'] ?? userData['user_id'];
+      } catch (e) {
+        print('Error parsing user data: $e');
+        return null;
+      }
     } else {
       // Jika tidak ada info user di shared preferences, ambil dari API
-      final token = prefs.getString('auth_token');
+      final token = await _getToken();
       if (token != null) {
         try {
           final response = await http.get(
@@ -964,12 +993,19 @@ class ChatService {
           if (response.statusCode == 200) {
             final userData = json.decode(response.body)['data'];
             int? userId = userData['id'] ?? userData['user_id'];
-            // Simpan ke shared preferences untuk digunakan nanti
-            await prefs.setString('user', json.encode(userData));
+            // Simpan ke shared preferences dengan key 'user_data' agar konsisten dengan AuthService
+            // dan bisa dihapus dengan benar saat logout
+            await prefs.setString('user_data', json.encode(userData));
+
+            // Hapus key 'user' legacy jika ada untuk membersihkan sampah
+            if (prefs.containsKey('user')) {
+              await prefs.remove('user');
+            }
+
             return userId;
           }
         } catch (e) {
-          debugPrint('Error getting current user ID: $e');
+          print('Error getting current user ID: $e');
         }
       }
     }
@@ -981,7 +1017,7 @@ class ChatService {
   static Future<int?> _getDoctorIdByUserId(int userId) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint('No auth token available for getting doctor ID');
+      print('No auth token available for getting doctor ID');
       return null;
     }
 
@@ -1025,13 +1061,13 @@ class ChatService {
         }
       }
 
-      debugPrint(
+      print(
         'Doctor not found for user_id: $userId, returning userId as fallback',
       );
       // Jika tidak ditemukan, kembalikan userId sebagai fallback (mungkin itu memang doctor_id)
       return userId;
     } catch (e) {
-      debugPrint('Error getting doctor ID by user ID: $e, using userId as fallback');
+      print('Error getting doctor ID by user ID: $e, using userId as fallback');
       // Jika terjadi error, kembalikan userId sebagai fallback
       return userId;
     }
@@ -1066,17 +1102,17 @@ class ChatService {
               .map((json) => ConsultationModel.Consultation.fromJson(json))
               .toList();
         } else {
-          debugPrint('Failed to get user consultations: ${data['message']}');
+          print('Failed to get user consultations: ${data['message']}');
           return [];
         }
       } else {
-        debugPrint(
+        print(
           'Failed to get user consultations: ${response.statusCode} - ${response.body}',
         );
         return [];
       }
     } catch (e) {
-      debugPrint('Error getting user consultations: $e');
+      print('Error getting user consultations: $e');
       return [];
     }
   }
@@ -1087,7 +1123,7 @@ class ChatService {
   ) async {
     final String? token = await _getToken();
     if (token == null) {
-      debugPrint(
+      print(
         'Tidak ada token auth, tidak bisa mengambil pesan berdasarkan konsultasi',
       );
       return [];
@@ -1111,17 +1147,17 @@ class ChatService {
           final List<dynamic> messagesData = data['data'];
           return messagesData.map((json) => Message.fromJson(json)).toList();
         } else {
-          debugPrint('Failed to get messages by consultation: ${data['message']}');
+          print('Failed to get messages by consultation: ${data['message']}');
           return [];
         }
       } else {
-        debugPrint(
+        print(
           'Failed to get messages by consultation: ${response.statusCode} - ${response.body}',
         );
         return [];
       }
     } catch (e) {
-      debugPrint('Error getting messages by consultation: $e');
+      print('Error getting messages by consultation: $e');
       return [];
     }
   }
@@ -1152,17 +1188,17 @@ class ChatService {
         if (data['success'] == true) {
           return data['data']; // Return raw data since it contains consultation objects with messages
         } else {
-          debugPrint('Failed to get consultation history: ${data['message']}');
+          print('Failed to get consultation history: ${data['message']}');
           return [];
         }
       } else {
-        debugPrint(
+        print(
           'Failed to get consultation history: ${response.statusCode} - ${response.body}',
         );
         return [];
       }
     } catch (e) {
-      debugPrint('Error getting consultation history: $e');
+      print('Error getting consultation history: $e');
       return [];
     }
   }
@@ -1174,8 +1210,9 @@ class ChatService {
 
     for (Message message in messages) {
       // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
-      String key = message.id?.toString() ??
-                  '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+      String key =
+          message.id?.toString() ??
+          '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
 
       if (!uniqueKeys.contains(key)) {
         uniqueKeys.add(key);
@@ -1203,7 +1240,9 @@ class ChatService {
       Message existing = existingMessages[i];
 
       // Bandingkan berdasarkan ID jika tersedia
-      if (newWebSocketMessage.id != null && existing.id != null && existing.id == newWebSocketMessage.id) {
+      if (newWebSocketMessage.id != null &&
+          existing.id != null &&
+          existing.id == newWebSocketMessage.id) {
         existingIndex = i;
         break;
       }
@@ -1222,8 +1261,12 @@ class ChatService {
       // Jika pesan sudah ada, perbarui informasi yang mungkin lebih baru (misalnya status, ID dari server)
       Message updatedMessage = existingMessages[existingIndex].copyWith(
         id: newWebSocketMessage.id ?? existingMessages[existingIndex].id,
-        status: newWebSocketMessage.status ?? existingMessages[existingIndex].status,
-        isRead: newWebSocketMessage.isRead ?? existingMessages[existingIndex].isRead,
+        status:
+            newWebSocketMessage.status ??
+            existingMessages[existingIndex].status,
+        isRead:
+            newWebSocketMessage.isRead ??
+            existingMessages[existingIndex].isRead,
       );
 
       // Ganti pesan lama dengan pesan yang diperbarui
@@ -1235,8 +1278,12 @@ class ChatService {
 
     // Urutkan pesan berdasarkan timestamp
     existingMessages.sort((a, b) {
-      DateTime timeA = DateTime.parse(a.timestamp ?? DateTime.now().toIso8601String());
-      DateTime timeB = DateTime.parse(b.timestamp ?? DateTime.now().toIso8601String());
+      DateTime timeA = DateTime.parse(
+        a.timestamp ?? DateTime.now().toIso8601String(),
+      );
+      DateTime timeB = DateTime.parse(
+        b.timestamp ?? DateTime.now().toIso8601String(),
+      );
       return timeA.compareTo(timeB);
     });
 
@@ -1244,10 +1291,15 @@ class ChatService {
   }
 
   // Fungsi untuk mengecek apakah pesan sudah ada di daftar
-  static bool messageExists(List<Message> existingMessages, Message newMessage) {
+  static bool messageExists(
+    List<Message> existingMessages,
+    Message newMessage,
+  ) {
     for (Message existing in existingMessages) {
       // Bandingkan berdasarkan ID jika tersedia
-      if (newMessage.id != null && existing.id != null && existing.id == newMessage.id) {
+      if (newMessage.id != null &&
+          existing.id != null &&
+          existing.id == newMessage.id) {
         return true;
       }
 
@@ -1264,8 +1316,9 @@ class ChatService {
 
   // Fungsi untuk mengecek apakah pesan WebSocket sudah diterima sebelumnya
   static bool isWebSocketMessageReceived(int userId, Message message) {
-    String messageKey = message.id?.toString() ??
-                        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+    String messageKey =
+        message.id?.toString() ??
+        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
 
     if (!_receivedWebSocketMessagesCache.containsKey(userId)) {
       _receivedWebSocketMessagesCache[userId] = <String>{};
@@ -1276,8 +1329,9 @@ class ChatService {
 
   // Fungsi untuk menandai pesan WebSocket sebagai sudah diterima
   static void markWebSocketMessageReceived(int userId, Message message) {
-    String messageKey = message.id?.toString() ??
-                        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+    String messageKey =
+        message.id?.toString() ??
+        '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
 
     if (!_receivedWebSocketMessagesCache.containsKey(userId)) {
       _receivedWebSocketMessagesCache[userId] = <String>{};
@@ -1308,8 +1362,9 @@ class ChatService {
 
   // Fungsi untuk mendapatkan jumlah total pesan belum dibaca
   static int getUnreadMessageCount() {
-    // Simplified - returns 1 if any unread messages exist
-    return NotificationTrackerService().hasUnreadConsultations ? 1 : 0;
+    return NotificationTrackerService().hasUnreadConsultations
+        ? 1
+        : 0; // Simplified - returns 1 if any unread messages exist
   }
 
   // Fungsi untuk mendapatkan jumlah pesan belum dibaca untuk user tertentu

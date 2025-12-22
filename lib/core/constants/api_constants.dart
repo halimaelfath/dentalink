@@ -1,6 +1,6 @@
 // ignore_for_file: constant_identifier_names
 class ApiConstants {
-  static const String BASE_URL = 'http://192.168.7.15:8000/api';
+  static const String BASE_URL = 'http://127.0.0.1:8000/api';
 
   /// Kompatibilitas dengan kode lama yang memakai `baseUrl`
   static const String baseUrl = BASE_URL;
@@ -82,4 +82,7 @@ class ApiConstants {
 
   // Notification endpoints
   static const String notificationsEndpoint = '/notifications';
+
+  // Clinic endpoints
+  static const String clinicEndpoint = '/clinic';
 }

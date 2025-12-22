@@ -20,7 +20,7 @@ class ArticleApiService {
         // KIRIM HEADER AUTHENTICATION
         headers: {
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', // Kirim token jika ada
+          'Authorization': 'Bearer $token', // Kirim token jika ada
         },
       );
 
@@ -53,7 +53,7 @@ class ArticleApiService {
         // KIRIM HEADER AUTHENTICATION
         headers: {
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', 
+          'Authorization': 'Bearer $token', 
         },
       );
 

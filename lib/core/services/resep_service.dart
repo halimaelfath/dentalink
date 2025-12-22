@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../constants/resep_model.dart';
@@ -10,7 +12,15 @@ class ResepService {
 
   final ApiService _apiService = ApiService();
 
-  // Ambil daftar semua resep
+  // Helper untuk Header JSON yang aman
+  Map<String, String> _getJsonHeaders(String? token) {
+    return {
+      ..._apiService.getHeaders(token: token),
+      'Content-Type': 'application/json',
+    };
+  }
+
+  // 1. Ambil daftar semua resep
   Future<List<Resep>> getAllResep({String? token}) async {
     try {
       final response = await http.get(
@@ -20,24 +30,18 @@ class ResepService {
 
       final responseBody = _apiService.handleResponse(response);
 
-      if (responseBody['data'] != null && responseBody['data'] is List) {
+      if (responseBody['data'] is List) {
         final List<dynamic> resepList = responseBody['data'];
         return resepList.map((json) => Resep.fromJson(json)).toList();
-      } else {
-        throw ApiException('Format data resep tidak valid', response.statusCode);
       }
+      return []; // Return kosong jika data null/kosong
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw ApiException(
-        'Gagal mengambil daftar resep. Periksa koneksi internet Anda.',
-        0,
-      );
+      _handleError(e);
+      rethrow;
     }
   }
 
-  // Ambil resep berdasarkan ID
+  // 2. Ambil resep berdasarkan ID
   Future<Resep> getResepById(int id, {String? token}) async {
     try {
       final response = await http.get(
@@ -47,29 +51,60 @@ class ResepService {
 
       final responseBody = _apiService.handleResponse(response);
 
-      if (responseBody['data'] != null && responseBody['data'] is Map<String, dynamic>) {
+      if (responseBody['data'] is Map<String, dynamic>) {
         return Resep.fromJson(responseBody['data']);
-      } else {
-        throw ApiException('Data resep tidak ditemukan', response.statusCode);
       }
+      throw ApiException('Data resep tidak ditemukan', response.statusCode);
     } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw ApiException(
-        'Gagal mengambil detail resep. Periksa koneksi internet Anda.',
-        0,
-      );
+      _handleError(e);
+      rethrow;
     }
   }
-}
 
-class ApiException implements Exception {
-  final String message;
-  final int statusCode;
+  // 3. Buat Resep Terstruktur (FIXED & IMPROVED)
+  Future<bool> createResepStructured({
+    required String token,
+    required List<Map<String, dynamic>> items,
+    int? consultationId,
+    String? notes, // ✅ TAMBAHAN: Parameter Notes
+    String? initialDiagnosis, // ✅ TAMBAHAN: Parameter Diagnosis
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.resepEndpoint}'),
+        headers: _getJsonHeaders(token), // ✅ Menggunakan helper header yang aman
+        body: jsonEncode({
+          'consultation_id': consultationId,
+          'initial_diagnosis': initialDiagnosis, // ✅ Dikirim ke Backend
+          'notes': notes, // ✅ Dikirim ke Backend
+          'items': items,
+        }),
+      );
 
-  ApiException(this.message, this.statusCode);
+      final responseBody = _apiService.handleResponse(response);
 
-  @override
-  String toString() => message;
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (responseBody is Map && responseBody['success'] == true) {
+          return true;
+        }
+      }
+
+      throw ApiException(
+        responseBody['message'] ?? 'Gagal membuat resep',
+        response.statusCode,
+      );
+    } catch (e) {
+      _handleError(e);
+      rethrow;
+    }
+  }
+
+  // Error Handler Terpusat
+  void _handleError(dynamic e) {
+    if (e is ApiException) return;
+    if (e is SocketException) {
+      throw ApiException('Tidak ada koneksi internet.', 0);
+    }
+    throw ApiException('Terjadi kesalahan: $e', 0);
+  }
 }

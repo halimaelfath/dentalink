@@ -1,8 +1,5 @@
-// ignore_for_file: library_prefixes
-
 import 'dart:async';
-import 'package:flutter/foundation.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'dart:convert';
@@ -11,7 +8,7 @@ import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/services/notification_tracker_service.dart';
 
 class WebSocketService {
-  static IO.Socket? _socket;
+  static socket_io.Socket? _socket;
   static bool _isConnected = false;
   static final List<Function(Map<String, dynamic>)> _messageListeners = [];
   static final List<Function(Map<String, dynamic>)> _statusUpdateListeners = [];
@@ -19,18 +16,27 @@ class WebSocketService {
   static Stream<Message>? _messageStream;
 
   // Inisialisasi koneksi WebSocket
+  static Future<void> initialize() async {
+    _messageStreamController = StreamController<Message>.broadcast();
+    _messageStream = _messageStreamController!.stream;
+
+    // Tidak melakukan koneksi langsung di sini karena perlu token setelah login
+  }
+
+  // Inisialisasi koneksi WebSocket
   static Future<void> connect() async {
     if (_isConnected) {
-      debugPrint('WebSocket already connected');
+      print('WebSocket already connected');
       return;
     }
 
     // Ambil token dari shared preferences
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('auth_token'); // Sesuaikan dengan nama token Anda
+    String? token =
+        prefs.getString('access_token') ?? prefs.getString('auth_token');
 
     if (token == null) {
-      debugPrint('No token found, cannot connect to WebSocket');
+      print('No token found, cannot connect to WebSocket');
       return;
     }
 
@@ -38,19 +44,22 @@ class WebSocketService {
       // Connect ke WebSocket server
       String websocketUrl = ServerConfig.websocketUrl; // Gunakan URL dari ServerConfig
 
-      _socket = IO.io(
+      _socket = socket_io.io(
         websocketUrl,
-        IO.OptionBuilder()
-          .setTransports(['websocket']) // Hanya gunakan websocket
-          .enableAutoConnect()
-          .enableReconnection()
-          .setTimeout(20000) // Set timeout 20 detik
-          .setQuery({'token': token}) // Kirim token untuk otentikasi
-          .build(),
+        socket_io.OptionBuilder()
+            .setTransports([
+              'websocket',
+              'polling',
+            ]) // Gunakan websocket dan polling sebagai fallback
+            .enableAutoConnect()
+            .enableReconnection()
+            .setTimeout(20000) // Set timeout 20 detik
+            .setQuery({'token': token}) // Kirim token untuk otentikasi
+            .build(),
       );
 
       _socket!.onConnect((data) {
-        debugPrint('Connected to WebSocket server');
+        print('Connected to WebSocket server');
         _isConnected = true;
 
         // Kirim pesan offline yang tertunda
@@ -58,22 +67,22 @@ class WebSocketService {
       });
 
       _socket!.onDisconnect((data) {
-        debugPrint('Disconnected from WebSocket server: $data');
+        print('Disconnected from WebSocket server: $data');
         _isConnected = false;
       });
 
       _socket!.onConnectError((data) {
-        debugPrint('Connection error: $data');
+        print('Connection error: $data');
         _isConnected = false;
       });
 
       _socket!.on('connect_error', (data) {
-        debugPrint('Detailed connection error: $data');
+        print('Detailed connection error: $data');
         _isConnected = false;
       });
 
       _socket!.on('message_received', (data) {
-        debugPrint('Message received: $data');
+        print('Message received: $data');
 
         // Check if this is an incoming message (not sent by current user)
         // Using Future.microtask to handle async operation
@@ -90,7 +99,9 @@ class WebSocketService {
           int? senderId = data['sender_id'];
 
           // If this is an incoming message from another user, increment unread count
-          if (senderId != null && currentUserId != null && senderId != currentUserId) {
+          if (senderId != null &&
+              currentUserId != null &&
+              senderId != currentUserId) {
             NotificationTrackerService().addUnreadMessage(senderId);
           }
         });
@@ -103,11 +114,12 @@ class WebSocketService {
         // Tambahkan pesan ke stream untuk listener
         try {
           Message message = Message.fromJson(data);
-          if (_messageStreamController != null && !_messageStreamController!.isClosed) {
+          if (_messageStreamController != null &&
+              !_messageStreamController!.isClosed) {
             _messageStreamController!.add(message);
           }
         } catch (e) {
-          debugPrint('Error parsing received message: $e');
+          print('Error parsing received message: $e');
           // Coba parsing manual jika struktur data berbeda
           try {
             // Buat pesan dengan struktur yang diterima dari websocket
@@ -119,22 +131,24 @@ class WebSocketService {
               type: data['type'] ?? 'text',
               timestamp: data['timestamp'],
               isRead: data['is_read'] ?? false,
-              senderName: data['sender_name'] ?? data['sender_username'] ?? 'Unknown',
+              senderName:
+                  data['sender_name'] ?? data['sender_username'] ?? 'Unknown',
               isReceived: true,
               status: 'received',
             );
-            if (_messageStreamController != null && !_messageStreamController!.isClosed) {
+            if (_messageStreamController != null &&
+                !_messageStreamController!.isClosed) {
               _messageStreamController!.add(message);
             }
           } catch (parseError) {
-            debugPrint('Error creating message manually: $parseError');
+            print('Error creating message manually: $parseError');
           }
         }
       });
 
       // Tambahkan listener untuk status update
       _socket!.on('status_update', (data) {
-        debugPrint('Status update received: $data');
+        print('Status update received: $data');
         // Panggil semua listener status update jika ada
         // Misalnya listener untuk update status dokter di sisi pasien
         for (var listener in _statusUpdateListeners) {
@@ -144,16 +158,15 @@ class WebSocketService {
 
       // Tambahkan listener untuk notifikasi penutupan konsultasi
       _socket!.on('consultation_ended', (data) {
-        debugPrint('Consultation ended notification received: $data');
+        print('Consultation ended notification received: $data');
         // Panggil semua listener status update untuk notifikasi ini juga
         // Karena notifikasi ini mirip dengan status update
         for (var listener in _statusUpdateListeners) {
           listener(data);
         }
       });
-
     } catch (e) {
-      debugPrint('WebSocket connection error: $e');
+      print('WebSocket connection error: $e');
       _isConnected = false;
     }
   }
@@ -161,20 +174,23 @@ class WebSocketService {
   // Subscribe ke private channel pengguna
   static void subscribeToUserChannel(int userId) {
     if (_socket != null && _isConnected) {
-      _socket!.emit('subscribe', {
-        'channel': 'chat.$userId'
-      });
+      _socket!.emit('subscribe', {'channel': 'chat.$userId'});
     }
   }
 
   // Kirim pesan ke pengguna lain
-  static void sendMessage(int? senderId, int? receiverId, String message, String type) {
+  static void sendMessage(
+    int? senderId,
+    int? receiverId,
+    String message,
+    String type,
+  ) {
     if (_socket != null && _isConnected) {
       _socket!.emit('send_message', {
         'sender_id': senderId, // Tambahkan sender_id untuk kejelasan
         'receiver_id': receiverId,
         'message': message,
-        'type': type
+        'type': type,
       });
     }
   }
@@ -185,7 +201,7 @@ class WebSocketService {
       _socket!.emit('status_update', {
         'user_id': userId,
         'user_name': userName,
-        'is_online': isOnline
+        'is_online': isOnline,
       });
     }
   }
@@ -210,7 +226,8 @@ class WebSocketService {
       _isConnected = false;
     }
 
-    if (_messageStreamController != null && !_messageStreamController!.isClosed) {
+    if (_messageStreamController != null &&
+        !_messageStreamController!.isClosed) {
       _messageStreamController!.close();
     }
   }
@@ -254,7 +271,9 @@ class WebSocketService {
   }
 
   // Fungsi untuk menghapus listener status update
-  static void removeStatusUpdateListener(Function(Map<String, dynamic>) listener) {
+  static void removeStatusUpdateListener(
+    Function(Map<String, dynamic>) listener,
+  ) {
     _statusUpdateListeners.remove(listener);
   }
 

@@ -19,7 +19,7 @@ class VideoApiService {
         // KIRIM HEADER AUTHENTICATION
         headers: {
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', // Kirim token jika ada
+          'Authorization': 'Bearer $token', // Kirim token jika ada
         },
       );
 

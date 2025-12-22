@@ -18,7 +18,7 @@ class BannerApiService {
         url,
         headers: {
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', // Kirim token jika ada
+          'Authorization': 'Bearer $token', // Kirim token jika ada
         },
       );
 
@@ -50,7 +50,7 @@ class BannerApiService {
         url,
         headers: {
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', 
+          'Authorization': 'Bearer $token', 
         },
       );
       if (response.statusCode == 200) {

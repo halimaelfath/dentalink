@@ -60,21 +60,20 @@ class LocalChatService {
     // Juga ambil pesan dari lokal umum (pesan yang disimpan ketika tidak ada konsultasi aktif)
     final prefs = await SharedPreferences.getInstance();
     String? historyJson = prefs.getString('$_chatHistoryKey$receiverId');
+    if (historyJson == null) return [];
 
-    if (historyJson != null) {
-      Map<String, dynamic> history = json.decode(historyJson);
-      List<dynamic> messagesData = history['messages'] ?? [];
+    Map<String, dynamic> history = json.decode(historyJson);
+    List<dynamic> messagesData = history['messages'] ?? [];
 
-      for (var messageData in messagesData) {
-        try {
-          Message message = Message.fromJson(messageData);
-          allMessages.add(message);
-        } catch (e) {
-          debugPrint('Gagal mengkonversi pesan dari lokal: $e');
-        }
+    for (var messageData in messagesData) {
+      try {
+        Message message = Message.fromJson(messageData);
+        allMessages.add(message);
+      } catch (e) {
+        debugPrint('Gagal mengkonversi pesan dari lokal: $e');
       }
     }
-
+  
     // Hapus duplikat berdasarkan ID atau kombinasi konten dan timestamp
     Set<String> uniqueKeys = <String>{};
     List<Message> uniqueMessages = <Message>[];
@@ -104,11 +103,10 @@ class LocalChatService {
   static Future<Map<String, dynamic>> getChatHistory(int receiverId) async {
     final prefs = await SharedPreferences.getInstance();
     String? historyJson = prefs.getString('$_chatHistoryKey$receiverId');
+    if (historyJson == null) return {'messages': []};
 
-    if (historyJson != null) {
-      return json.decode(historyJson);
-    }
-
+    return json.decode(historyJson);
+  
     return {'messages': []};
   }
 
@@ -131,7 +129,8 @@ class LocalChatService {
     final String key = 'offline_messages_$receiverId';
 
     String? offlineMessagesJson = prefs.getString(key);
-    List<dynamic> offlineMessages = offlineMessagesJson != null ? json.decode(offlineMessagesJson) : [];
+    if (offlineMessagesJson == null) return;
+    List<dynamic> offlineMessages = json.decode(offlineMessagesJson);
 
     offlineMessages.add(message.toJson());
 
@@ -144,28 +143,27 @@ class LocalChatService {
     final String key = 'offline_messages_$receiverId';
 
     String? offlineMessagesJson = prefs.getString(key);
-    if (offlineMessagesJson != null) {
-      final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
-      List<Message> messages = messagesJson.map((json) => Message.fromJson(json)).toList();
+    if (offlineMessagesJson == null) return [];
+    final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
+    List<Message> messages = messagesJson.map((json) => Message.fromJson(json)).toList();
 
-      // Hapus duplikat berdasarkan ID atau kombinasi konten dan timestamp
-      Set<String> uniqueKeys = <String>{};
-      List<Message> uniqueMessages = <Message>[];
+    // Hapus duplikat berdasarkan ID atau kombinasi konten dan timestamp
+    Set<String> uniqueKeys = <String>{};
+    List<Message> uniqueMessages = <Message>[];
 
-      for (Message message in messages) {
-        // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
-        String key = message.id?.toString() ??
-                    '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
+    for (Message message in messages) {
+      // Buat key unik berdasarkan ID (jika tersedia) atau kombinasi konten dan timestamp
+      String key = message.id?.toString() ??
+                  '${message.message}_${message.timestamp}_${message.senderId}_${message.receiverId}';
 
-        if (!uniqueKeys.contains(key)) {
-          uniqueKeys.add(key);
-          uniqueMessages.add(message);
-        }
+      if (!uniqueKeys.contains(key)) {
+        uniqueKeys.add(key);
+        uniqueMessages.add(message);
       }
-
-      return uniqueMessages;
     }
 
+    return uniqueMessages;
+  
     return [];
   }
 

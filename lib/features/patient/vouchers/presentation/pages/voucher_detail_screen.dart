@@ -23,7 +23,6 @@ class VoucherDetailScreen extends StatefulWidget {
 }
 
 class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
-  
   LinearGradient _getGradientForVoucherType(String type) {
     switch (type.toLowerCase()) {
       case 'discount':
@@ -57,10 +56,12 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
         return const Color(0xFF6B8E23);
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
-    final Color voucherMainColor = _getMainColorForVoucherType(widget.voucher.type);
+    final Color voucherMainColor = _getMainColorForVoucherType(
+      widget.voucher.type,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFFFFF),
@@ -73,7 +74,11 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(top: 30.0),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, size: 20, color: Color(0xFF2196F3)),
+            icon: const Icon(
+              Icons.arrow_back_ios,
+              size: 20,
+              color: Color(0xFF2196F3),
+            ),
             onPressed: () => Navigator.pop(context),
           ),
         ),
@@ -84,10 +89,11 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
             child: const Text(
               'Kembali',
               style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0047AB),
-                  fontSize: 20),
+                fontFamily: 'Poppins',
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF0047AB),
+                fontSize: 20,
+              ),
             ),
           ),
         ),
@@ -100,14 +106,21 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
             children: [
               const Text(
                 'Detail Voucher',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
               ),
               const SizedBox(height: 16),
 
               // --- Kartu Header ---
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 16.0),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 20.0,
+                  horizontal: 16.0,
+                ),
                 decoration: BoxDecoration(
                   gradient: _getGradientForVoucherType(widget.voucher.type),
                   borderRadius: BorderRadius.circular(10.0),
@@ -117,12 +130,19 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   children: [
                     Text(
                       widget.voucher.title,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       '${widget.voucher.pointsRequired} Poin',
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -138,7 +158,9 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   // [UBAH DI SINI] Border dihapus, diganti Shadow agar lebih bersih tapi tetap terlihat
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05), // Shadow halus
+                      color: Colors.black.withValues(
+                        alpha: 0.05,
+                      ), // Shadow halus
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -150,23 +172,38 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   children: [
                     Text(
                       widget.voucher.title,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Butuh ${widget.voucher.pointsRequired} Poin',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: voucherMainColor),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: voucherMainColor,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       widget.voucher.description ?? 'Deskripsi tidak tersedia.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey[800],
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     if (widget.voucher.value > 0) ...[
                       Text(
                         'Nilai keuntungan: ${widget.voucher.value} ${widget.voucher.valueFormat == 'percentage' ? '%' : 'Rupiah'}',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[800], height: 1.4),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[800],
+                          height: 1.4,
+                        ),
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -184,7 +221,9 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   // [UBAH DI SINI] Border dihapus, diganti Shadow
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05), // Shadow halus
+                      color: Colors.black.withValues(
+                        alpha: 0.05,
+                      ), // Shadow halus
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -196,7 +235,10 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                   children: [
                     const Text(
                       'Syarat dan Ketentuan',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const Divider(),
                     Text(
@@ -216,39 +258,46 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
 
           // Tombol Redeem
           if (!widget.isOwned)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Container(
-                  width: double.infinity,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)],
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
-                    ),
-                    borderRadius: BorderRadius.circular(12.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.blue.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
+            SafeArea(
+              minimum: const EdgeInsets.all(0),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Container(
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF4DAFFF), Color(0xFF0062E4)],
+                        begin: Alignment.centerRight,
+                        end: Alignment.centerLeft,
                       ),
-                    ],
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
                       borderRadius: BorderRadius.circular(12.0),
-                      onTap: () {
-                        _showRedeemConfirmation(context);
-                      },
-                      child: const Center(
-                        child: Text(
-                          'Tukarkan Sekarang',
-                          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.blue.withValues(alpha: 0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12.0),
+                        onTap: () {
+                          _showRedeemConfirmation(context);
+                        },
+                        child: const Center(
+                          child: Text(
+                            'Tukarkan Sekarang',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -268,14 +317,17 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Konfirmasi'),
         content: Text(
-            'Tukar ${widget.voucher.pointsRequired} poin untuk "${widget.voucher.title}"?'),
+          'Tukar ${widget.voucher.pointsRequired} poin untuk "${widget.voucher.title}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Batal', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0062E4)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0062E4),
+            ),
             onPressed: () async {
               Navigator.pop(dialogContext);
 
@@ -303,12 +355,14 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 );
 
                 Navigator.pop(parentContext, true);
-
               } catch (e) {
                 if (!parentContext.mounted) return;
-                Navigator.pop(parentContext); 
-                
-                String errorMessage = e.toString().replaceAll('Exception: ', '');
+                Navigator.pop(parentContext);
+
+                String errorMessage = e.toString().replaceAll(
+                  'Exception: ',
+                  '',
+                );
                 ScaffoldMessenger.of(parentContext).showSnackBar(
                   SnackBar(
                     content: Text("Gagal: $errorMessage"),
@@ -317,7 +371,10 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 );
               }
             },
-            child: const Text('Ya, Tukar', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Ya, Tukar',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
