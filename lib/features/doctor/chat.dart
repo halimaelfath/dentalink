@@ -1528,8 +1528,8 @@ class ChatBubble extends StatelessWidget {
                     timeString,
                     style: TextStyle(
                       color: isMe
-                          ? Color.fromARGB(221, 255, 255, 255)
-                          : Colors.black,
+                          ? Color.fromARGB(221, 212, 212, 212)
+                          : const Color.fromARGB(255, 35, 35, 35),
                       fontSize: 11,
                     ),
                   ),

@@ -35,14 +35,6 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
   final TextEditingController _reviewController = TextEditingController();
   bool _isLoading = false;
 
-  final List<String> _criteria = [
-    'Memberikan Respons yang Baik',
-    'Memberikan Pelayanan yang Memuaskan',
-    'Memberikan Diagnosis',
-    'Bersikap Ramah',
-    'Berperilaku Sopan dan Profesional',
-  ];
-
   @override
   void dispose() {
     _reviewController.dispose();
@@ -58,7 +50,11 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.darkBlue, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: AppColors.darkBlue,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -98,16 +94,26 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                           color: Colors.grey[300],
                         ),
                         child: ClipOval(
-                          child: widget.doctorAvatar != null && widget.doctorAvatar!.isNotEmpty
+                          child:
+                              widget.doctorAvatar != null &&
+                                  widget.doctorAvatar!.isNotEmpty
                               ? Image.network(
                                   widget.doctorAvatar!,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.person,
+                                        color: Colors.grey,
+                                      ),
                                 )
                               : Image.asset(
                                   'assets/images/ava.jpg',
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.person,
+                                        color: Colors.grey,
+                                      ),
                                 ),
                         ),
                       ),
@@ -122,28 +128,9 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                       ),
                     ],
                   ),
-                  
+
                   const SizedBox(height: 16),
                   const Divider(height: 1, color: Colors.grey),
-                  const SizedBox(height: 16),
-
-                  // 2. Checklist Kriteria
-                  Text(
-                    'Dokter ini telah :',
-                    style: GoogleFonts.instrumentSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  
-                  ...List.generate(_criteria.length, (index) {
-                    return _buildCustomCheckbox(index, _criteria[index]);
-                  }),
-
-                  const SizedBox(height: 16),
-                  const Divider(height: 1, color: Colors.grey), 
                   const SizedBox(height: 16),
 
                   // 3. Rating Bintang (GRADIENT COLOR)
@@ -157,7 +144,7 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                   ),
                   const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround, 
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: List.generate(5, (index) {
                       return GestureDetector(
                         onTap: () {
@@ -168,13 +155,16 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                         // --- BAGIAN GRADIENT BINTANG ---
                         child: ShaderMask(
                           shaderCallback: (Rect bounds) {
-                            // Jika bintang aktif (terpilih), beri gradient. 
+                            // Jika bintang aktif (terpilih), beri gradient.
                             // Jika tidak, beri warna abu-abu (tanpa gradient).
                             if (index < _rating) {
                               return const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [AppColors.darkBlue, AppColors.lightBlue],
+                                colors: [
+                                  AppColors.darkBlue,
+                                  AppColors.lightBlue,
+                                ],
                               ).createShader(bounds);
                             } else {
                               // Shader dummy transparan jika tidak aktif (karena warna diatur di icon bawah)
@@ -189,14 +179,15 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                           child: Icon(
                             index < _rating ? Icons.star : Icons.star_border,
                             size: 40,
-                            color: Colors.white, // Warna dasar (tidak penting karena tertutup shader)
+                            color: Colors
+                                .white, // Warna dasar (tidak penting karena tertutup shader)
                           ),
                         ),
                         // -------------------------------
                       );
                     }),
                   ),
-                  
+
                   const SizedBox(height: 24),
 
                   // 4. Text Field Ulasan
@@ -221,12 +212,12 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
                       ),
                     ),
                   ),
-                  
-                   const SizedBox(height: 8),
+
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 30),
 
             // --- TOMBOL KIRIM ---
@@ -236,22 +227,24 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submitReview,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isLoading ? Colors.grey : AppColors.accentBlue,
+                  backgroundColor: _isLoading
+                      ? Colors.grey
+                      : AppColors.accentBlue,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
                 ),
                 child: _isLoading
-                  ? CircularProgressIndicator(color: Colors.white)
-                  : Text(
-                      'Kirim Ulasan',
-                      style: GoogleFonts.instrumentSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                    ? CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Kirim Ulasan',
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
               ),
             ),
             const SizedBox(height: 20),
@@ -278,10 +271,14 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
               height: 24,
               margin: const EdgeInsets.only(top: 2),
               decoration: BoxDecoration(
-                color: _selectedOptions[index] ? AppColors.darkBlue : Colors.transparent,
+                color: _selectedOptions[index]
+                    ? AppColors.darkBlue
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
-                  color: _selectedOptions[index] ? AppColors.darkBlue : Colors.grey.shade500,
+                  color: _selectedOptions[index]
+                      ? AppColors.darkBlue
+                      : Colors.grey.shade500,
                   width: 1.5,
                 ),
               ),
@@ -329,7 +326,7 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
     try {
       // Coba dapatkan consultation ID dari berbagai sumber
       int? consultationId = widget.consultationId;
-      
+
       if (consultationId == null) {
         if (mounted) {
           _showErrorDialog('ID konsultasi tidak ditemukan.');
@@ -355,7 +352,9 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
 
       if (isAlreadyReviewed) {
         if (mounted) {
-          _showErrorDialog('Anda sudah memberikan review untuk konsultasi ini sebelumnya.');
+          _showErrorDialog(
+            'Anda sudah memberikan review untuk konsultasi ini sebelumnya.',
+          );
         }
         setState(() {
           _isLoading = false;
@@ -367,16 +366,16 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
       await consultationService.rateConsultation(
         consultationId: consultationId,
         rating: _rating,
-        review: _reviewController.text.trim().isNotEmpty ? _reviewController.text.trim() : null,
+        review: _reviewController.text.trim().isNotEmpty
+            ? _reviewController.text.trim()
+            : null,
       );
 
       // Jika berhasil, arahkan ke halaman sukses
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ReviewBerhasilPage(),
-          ),
+          MaterialPageRoute(builder: (context) => const ReviewBerhasilPage()),
         );
       }
     } catch (e) {
@@ -391,7 +390,8 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
       } else if (e.toString().contains('404')) {
         errorMessage = 'Konsultasi tidak ditemukan. Silakan periksa kembali.';
       } else if (e.toString().contains('403')) {
-        errorMessage = 'Anda tidak memiliki izin untuk memberikan review pada konsultasi ini.';
+        errorMessage =
+            'Anda tidak memiliki izin untuk memberikan review pada konsultasi ini.';
       } else if (e.toString().contains('400')) {
         errorMessage = 'Data review tidak valid. Pastikan rating antara 1-5.';
       }
@@ -449,10 +449,7 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
             SizedBox(height: 20),
             ElevatedButton(
@@ -468,10 +465,7 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
               ),
               child: Text(
                 "OK",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               ),
             ),
           ],

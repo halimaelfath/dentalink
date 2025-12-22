@@ -223,9 +223,28 @@ class _ChatScreenState extends State<ChatScreen> {
                     // Tutup popup dan navigasi ke halaman review dokter
                     Navigator.of(sheetContext).pop();
 
-                    // Ambil consultationId dari session sebelum navigasi
-                    int? consultationId =
-                        await ConsultationSessionService.getCurrentActiveConsultationId();
+                    // Ambil consultationId dengan logic yang lebih robust
+                    int? consultationId;
+
+                    // 1. Cek state lokal jika ada
+                    if (_activeConsultationId != null) {
+                      consultationId = _activeConsultationId;
+                    }
+                    // 2. Jika tidak ada, cek session service untuk konsultasi aktif
+                    else {
+                      consultationId =
+                          await ConsultationSessionService.getCurrentActiveConsultationId();
+
+                      // 3. Jika masih null (sudah ditutup), cek daftar konsultasi yang baru saja ditutup
+                      if (consultationId == null) {
+                        final endedConsultations =
+                            await ConsultationSessionService.getEndedConsultations();
+                        if (endedConsultations.isNotEmpty) {
+                          consultationId = endedConsultations
+                              .last; // Ambil yang terakhir ditutup
+                        }
+                      }
+                    }
 
                     // Navigasi ke halaman review dokter dengan membawa informasi dokter dan konsultasi
                     // Gunakan context parent (ChatScreen) untuk navigasi
@@ -334,22 +353,46 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   // Fungsi untuk navigasi ke halaman review dokter
-  void _navigateToReviewScreen() {
+  // Fungsi untuk navigasi ke halaman review dokter
+  void _navigateToReviewScreen() async {
     // Navigasi ke halaman review dokter dengan membawa informasi dokter dan konsultasi
-    // Kita coba ambil ID konsultasi yang aktif saat ini dari session
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ReviewDokterPage(
-          doctorId: widget.doctorId,
-          doctorName: widget.doctorName,
-          doctorSpecialization: widget.doctorRole,
-          doctorAvatar: widget.doctorAvatar,
-          // Coba dapatkan consultationId dari session service
-          consultationId:
-              null, // Kita akan coba dapatkan dari session service di dalam widget
+    // Kita coba ambil ID konsultasi yang aktif atau yang baru saja berakhir
+    int? targetConsultationId;
+
+    // 1. Cek state lokal jika ada
+    if (_activeConsultationId != null) {
+      targetConsultationId = _activeConsultationId;
+    }
+    // 2. Jika tidak ada, cek session service untuk konsultasi aktif
+    else {
+      targetConsultationId =
+          await ConsultationSessionService.getCurrentActiveConsultationId();
+
+      // 3. Jika masih null (sudah ditutup), cek daftar konsultasi yang baru saja ditutup
+      if (targetConsultationId == null) {
+        final endedConsultations =
+            await ConsultationSessionService.getEndedConsultations();
+        if (endedConsultations.isNotEmpty) {
+          targetConsultationId =
+              endedConsultations.last; // Ambil yang terakhir ditutup
+        }
+      }
+    }
+
+    if (mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => ReviewDokterPage(
+            doctorId: widget.doctorId,
+            doctorName: widget.doctorName,
+            doctorSpecialization: widget.doctorRole,
+            doctorAvatar: widget.doctorAvatar,
+            // Coba dapatkan consultationId dari session service
+            consultationId: targetConsultationId,
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   void _startStatusPolling() {
@@ -401,6 +444,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Tambahkan variabel untuk menyimpan status dokter terbaru
   bool? _doctorIsOnline;
+  int? _activeConsultationId; // Untuk menyimpan ID konsultasi aktif
 
   Future<void> _initializeChat() async {
     setState(() {
@@ -492,6 +536,12 @@ class _ChatScreenState extends State<ChatScreen> {
             widget.doctorId!,
             widget.doctorName ?? 'Unknown',
           );
+
+          if (mounted) {
+            setState(() {
+              _activeConsultationId = activeConsultation!.consultationId;
+            });
+          }
 
           // Get active messages
           try {
@@ -590,6 +640,31 @@ class _ChatScreenState extends State<ChatScreen> {
               messageData.containsKey('doctor_name') &&
               messageData['doctor_name'] != null)) {
         // Ini adalah notifikasi bahwa konsultasi telah diakhiri oleh dokter
+
+        // Simpan consultation ID jika ada, agar bisa digunakan untuk review
+        if (messageData.containsKey('consultation_id') &&
+            messageData['consultation_id'] != null) {
+          try {
+            // Simpan ke local storage agar bisa diambil di halaman review
+            int consultationId = int.parse(
+              messageData['consultation_id'].toString(),
+            );
+            // Simpan ke daftar konsultasi yang berakhir
+            await ConsultationSessionService.addEndedConsultation(
+              consultationId,
+            );
+
+            // Update juga state aktif di ChatService/ConsultationService jika perlu
+            debugPrint(
+              '✅ [Patient Chat] Saved ended consultation ID: $consultationId',
+            );
+          } catch (e) {
+            debugPrint(
+              '❌ [Patient Chat] Failed to save ended consultation ID: $e',
+            );
+          }
+        }
+
         setState(() {
           _isConsultationClosed = true;
         });
@@ -727,7 +802,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   // Handle update status real-time dari WebSocket
-  void _handleStatusUpdate(Map<String, dynamic> statusData) {
+  void _handleStatusUpdate(Map<String, dynamic> statusData) async {
     if (mounted && widget.doctorId != null) {
       // Cek apakah ini adalah notifikasi penutupan konsultasi
       String eventType = statusData['event'] ?? statusData['type'] ?? '';
@@ -737,6 +812,29 @@ class _ChatScreenState extends State<ChatScreen> {
               statusData.containsKey('doctor_name') &&
               statusData['doctor_name'] != null)) {
         // Ini adalah notifikasi bahwa konsultasi telah diakhiri oleh dokter
+
+        // Simpan consultation ID jika ada, agar bisa digunakan untuk review
+        if (statusData.containsKey('consultation_id') &&
+            statusData['consultation_id'] != null) {
+          try {
+            // Simpan ke local storage agar bisa diambil di halaman review
+            int consultationId = int.parse(
+              statusData['consultation_id'].toString(),
+            );
+            // Simpan ke daftar konsultasi yang berakhir sebelum menutup sesi
+            await ConsultationSessionService.addEndedConsultation(
+              consultationId,
+            );
+            debugPrint(
+              '✅ [StatusUpdate] Saved ended consultation ID: $consultationId',
+            );
+          } catch (e) {
+            debugPrint(
+              '❌ [StatusUpdate] Failed to save ended consultation ID: $e',
+            );
+          }
+        }
+
         setState(() {
           _isConsultationClosed = true;
           _messages.clear(); // Bersihkan daftar pesan saat konsultasi ditutup
@@ -1903,7 +2001,9 @@ class _ChatBubble extends StatelessWidget {
                 child: Text(
                   messageContent,
                   style: TextStyle(
-                    color: isMe ? Color.fromARGB(221, 255, 255, 255) : Colors.black,
+                    color: isMe
+                        ? Color.fromARGB(221, 255, 255, 255)
+                        : Colors.black,
                     fontSize: 15,
                   ),
                 ),
@@ -1916,7 +2016,9 @@ class _ChatBubble extends StatelessWidget {
                   Text(
                     timeString,
                     style: TextStyle(
-                      color: isMe ? Color.fromARGB(221, 255, 255, 255) : Colors.black,
+                      color: isMe
+                          ? Color.fromARGB(221, 212, 212, 212)
+                          : const Color.fromARGB(255, 35, 35, 35),
                       fontSize: 11,
                     ),
                   ),

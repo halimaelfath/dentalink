@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -57,6 +59,33 @@ class _KonsultasiState extends State<Konsultasi>
 
     // Tambahkan listener untuk notifikasi konsultasi baru
     ChatService.addStatusUpdateListener(_handleStatusUpdate);
+
+    // Load initial online status
+    _loadOnlineStatus();
+  }
+
+  Future<void> _loadOnlineStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString('user_data');
+      if (userJson != null) {
+        final userData = json.decode(userJson);
+        final userId = userData['id'] ?? userData['user_id'];
+
+        if (userId != null) {
+          // Get fresh doctor data
+          final doctor = await ChatService.getDoctorById(userId);
+          if (doctor != null && mounted) {
+            setState(() {
+              isConsultationOnline = doctor.isOnline ?? false;
+            });
+            debugPrint('Initialized online status: $isConsultationOnline');
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading online status: $e');
+    }
   }
 
   @override

@@ -123,8 +123,14 @@ class ConsultationSessionService {
     final endedKey = 'ended_consultations';
 
     String? endedJson = prefs.getString(endedKey);
-    if (endedJson == null) return;
-    List<dynamic> endedConsultations = json.decode(endedJson);
+    List<dynamic> endedConsultations = [];
+    if (endedJson != null) {
+      try {
+        endedConsultations = json.decode(endedJson);
+      } catch (e) {
+        endedConsultations = [];
+      }
+    }
 
     if (!endedConsultations.contains(consultationId)) {
       endedConsultations.add(consultationId);
