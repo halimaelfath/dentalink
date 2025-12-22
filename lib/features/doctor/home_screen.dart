@@ -2,6 +2,9 @@
 import 'package:dentalink/core/constants/colors.dart';
 import 'notification.dart';
 import 'article.dart';
+import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/services/article_service.dart';
+import 'package:dentalink/core/widgets/article_card.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -45,65 +48,94 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   }
 
   Widget _buildDoctorArticlesSection() {
+    // Instance service artikel
+    final ArticleApiService apiService = ArticleApiService();
+    const double fixedSectionHeight = 360;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 21),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
                   'Artikel DentaLink',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.darkBlue,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
                   ),
                 ),
-                TextButton(
-                  onPressed: () {
-                    // Contoh navigasi ke halaman lain (tetap di stack)
+                InkWell(
+                  onTap: () {
+                    // Navigasi ke halaman list lengkap Artikel
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ArticleListScreen()),
+                      MaterialPageRoute(
+                          builder: (context) => const ArticleListScreen()),
                     );
                   },
-                  child: const Text(
-                    'Lihat Semua',
-                    style: TextStyle(color: AppColors.darkBlue),
+                  child: const Row(
+                    children: [
+                      Text(
+                        "Selengkapnya",
+                        style: TextStyle(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.blue,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_ios,
+                          color: Colors.blue, size: 12),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           SizedBox(
-            height: 258,
-            child: FutureBuilder<List<_DoctorArticle>>(
-              future: _fetchDummyArticles(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const _ArticleSkeletonList();
-                }
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return const Center(child: Text('Tidak ada artikel'));
-                }
-                final articles = snapshot.data!;
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: articles.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (_, index) {
-                    final article = articles[index];
-                    return _DoctorArticleCard(article: article);
-                  },
-                );
-              },
-            ),
+              height: fixedSectionHeight,
+              width: double.infinity,
+              child: FutureBuilder<List<ArticleModel>>(
+                future: apiService.fetchArticles(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError ||
+                      !snapshot.hasData ||
+                      snapshot.data!.isEmpty) {
+                    return const Center(child: Text('Tidak ada artikel'));
+                  }
+
+                  final articles = snapshot.data!;
+                  final int displayCount =
+                      articles.length > 3 ? 3 : articles.length;
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: displayCount, // Gunakan displayCount di sini
+                    separatorBuilder: (_, __) => const SizedBox(width: 14),
+                    itemBuilder: (_, index) {
+                      final article = articles[index];
+                      return SizedBox(
+                        width: MediaQuery.of(context).size.width * 0.8,
+                        child: ArticleCard(
+                          data: article,
+                          showSaveButton: false, 
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
           ),
         ],
       ),
@@ -415,191 +447,6 @@ class _ScheduleCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DoctorArticleCard extends StatelessWidget {
-  final _DoctorArticle article;
-
-  const _DoctorArticleCard({required this.article});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: MediaQuery.of(context).size.width * 0.8,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade300),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 10,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Gambar Artikel
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(16.0),
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 150,
-              child: Container(
-                color: Colors.grey.shade200,
-                child: const Icon(Icons.image_not_supported),
-              ),
-            ),
-          ),
-          // Konten Teks
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: article.tags
-                      .map(
-                        (tag) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.lightBlue.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(40),
-                          ),
-                          child: Text(
-                            tag,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: AppColors.darkBlue,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  article.title,
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ArticleSkeletonList extends StatelessWidget {
-  const _ArticleSkeletonList();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      scrollDirection: Axis.horizontal,
-      itemCount: 2,
-      separatorBuilder: (_, __) => const SizedBox(width: 14),
-      itemBuilder: (_, __) {
-        return Container(
-          width: MediaQuery.of(context).size.width * 0.8,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16.0),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      height: 16,
-                      width: 80,
-                      color: Colors.grey.shade200,
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 18,
-                      width: double.infinity,
-                      color: Colors.grey.shade200,
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 18,
-                      width: double.infinity,
-                      color: Colors.grey.shade200,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _DoctorArticle {
-  final String title;
-  final String author;
-  final String date;
-  final List<String> tags;
-
-  const _DoctorArticle({
-    required this.title,
-    required this.author,
-    required this.date,
-    required this.tags,
-  });
-}
-
-Future<List<_DoctorArticle>> _fetchDummyArticles() async {
-  await Future.delayed(const Duration(milliseconds: 600));
-  return const [
-    _DoctorArticle(
-      title: 'Strategi Menangani Kasus Gigi Sensitif pada Pasien Dewasa',
-      author: 'drg. Trisna',
-      date: '15 Nov 2025',
-      tags: ['Tips Klinis', 'Kasus Harian'],
-    ),
-    _DoctorArticle(
-      title: 'Update Protokol Sterilisasi Klinik 2025',
-      author: 'drg. Bagus',
-      date: '10 Nov 2025',
-      tags: ['Protokol', 'Klinik'],
-    ),
-  ];
 }
 
 class _InfoRow extends StatelessWidget {
