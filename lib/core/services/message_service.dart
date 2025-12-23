@@ -14,7 +14,8 @@ class MessageService {
   // Fungsi pembantu untuk mengambil token auth
   static Future<String?> _getToken() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+    // Coba ambil dari access_token dulu, jika tidak ada coba auth_token (backward compatibility)
+    return prefs.getString('access_token') ?? prefs.getString('auth_token');
   }
 
   static Future<List<Message>> getMessages(int userId) async {
@@ -133,42 +134,96 @@ class MessageService {
   }
 
   static Future<List<User>> getDoctors() async {
+    debugPrint('🔍 [getDoctors] Memulai proses mengambil daftar dokter...');
     final String? token = await _getToken();
 
     if (token == null) {
-      debugPrint('Tidak ada token auth, tidak bisa mengambil daftar dokter');
+      debugPrint('❌ [getDoctors] Tidak ada token auth, tidak bisa mengambil daftar dokter');
+      debugPrint('   Cek apakah user sudah login dan token tersimpan di SharedPreferences');
       return [];
     }
 
+    debugPrint('✅ [getDoctors] Token ditemukan: ${token.substring(0, token.length > 20 ? 20 : token.length)}...');
+    final url = '$baseUrl/messages/doctors';
+    debugPrint('🌐 [getDoctors] URL: $url');
+
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/messages/doctors'),
+        Uri.parse(url),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate', // Prevent caching
+          'Pragma': 'no-cache', // HTTP 1.0 cache control
         },
       );
 
+      debugPrint('📡 [getDoctors] Response status: ${response.statusCode}');
+      debugPrint('📦 [getDoctors] Response body: ${response.body.substring(0, response.body.length > 500 ? 500 : response.body.length)}...');
+
       if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body)['data'];
-        return data.map((json) => User.fromJson(json)).toList();
+        try {
+          final responseBody = json.decode(response.body);
+          debugPrint('📋 [getDoctors] Response structure: ${responseBody.keys.toList()}');
+          
+          // Handle different response formats
+          List<dynamic> data;
+          if (responseBody.containsKey('data')) {
+            data = responseBody['data'];
+          } else if (responseBody is List) {
+            data = responseBody;
+          } else {
+            debugPrint('⚠️ [getDoctors] Format response tidak dikenali: ${responseBody.keys}');
+            return [];
+          }
+          
+          debugPrint('👨‍⚕️ [getDoctors] Jumlah dokter ditemukan: ${data.length}');
+          
+          if (data.isEmpty) {
+            debugPrint('⚠️ [getDoctors] Daftar dokter kosong - mungkin tidak ada dokter di database');
+            return [];
+          }
+          
+          final doctors = data.map((json) {
+            try {
+              return User.fromJson(json);
+            } catch (e) {
+              debugPrint('❌ [getDoctors] Error parsing dokter: $e, JSON: $json');
+              return null;
+            }
+          }).where((user) => user != null).cast<User>().toList();
+          
+          debugPrint('✅ [getDoctors] Berhasil memparse ${doctors.length} dokter');
+          for (var doctor in doctors) {
+            debugPrint('   - ${doctor.name} (ID: ${doctor.id}, Role: ${doctor.role}, Online: ${doctor.isOnline})');
+          }
+          
+          return doctors;
+        } catch (parseError) {
+          debugPrint('❌ [getDoctors] Error parsing response: $parseError');
+          debugPrint('   Response body: ${response.body}');
+          return [];
+        }
+      } else if (response.statusCode == 401) {
+        debugPrint('❌ [getDoctors] Unauthorized (401) - Token mungkin expired atau tidak valid');
+        debugPrint('   Response: ${response.body}');
+        return [];
       } else if (response.statusCode == 403) {
-        debugPrint(
-          'Tidak diotorisasi (403) - mungkin belum login: ${response.body}',
-        );
-        return []; // Kembalikan list kosong jika tidak diotorisasi
+        debugPrint('❌ [getDoctors] Forbidden (403) - Tidak diotorisasi: ${response.body}');
+        return [];
       } else if (response.statusCode == 404) {
-        debugPrint('Doctor role not found: ${response.body}');
-        return []; // Kembalikan list kosong jika role dokter tidak ditemukan
+        debugPrint('⚠️ [getDoctors] Not Found (404) - Endpoint atau dokter tidak ditemukan: ${response.body}');
+        return [];
       } else {
-        debugPrint(
-          'Gagal mengambil daftar dokter: ${response.statusCode} - ${response.body}',
-        );
+        debugPrint('❌ [getDoctors] Gagal mengambil daftar dokter: ${response.statusCode}');
+        debugPrint('   Response: ${response.body}');
         return [];
       }
-    } catch (e) {
-      debugPrint('Gagal mengambil daftar dokter: $e');
+    } catch (e, stackTrace) {
+      debugPrint('❌ [getDoctors] Exception saat mengambil daftar dokter: $e');
+      debugPrint('   Stack trace: $stackTrace');
+      debugPrint('   URL yang dicoba: $url');
       return [];
     }
   }

@@ -10,6 +10,9 @@ class Consultation {
   final String? status;
   final String? createdAt;
   final String? updatedAt;
+  final int? rating;
+  final String? review;
+  final String? reviewedAt;
   final Patient? patient;
   final Doctor? doctor;
 
@@ -22,6 +25,9 @@ class Consultation {
     this.status,
     this.createdAt,
     this.updatedAt,
+    this.rating,
+    this.review,
+    this.reviewedAt,
     this.patient,
     this.doctor,
   });
@@ -36,6 +42,9 @@ class Consultation {
       status: json['status'],
       createdAt: json['created_at'],
       updatedAt: json['updated_at'],
+      rating: json['rating'],
+      review: json['review'],
+      reviewedAt: json['reviewed_at'],
       patient: json['patient'] != null ? Patient.fromJson(json['patient']) : null,
       doctor: json['doctor'] != null ? Doctor.fromJson(json['doctor']) : null,
     );
@@ -51,6 +60,9 @@ class Consultation {
       'status': status,
       'created_at': createdAt,
       'updated_at': updatedAt,
+      'rating': rating,
+      'review': review,
+      'reviewed_at': reviewedAt,
       'patient': patient?.toJson(),
       'doctor': doctor?.toJson(),
     };
@@ -60,11 +72,21 @@ class Consultation {
 class Patient {
   final int? patientId;
   final int? userId;
+  final String? birthDate; // Tambahkan field birthDate
+  final String? gender;
+  final String? address;
+  final String? medicalRecordNo;
+  final int? points;
   final UserModel.User? user;
 
   Patient({
     this.patientId,
     this.userId,
+    this.birthDate,
+    this.gender,
+    this.address,
+    this.medicalRecordNo,
+    this.points,
     this.user,
   });
 
@@ -72,6 +94,11 @@ class Patient {
     return Patient(
       patientId: json['patient_id'],
       userId: json['user_id'],
+      birthDate: json['birth_date'], // Ambil birth_date dari response API
+      gender: json['gender'],
+      address: json['address'],
+      medicalRecordNo: json['medical_record_no'],
+      points: json['points'],
       user: json['user'] != null ? UserModel.User.fromJson(json['user']) : null,
     );
   }
@@ -80,6 +107,11 @@ class Patient {
     return {
       'patient_id': patientId,
       'user_id': userId,
+      'birth_date': birthDate, // Sertakan birth_date dalam serialisasi
+      'gender': gender,
+      'address': address,
+      'medical_record_no': medicalRecordNo,
+      'points': points,
       'user': user?.toJson(),
     };
   }

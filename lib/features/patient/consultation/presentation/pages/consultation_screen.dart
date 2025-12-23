@@ -3,7 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/models/user.dart';
 import 'package:dentalink/core/constants/colors.dart';
 import 'package:dentalink/core/services/message_service.dart';
+import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/features/patient/confirmation/presentation/pages/confirmation_screen_doctor.dart';
+import 'package:dentalink/features/patient/chat/presentation/pages/chat_screen.dart';
 
 class ConsultationScreen extends StatefulWidget {
   const ConsultationScreen({super.key});
@@ -19,37 +21,202 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   bool _isLoading = true;
   String _filterStatus = 'Semua';
 
+  // --- Active Consultations State ---
+  List<User> _activeConsultationDoctors = [];
+  bool _isLoadingActive = true;
+
   @override
   void initState() {
     super.initState();
-    _loadDoctors();
     _searchController.addListener(_filterDoctors);
+
+    // Pastikan WebSocket terhubung untuk menerima status update real-time
+    _initializeWebSocket();
+
+    // Load doctors setelah WebSocket siap
+    _loadDoctors();
+    _loadActiveConsultations(); // Load active consultations as well
+
+    // Tambahkan listener untuk status update dari WebSocket
+    ChatService.addStatusUpdateListener(_handleStatusUpdate);
+  }
+
+  // Initialize WebSocket connection
+  Future<void> _initializeWebSocket() async {
+    try {
+      await ChatService.connectWebSocket();
+      debugPrint(
+        '✅ [ConsultationScreen] WebSocket connected untuk menerima status update',
+      );
+    } catch (e) {
+      debugPrint('⚠️ [ConsultationScreen] Gagal connect WebSocket: $e');
+      // Tetap lanjutkan meskipun WebSocket gagal, data tetap bisa di-load dari API
+    }
   }
 
   @override
   void dispose() {
     _searchController.removeListener(_filterDoctors);
     _searchController.dispose();
+
+    // Hapus listener status update
+    ChatService.removeStatusUpdateListener(_handleStatusUpdate);
+
     super.dispose();
+  }
+
+  // Handle status update dari WebSocket
+  void _handleStatusUpdate(Map<String, dynamic> statusData) {
+    debugPrint('🔄 [ConsultationScreen] Menerima status update: $statusData');
+
+    // Cek apakah ini adalah update status online/offline
+    if (statusData.containsKey('user_id') &&
+        statusData.containsKey('is_online')) {
+      final userId = statusData['user_id'];
+      final isOnline = statusData['is_online'] is bool
+          ? statusData['is_online'] as bool
+          : (statusData['is_online'] == 1 || statusData['is_online'] == true);
+
+      debugPrint(
+        '📡 [ConsultationScreen] Update status untuk user ID: $userId, Status: ${isOnline ? "ONLINE" : "OFFLINE"}',
+      );
+
+      // Update status dokter di daftar jika ada
+      bool found = false;
+      setState(() {
+        _allDoctors = _allDoctors.map((doctor) {
+          if (doctor.id == userId) {
+            found = true;
+            debugPrint(
+              '✅ [ConsultationScreen] Update status dokter ${doctor.name} dari ${doctor.isOnline} ke $isOnline',
+            );
+            return User(
+              id: doctor.id,
+              name: doctor.name,
+              email: doctor.email,
+              avatar: doctor.avatar,
+              role: doctor.role,
+              specialization: doctor.specialization,
+              isOnline: isOnline,
+              schedules: doctor.schedules,
+              hasActiveConsultation: doctor.hasActiveConsultation,
+              consultationId: doctor.consultationId,
+              consultationStatus: doctor.consultationStatus,
+            );
+          }
+          return doctor;
+        }).toList();
+
+        // Refresh filtered doctors
+        _filterDoctors();
+      });
+
+      if (!found) {
+        debugPrint(
+          '⚠️ [ConsultationScreen] Dokter dengan ID $userId tidak ditemukan di daftar, refresh dari server...',
+        );
+        // Jika dokter tidak ditemukan, refresh dari server
+        _loadDoctors();
+      }
+    }
   }
 
   Future<void> _loadDoctors() async {
     try {
+      debugPrint('🔄 [ConsultationScreen] Memulai memuat daftar dokter...');
+      debugPrint('   ⏰ Timestamp: ${DateTime.now().toIso8601String()}');
+
+      // Pastikan selalu fetch fresh data dari server (tidak menggunakan cache)
       final doctors = await MessageService.getDoctors();
+      debugPrint(
+        '✅ [ConsultationScreen] Berhasil memuat ${doctors.length} dokter dari server',
+      );
+
+      if (doctors.isEmpty) {
+        debugPrint(
+          '⚠️ [ConsultationScreen] Daftar dokter kosong - mungkin tidak ada dokter di database atau masalah koneksi',
+        );
+      } else {
+        for (var doctor in doctors) {
+          debugPrint(
+            '  👨‍⚕️ Dokter: ${doctor.name} (ID: ${doctor.id}, Online: ${doctor.isOnline ?? false})',
+          );
+        }
+      }
+
       setState(() {
+        // Selalu replace dengan data fresh dari server
         _allDoctors = doctors;
         _displayedDoctors = doctors;
         _isLoading = false;
       });
       _filterDoctors();
-    } catch (e) {
-      debugPrint('Error loading doctors: $e');
+    } catch (e, stackTrace) {
+      debugPrint('❌ [ConsultationScreen] Error loading doctors: $e');
+      debugPrint('Stack trace: $stackTrace');
       // Fallback to error state or empty list
       setState(() {
         _allDoctors = [];
         _displayedDoctors = [];
         _isLoading = false;
       });
+
+      // Tampilkan pesan error ke user
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memuat daftar dokter: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadActiveConsultations() async {
+    try {
+      debugPrint('🔄 [ConsultationScreen] Memuat konsultasi aktif...');
+      final consultations = await ChatService.getActiveConsultations();
+
+      final List<User> doctors = [];
+      for (var consultation in consultations) {
+        if (consultation.doctor?.user != null) {
+          final u = consultation.doctor!.user!;
+          // Create User object from consultation doctor data
+          doctors.add(
+            User(
+              id: u.id,
+              name: u.name,
+              role: u.role,
+              avatar: u.avatar,
+              specialization: u.specialization,
+              isOnline: u.isOnline,
+              hasActiveConsultation: true,
+              consultationId: consultation.consultationId,
+              consultationStatus: consultation.status,
+            ),
+          );
+        }
+      }
+
+      debugPrint(
+        '✅ [ConsultationScreen] Ditemukan ${doctors.length} konsultasi aktif',
+      );
+
+      if (mounted) {
+        setState(() {
+          _activeConsultationDoctors = doctors;
+          _isLoadingActive = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('❌ [ConsultationScreen] Gagal memuat konsultasi aktif: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingActive = false;
+        });
+      }
     }
   }
 
@@ -64,15 +231,14 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
       _displayedDoctors = _allDoctors.where((doctor) {
         final doctorName = doctor.name ?? '';
         final nameSanitized = doctorName.toLowerCase().replaceAll(
-              nonAlphabetic,
-              '',
-            );
-        final specialtySanitized =
-            (doctor.specialization ?? '').toLowerCase().replaceAll(
-                  nonAlphabetic,
-                  '',
-                );
-        bool matchesSearch = query.isEmpty ||
+          nonAlphabetic,
+          '',
+        );
+        final specialtySanitized = (doctor.specialization ?? '')
+            .toLowerCase()
+            .replaceAll(nonAlphabetic, '');
+        bool matchesSearch =
+            query.isEmpty ||
             nameSanitized.contains(query) ||
             specialtySanitized.contains(query);
         bool matchesStatus = true;
@@ -98,48 +264,141 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
           _buildHeader(context),
           const SizedBox(height: 16.0),
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _displayedDoctors.isEmpty
-                ? const Center(
-                    child: Text(
-                      "Tidak ada dokter ditemukan",
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        color: Colors.grey,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                debugPrint('🔄 Pull-to-refresh triggered');
+                // Load both lists in parallel
+                await Future.wait([_loadDoctors(), _loadActiveConsultations()]);
+              },
+              child: ListView(
+                padding: const EdgeInsets.only(
+                  left: listHorizontalPadding,
+                  right: listHorizontalPadding,
+                  bottom: 16.0,
+                ),
+                children: [
+                  // --- SECTION: SESI AKTIF (JIKA ADA) ---
+                  if (_activeConsultationDoctors.isNotEmpty) ...[
+                    Text(
+                      'Sesi Aktif',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(
-                      left: listHorizontalPadding,
-                      right: listHorizontalPadding,
-                      bottom: 16.0,
+                    const SizedBox(height: 12),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _activeConsultationDoctors.length,
+                      itemBuilder: (context, index) {
+                        final doctor = _activeConsultationDoctors[index];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: AppColors.darkBlue.withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            color: const Color(0xFFF0F9FF), // Light blue tint
+                          ),
+                          child: DoctorCard(
+                            doctor: doctor,
+                            onTap: () {
+                              // Resume Chat directly
+                              _navigateToChat(doctor);
+                            },
+                          ),
+                        );
+                      },
                     ),
-                    itemCount: _displayedDoctors.length,
-                    itemBuilder: (context, index) {
-                      final doctor = _displayedDoctors[index];
+                    const SizedBox(height: 24),
+                    Text(
+                      'Semua Dokter',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // --- SECTION: SEMUA DOKTER ---
+                  if (_isLoading && _displayedDoctors.isEmpty)
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.3,
+                      child: const Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_displayedDoctors.isEmpty)
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.3,
+                      child: const Center(
+                        child: Text(
+                          "Tidak ada dokter ditemukan",
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ..._displayedDoctors.map((doctor) {
                       return DoctorCard(
                         doctor: doctor,
-                        // --- CALL THE POPUP FUNCTION HERE ---
                         onTap: () {
-                          showConfirmationDoctorSheet(context, doctor);
+                          // Check if this doctor is already in active sessions
+                          bool isActive = _activeConsultationDoctors.any(
+                            (activeDoc) => activeDoc.id == doctor.id,
+                          );
+
+                          if (isActive) {
+                            // Resume Chat directly
+                            _navigateToChat(doctor);
+                          } else {
+                            // Start New Consultation (Show Confirmation)
+                            showConfirmationDoctorSheet(context, doctor);
+                          }
                         },
-                        // ------------------------------------
                       );
-                    },
-                  ),
+                    }),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
+  // Navigasi langsung ke ChatScreen
+  void _navigateToChat(User doctor) {
+    if (doctor.id != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(
+            doctorId: doctor.id,
+            doctorName: doctor.name,
+            doctorRole: doctor.specialization ?? 'Dokter',
+            doctorAvatar: doctor.avatar ?? 'assets/images/ava.jpg',
+            isOnline: doctor.isOnline ?? false,
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildHeader(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final horizontalPadding = screenWidth * 0.08;
-    final topPadding = (screenHeight * 0.03).clamp(30.0, 50.0) + MediaQuery.of(context).padding.top;
+    final topPadding =
+        (screenHeight * 0.03).clamp(30.0, 50.0) +
+        MediaQuery.of(context).padding.top;
     final bottomPadding = (screenHeight * 0.01).clamp(8.0, 10.0);
 
     return Container(
@@ -218,10 +477,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
               _filterDoctors();
             },
             style: GoogleFonts.instrumentSans(
-              textStyle: const TextStyle(
-                fontSize: 14,
-                color: Colors.black,
-              ),
+              textStyle: const TextStyle(fontSize: 14, color: Colors.black),
             ),
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(
@@ -230,18 +486,11 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
               ),
               hintText: "Search",
               hintStyle: GoogleFonts.instrumentSans(
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey,
-                ),
+                textStyle: const TextStyle(fontSize: 14, color: Colors.grey),
               ),
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(left: 4, right: 2),
-                child: Icon(
-                  Icons.search,
-                  color: Colors.grey[400],
-                  size: 20,
-                ),
+                child: Icon(Icons.search, color: Colors.grey[400], size: 20),
               ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -289,11 +538,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
           _buildPopupItem('Offline', _filterStatus == 'Offline'),
         ],
         child: Center(
-          child: Icon(
-            Icons.filter_list,
-            color: AppColors.darkBlue,
-            size: 20,
-          ),
+          child: Icon(Icons.filter_list, color: AppColors.darkBlue, size: 20),
         ),
       ),
     );
@@ -370,7 +615,10 @@ class DoctorCard extends StatelessWidget {
               // Tampilkan pesan bahwa dokter sedang offline
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Dokter sedang offline', style: TextStyle(fontFamily: 'InstrumentSans')),
+                  content: Text(
+                    'Dokter sedang offline',
+                    style: TextStyle(fontFamily: 'InstrumentSans'),
+                  ),
                   backgroundColor: Colors.red,
                   duration: Duration(seconds: 2),
                 ),
@@ -439,7 +687,10 @@ class DoctorCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(20.0),
                                 gradient: LinearGradient(
                                   colors: isOnline
-                                      ? [AppColors.darkBlue, AppColors.lightBlue]
+                                      ? [
+                                          AppColors.darkBlue,
+                                          AppColors.lightBlue,
+                                        ]
                                       : [AppColors.darkRed, AppColors.lightRed],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,

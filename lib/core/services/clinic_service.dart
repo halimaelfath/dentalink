@@ -5,6 +5,20 @@ import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/core/services/api_service.dart';
 
 class ClinicService {
+  static final ClinicService _instance = ClinicService._internal();
+  factory ClinicService() => _instance;
+  ClinicService._internal();
+
+  final ApiService _apiService = ApiService();
+
+  // Helper untuk Header JSON yang aman
+  Map<String, String> _getJsonHeaders(String? token) {
+    return {
+      ..._apiService.getHeaders(token: token),
+      'Content-Type': 'application/json',
+    };
+  }
+
   /// Mengambil daftar klinik dari API
   /// Sesuai dengan dokumentasi: GET /api/clinics
   ///
@@ -113,5 +127,60 @@ class ClinicService {
         0,
       );
     }
+  }
+
+  // Ambil informasi klinik utama
+  Future<dynamic> getClinicInfo({String? token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.clinicEndpoint}'),
+        headers: _apiService.getHeaders(token: token),
+      );
+
+      final responseBody = _apiService.handleResponse(response);
+
+      if (responseBody['data'] is Map<String, dynamic>) {
+        return responseBody['data'];
+      } else if (responseBody is Map<String, dynamic>) {
+        return responseBody;
+      }
+      
+      throw ApiException('Data klinik tidak ditemukan', response.statusCode);
+    } catch (e) {
+      _handleError(e);
+      rethrow;
+    }
+  }
+
+  // Ambil informasi klinik berdasarkan ID
+  Future<dynamic> getClinicById(String id, {String? token}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}${ApiConstants.clinicEndpoint}/$id'),
+        headers: _apiService.getHeaders(token: token),
+      );
+
+      final responseBody = _apiService.handleResponse(response);
+
+      if (responseBody['data'] is Map<String, dynamic>) {
+        return responseBody['data'];
+      } else if (responseBody is Map<String, dynamic>) {
+        return responseBody;
+      }
+      
+      throw ApiException('Data klinik tidak ditemukan', response.statusCode);
+    } catch (e) {
+      _handleError(e);
+      rethrow;
+    }
+  }
+
+  // Error Handler Terpusat
+  void _handleError(dynamic e) {
+    if (e is ApiException) return;
+    if (e is http.ClientException) {
+      throw ApiException('Tidak ada koneksi internet.', 0);
+    }
+    throw ApiException('Terjadi kesalahan: $e', 0);
   }
 }

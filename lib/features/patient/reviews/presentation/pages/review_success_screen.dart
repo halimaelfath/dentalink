@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/constants/colors.dart';
-import 'package:dentalink/features/patient/home/presentation/pages/home_screen.dart';
+import 'package:dentalink/features/patient/layouts/navbar.dart';
 
 class ReviewBerhasilPage extends StatefulWidget {
   const ReviewBerhasilPage({super.key});
@@ -204,9 +204,9 @@ class _ReviewBerhasilPageState extends State<ReviewBerhasilPage>
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const PatientHomeScreen(),
+                          builder: (context) => const MainPage(initialIndex: 1),
                         ),
-                        (route) => route.isFirst,
+                        (route) => false,
                       );
                     },
                     style: ElevatedButton.styleFrom(

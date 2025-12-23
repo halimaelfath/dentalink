@@ -19,9 +19,9 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   // Variabel untuk melacak tab navbar utama
   late int _selectedIndex;
-  
+
   // Variabel untuk melacak tab di dalam halaman Edukasi (0: General, 1: Artikel, dll)
-  int _educationTabIndex = 0; 
+  int _educationTabIndex = 0;
 
   @override
   void initState() {
@@ -62,29 +62,25 @@ class _MainPageState extends State<MainPage> {
     final List<Widget> widgetOptions = <Widget>[
       // Index 0: Home
       PatientHomeScreen(
-        onGoToArticles: _goToEducationArticles, // Pass fungsi callback ke Article
+        onGoToArticles:
+            _goToEducationArticles, // Pass fungsi callback ke Article
         onGoToVideos: _goToEducationVideos, // Pass fungsi callback ke Video
-        onGoToEducation: () => _onItemTapped(3), // Pass fungsi callback ke Education
-      ), 
-      
+        onGoToEducation: () =>
+            _onItemTapped(3), // Pass fungsi callback ke Education
+      ),
+
       const ConsultationScreen(), // Index 1: Konsultasi
-      
+
       const JadwalBookingScreen(), // Index 2: Booking
-      
       // Index 3: Edukasi
-      EducationRootPage(
-        initialTabIndex: _educationTabIndex,
-      ), 
-      
+      EducationRootPage(initialTabIndex: _educationTabIndex),
+
       const ProfileScreen(), // Index 4: Profil
     ];
 
     return Scaffold(
       // Menggunakan IndexedStack untuk menjaga state halaman saat berpindah
-      body: IndexedStack(
-        index: _selectedIndex, 
-        children: widgetOptions
-      ),
+      body: IndexedStack(index: _selectedIndex, children: widgetOptions),
 
       // --- BOTTOM NAVIGATION BAR ---
       bottomNavigationBar: SafeArea(
@@ -133,7 +129,10 @@ class _MainPageState extends State<MainPage> {
         if (isSelected) {
           return Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6.0,
+                vertical: 8.0,
+              ),
               child: Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
@@ -161,7 +160,11 @@ class _MainPageState extends State<MainPage> {
                             height: 20.0,
                             color: Colors.white,
                             errorBuilder: (context, error, stackTrace) {
-                              return Icon(Icons.error, color: Colors.white, size: 20.0);
+                              return Icon(
+                                Icons.error,
+                                color: Colors.white,
+                                size: 20.0,
+                              );
                             },
                           ),
                           const SizedBox(height: 4),
@@ -192,10 +195,7 @@ class _MainPageState extends State<MainPage> {
                           decoration: BoxDecoration(
                             color: Colors.red,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 1.5,
-                            ),
+                            border: Border.all(color: Colors.white, width: 1.5),
                           ),
                         ),
                       ),
@@ -223,7 +223,11 @@ class _MainPageState extends State<MainPage> {
                       height: 24.0,
                       color: Colors.black,
                       errorBuilder: (context, error, stackTrace) {
-                        return Icon(Icons.error, color: Colors.black, size: 24.0);
+                        return Icon(
+                          Icons.error,
+                          color: Colors.black,
+                          size: 24.0,
+                        );
                       },
                     ),
                     const SizedBox(height: 4),
@@ -231,7 +235,10 @@ class _MainPageState extends State<MainPage> {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         label,
-                        style: const TextStyle(color: Colors.black, fontSize: 14.0),
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 14.0,
+                        ),
                         maxLines: 1,
                         textAlign: TextAlign.center,
                       ),
@@ -250,10 +257,7 @@ class _MainPageState extends State<MainPage> {
                     decoration: BoxDecoration(
                       color: Colors.red,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 1.5,
-                      ),
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
                   ),
                 ),

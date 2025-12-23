@@ -61,10 +61,10 @@ class PatientService {
       final token = prefs.getString(_tokenKey);
 
       var uri = Uri.parse('$baseUrl/patient/profile');
-      
+
       // Gunakan MultipartRequest
       var request = http.MultipartRequest('POST', uri);
-      
+
       // Header Auth
       request.headers.addAll({
         'Authorization': 'Bearer $token',
@@ -72,7 +72,7 @@ class PatientService {
       });
 
       // Field Teks
-      request.fields['_method'] = 'PUT'; 
+      request.fields['_method'] = 'PUT';
 
       if (fullName != null) request.fields['full_name'] = fullName;
       if (phone != null) request.fields['phone'] = phone;
@@ -83,19 +83,18 @@ class PatientService {
       // File Gambar
       if (imageFile != null) {
         if (await imageFile.exists()) {
-            request.files.add(await http.MultipartFile.fromPath(
-              'profile_image', 
-              imageFile.path
-            ));
+          request.files.add(
+            await http.MultipartFile.fromPath('profile_image', imageFile.path),
+          );
         } else {
-            debugPrint("File gambar tidak ditemukan di path: ${imageFile.path}");
+          debugPrint("File gambar tidak ditemukan di path: ${imageFile.path}");
         }
       }
 
       // Kirim Request
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       final responseData = json.decode(response.body);
 
       if (response.statusCode == 200) {

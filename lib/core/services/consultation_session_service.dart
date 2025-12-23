@@ -6,10 +6,15 @@ import 'package:dentalink/core/services/local_chat_service.dart';
 class ConsultationSessionService {
   static const String _sessionKey = 'active_consultation_session';
   static const String _consultationMessagesKey = 'consultation_messages_';
-  static const String _activeConsultationStatusKey = 'active_consultation_status_';
+  static const String _activeConsultationStatusKey =
+      'active_consultation_status_';
 
   // Membuka sesi konsultasi baru
-  static Future<void> openConsultationSession(int consultationId, int userId, String userName) async {
+  static Future<void> openConsultationSession(
+    int consultationId,
+    int userId,
+    String userName,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final sessionData = {
       'consultation_id': consultationId,
@@ -18,7 +23,7 @@ class ConsultationSessionService {
       'opened_at': DateTime.now().toIso8601String(),
     };
     await prefs.setString(_sessionKey, json.encode(sessionData));
-    
+
     // Tandai konsultasi ini sebagai aktif
     await prefs.setBool('$_activeConsultationStatusKey$consultationId', true);
   }
@@ -37,26 +42,30 @@ class ConsultationSessionService {
   static Future<void> closeConsultationSession() async {
     final prefs = await SharedPreferences.getInstance();
     final session = await getActiveConsultationSession();
-    
+
     if (session != null) {
       int? consultationId = session['consultation_id'];
-      
-      // Tandai konsultasi ini sebagai tidak aktif
+
+      // Hapus status aktif konsultasi ini
       if (consultationId != null) {
-        await prefs.setBool('$_activeConsultationStatusKey$consultationId', false);
+        await prefs.remove('$_activeConsultationStatusKey$consultationId');
       }
     }
-    
+
     await prefs.remove(_sessionKey);
   }
 
   // Menyimpan pesan untuk konsultasi tertentu
-  static Future<void> saveMessageToConsultation(int consultationId, Message message) async {
+  static Future<void> saveMessageToConsultation(
+    int consultationId,
+    Message message,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_consultationMessagesKey$consultationId';
 
     String? messagesJson = prefs.getString(key);
-    List<dynamic> messages = messagesJson != null ? json.decode(messagesJson) : [];
+    if (messagesJson == null) return;
+    List<dynamic> messages = json.decode(messagesJson);
 
     messages.add(message.toJson());
 
@@ -64,7 +73,10 @@ class ConsultationSessionService {
   }
 
   // Menyimpan banyak pesan untuk konsultasi tertentu
-  static Future<void> saveMessagesToConsultation(int consultationId, List<Message> messages) async {
+  static Future<void> saveMessagesToConsultation(
+    int consultationId,
+    List<Message> messages,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_consultationMessagesKey$consultationId';
 
@@ -77,15 +89,16 @@ class ConsultationSessionService {
   }
 
   // Mendapatkan pesan dari konsultasi tertentu
-  static Future<List<Message>> getMessagesFromConsultation(int consultationId) async {
+  static Future<List<Message>> getMessagesFromConsultation(
+    int consultationId,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_consultationMessagesKey$consultationId';
 
     String? messagesJson = prefs.getString(key);
-    if (messagesJson != null) {
-      final List<dynamic> messagesJsonList = json.decode(messagesJson);
-      return messagesJsonList.map((json) => Message.fromJson(json)).toList();
-    }
+    if (messagesJson == null) return [];
+    final List<dynamic> messagesJsonList = json.decode(messagesJson);
+    return messagesJsonList.map((json) => Message.fromJson(json)).toList();
 
     return [];
   }
@@ -100,16 +113,24 @@ class ConsultationSessionService {
   // Cek apakah konsultasi masih aktif
   static Future<bool> isConsultationActive(int consultationId) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('$_activeConsultationStatusKey$consultationId') ?? false;
+    return prefs.getBool('$_activeConsultationStatusKey$consultationId') ??
+        false;
   }
 
   // Menyimpan ID konsultasi yang ditutup untuk referensi riwayat
   static Future<void> addEndedConsultation(int consultationId) async {
     final prefs = await SharedPreferences.getInstance();
     final endedKey = 'ended_consultations';
-    
+
     String? endedJson = prefs.getString(endedKey);
-    List<dynamic> endedConsultations = endedJson != null ? json.decode(endedJson) : [];
+    List<dynamic> endedConsultations = [];
+    if (endedJson != null) {
+      try {
+        endedConsultations = json.decode(endedJson);
+      } catch (e) {
+        endedConsultations = [];
+      }
+    }
 
     if (!endedConsultations.contains(consultationId)) {
       endedConsultations.add(consultationId);
@@ -121,12 +142,11 @@ class ConsultationSessionService {
   static Future<List<int>> getEndedConsultations() async {
     final prefs = await SharedPreferences.getInstance();
     final endedKey = 'ended_consultations';
-    
+
     String? endedJson = prefs.getString(endedKey);
-    if (endedJson != null) {
-      final List<dynamic> endedConsultations = json.decode(endedJson);
-      return endedConsultations.cast<int>();
-    }
+    if (endedJson == null) return [];
+    final List<dynamic> endedConsultations = json.decode(endedJson);
+    return endedConsultations.cast<int>();
 
     return [];
   }
@@ -155,7 +175,9 @@ class ConsultationSessionService {
   }
 
   // Fungsi untuk menyimpan banyak pesan ke konsultasi aktif
-  static Future<void> saveMessagesToActiveConsultation(List<Message> messages) async {
+  static Future<void> saveMessagesToActiveConsultation(
+    List<Message> messages,
+  ) async {
     final activeConsultationId = await getCurrentActiveConsultationId();
     if (activeConsultationId != null) {
       await saveMessagesToConsultation(activeConsultationId, messages);
@@ -165,10 +187,10 @@ class ConsultationSessionService {
   // Fungsi untuk membersihkan semua data sesi
   static Future<void> clearAllSessionData() async {
     final prefs = await SharedPreferences.getInstance();
-    
+
     // Hapus sesi aktif
     await prefs.remove(_sessionKey);
-    
+
     // Hapus semua data terkait konsultasi
     final keys = prefs.getKeys();
     for (String key in keys) {

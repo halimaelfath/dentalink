@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,7 +19,8 @@ class Konsultasi extends StatefulWidget {
   State<Konsultasi> createState() => _KonsultasiState();
 }
 
-class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateMixin {
+class _KonsultasiState extends State<Konsultasi>
+    with SingleTickerProviderStateMixin {
   bool isConsultationOnline = true;
   late AnimationController _animationController;
   late Animation<double> _opacityAnimation;
@@ -25,20 +28,30 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
   bool _showNotification = false;
 
   List<User> _filteredPatients = [];
-  List<User> _activeSessionPatients = [];  // List pasien dengan session aktif
+  List<User> _activeSessionPatients = []; // List pasien dengan session aktif
   bool _isLoading = true;
   Timer? _refreshTimer; // Timer for auto-refresh
+  bool _isLoadingPatients = false; // Flag untuk mencegah concurrent loading
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-    _opacityAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _opacityAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOut,
+    );
     _loadPatients();
 
     // Start auto-refresh timer every 5 seconds
     _refreshTimer = Timer.periodic(const Duration(seconds: 5), (Timer timer) {
-      _loadPatients();
+      // Hanya refresh jika widget masih mounted dan tidak sedang loading
+      if (mounted && !_isLoadingPatients) {
+        _loadPatients();
+      }
     });
 
     // Listen for new messages via WebSocket
@@ -46,6 +59,33 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
     // Tambahkan listener untuk notifikasi konsultasi baru
     ChatService.addStatusUpdateListener(_handleStatusUpdate);
+
+    // Load initial online status
+    _loadOnlineStatus();
+  }
+
+  Future<void> _loadOnlineStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString('user_data');
+      if (userJson != null) {
+        final userData = json.decode(userJson);
+        final userId = userData['id'] ?? userData['user_id'];
+
+        if (userId != null) {
+          // Get fresh doctor data
+          final doctor = await ChatService.getDoctorById(userId);
+          if (doctor != null && mounted) {
+            setState(() {
+              isConsultationOnline = doctor.isOnline ?? false;
+            });
+            debugPrint('Initialized online status: $isConsultationOnline');
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading online status: $e');
+    }
   }
 
   @override
@@ -53,8 +93,12 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     _animationController.dispose();
     _hideTimer?.cancel();
     _refreshTimer?.cancel(); // Cancel the auto-refresh timer
-    ChatService.removeMessageListener(_handleNewMessage); // Remove message listener
-    ChatService.removeStatusUpdateListener(_handleStatusUpdate); // Remove status update listener
+    ChatService.removeMessageListener(
+      _handleNewMessage,
+    ); // Remove message listener
+    ChatService.removeStatusUpdateListener(
+      _handleStatusUpdate,
+    ); // Remove status update listener
     super.dispose();
   }
 
@@ -69,10 +113,14 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     debugPrint('Pesan dari sender ID: $senderId ke receiver ID: $receiverId');
 
     // Cek apakah pesan ini dari pasien yang belum terdaftar dalam konsultasi aktif
-    bool patientExistsInActiveList = _activeSessionPatients.any((patient) => patient.id == senderId);
+    bool patientExistsInActiveList = _activeSessionPatients.any(
+      (patient) => patient.id == senderId,
+    );
 
     if (!patientExistsInActiveList) {
-      debugPrint('Pasien dengan ID $senderId belum ada di daftar konsultasi aktif. Tidak menambahkan pasien baru untuk menjaga prinsip sesi konsultasi.');
+      debugPrint(
+        'Pasien dengan ID $senderId belum ada di daftar konsultasi aktif. Tidak menambahkan pasien baru untuk menjaga prinsip sesi konsultasi.',
+      );
 
       // Jangan otomatis menambahkan pasien ke daftar aktif - ini melanggar prinsip konsultasi sesi
       // Karena kita ingin sistem sesi konsultasi yang ketat, pasien hanya muncul jika ada konsultasi aktif
@@ -85,7 +133,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Future.delayed(const Duration(milliseconds: 100), () {
-            debugPrint('Force refresh daftar pasien setelah menerima pesan baru (100ms delay)');
+            debugPrint(
+              'Force refresh daftar pasien setelah menerima pesan baru (100ms delay)',
+            );
             _loadPatients();
           });
         }
@@ -94,7 +144,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       // Refresh sedikit lebih lambat untuk memberikan waktu DB commit
       Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
-          debugPrint('Force refresh daftar pasien setelah menerima pesan baru (500ms delay)');
+          debugPrint(
+            'Force refresh daftar pasien setelah menerima pesan baru (500ms delay)',
+          );
           _loadPatients();
         }
       });
@@ -102,7 +154,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       // Refresh lebih lama sebagai backup
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) {
-          debugPrint('Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)');
+          debugPrint(
+            'Force refresh daftar pasien setelah menerima pesan baru (1500ms delay)',
+          );
           _loadPatients();
         }
       });
@@ -121,7 +175,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Future.delayed(const Duration(milliseconds: 100), () {
-              debugPrint('Force refresh daftar pasien karena konsultasi diakhiri');
+              debugPrint(
+                'Force refresh daftar pasien karena konsultasi diakhiri',
+              );
               _loadPatients();
             });
           }
@@ -134,7 +190,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Future.delayed(const Duration(milliseconds: 100), () {
-              debugPrint('Force refresh daftar pasien karena notifikasi status');
+              debugPrint(
+                'Force refresh daftar pasien karena notifikasi status',
+              );
               _loadPatients();
             });
           }
@@ -144,47 +202,105 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
   }
 
   Future<void> _loadPatients() async {
+    // Mencegah concurrent loading
+    if (_isLoadingPatients) {
+      debugPrint('⚠️ [Konsultasi] _loadPatients() sudah berjalan, skip...');
+      return;
+    }
+
+    if (!mounted) {
+      debugPrint('⚠️ [Konsultasi] Widget tidak mounted, skip _loadPatients()');
+      return;
+    }
+
     try {
-      debugPrint('MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF');
+      _isLoadingPatients = true;
+      debugPrint(
+        '🔄 [Konsultasi] MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF',
+      );
+      debugPrint('   ⏰ Timestamp: ${DateTime.now().toIso8601String()}');
 
       // Ambil daftar konsultasi aktif dari backend
-      List<ConsultationModel.Consultation> activeConsultations = await ChatService.getActiveConsultations();
+      List<ConsultationModel.Consultation> activeConsultations =
+          await ChatService.getActiveConsultations();
 
-      debugPrint('Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}');
+      debugPrint(
+        '✅ [Konsultasi] Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}',
+      );
 
       // Konversi ke format User untuk keperluan UI
       List<User> activePatients = [];
       for (var consultation in activeConsultations) {
-        debugPrint('Memproses konsultasi: ${consultation.consultationId}, Status: ${consultation.status}');
+        debugPrint(
+          'Processing consultation ID: ${consultation.consultationId}, Status: ${consultation.status}',
+        );
 
+        User? patientUser;
+
+        // Skenario 1: Struktur Ideal (consultation -> patient -> user)
         if (consultation.patient?.user != null) {
-          debugPrint('Pasien ditemukan: ID=${consultation.patient!.user!.id}, Nama=${consultation.patient!.user!.name}');
-
-          // Ensure all required fields are properly set
-          User user = User(
-            id: consultation.patient!.user!.id,
-            name: consultation.patient!.user!.name?.isNotEmpty == true
-                ? consultation.patient!.user!.name
-                : 'Pasien',
-            email: consultation.patient!.user!.email,
-            avatar: consultation.patient!.user!.avatar,
-            role: consultation.patient!.user!.role,
-            isOnline: consultation.patient!.user!.isOnline, // Online status bisa diambil dari API terpisah
+          debugPrint('   -> Data Pasien Lengkap ditemukan via patient.user');
+          patientUser = consultation.patient!.user!;
+        }
+        // Skenario 2: User data null, tapi ada data patient
+        else if (consultation.patient != null) {
+          debugPrint(
+            '   -> ⚠️ User object null di dalam patient, mencoba recover dari data patient',
           );
-
-          // Only add user if we have both ID and a valid name
-          if (user.id != null && user.name != null && user.name!.isNotEmpty) {
-            debugPrint('Menambahkan pasien ke daftar: ${user.name}');
-            activePatients.add(user);
+          // Coba cari data user_id
+          int? userId = consultation.patient!.userId;
+          if (userId != null) {
+            patientUser = User(
+              id: userId,
+              name: 'Pasien #$userId', // Fallback name
+              email: 'No Email',
+              role: 'patient',
+              isOnline: false,
+            );
           } else {
-            debugPrint('Pengguna dilewati karena informasi tidak lengkap - ID: ${user.id}, Nama: ${user.name}');
+            debugPrint('   -> ❌ Patient object ada tapi userId null');
           }
         } else {
-          debugPrint('Konsultasi tidak memiliki pasien valid: ${consultation.consultationId}');
+          debugPrint('   -> ❌ Patient object NULL');
+        }
+
+        // Jika user berhasil diekstrak
+        if (patientUser != null && patientUser.id != null) {
+          // Pastikan nama tidak kosong
+          String displayName =
+              (patientUser.name == null || patientUser.name!.trim().isEmpty)
+              ? 'Pasien #${patientUser.id}'
+              : patientUser.name!;
+
+          // Buat objek User final yang bersih dan aman
+          User finalUser = User(
+            id: patientUser.id,
+            name: displayName,
+            email: patientUser.email ?? '-',
+            avatar: patientUser.avatar,
+            role: patientUser.role ?? 'patient',
+            isOnline: patientUser.isOnline ?? false,
+          );
+
+          // Avoid duplicates
+          if (!activePatients.any((p) => p.id == finalUser.id)) {
+            activePatients.add(finalUser);
+            debugPrint(
+              '   -> ✅ Menambahkan pasien ke daftar: $displayName (ID: ${finalUser.id})',
+            );
+          } else {
+            debugPrint('   -> ⚠️ Pasien sudah ada di list, skip duplikat');
+          }
+        } else {
+          debugPrint(
+            '   -> ❌ Konsultasi dilewati karena data pasien tidak valid/kosong',
+          );
         }
       }
 
-      debugPrint('TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}');
+      debugPrint(
+        'TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}',
+      );
       for (var patient in activePatients) {
         debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
@@ -193,7 +309,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       // Kita hanya menampilkan pasien dengan konsultasi aktif, bukan semua pasien yang pernah mengirim pesan
       // Bagian ini dihapus karena akan membuat sesi konsultasi tidak efektif
 
-      debugPrint('TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}');
+      debugPrint(
+        'TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}',
+      );
       for (var patient in activePatients) {
         debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
       }
@@ -206,12 +324,14 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         });
       }
     } catch (e) {
-      debugPrint('Gagal memuat daftar pasien: $e');
+      debugPrint('❌ [Konsultasi] Gagal memuat daftar pasien: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
       }
+    } finally {
+      _isLoadingPatients = false;
     }
   }
 
@@ -224,7 +344,9 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
     _animationController.forward();
     _hideTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) {
-        _animationController.reverse().then((_) => setState(() => _showNotification = false));
+        _animationController.reverse().then(
+          (_) => setState(() => _showNotification = false),
+        );
       }
     });
 
@@ -248,9 +370,10 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
         _filteredPatients = _activeSessionPatients;
       } else {
         _filteredPatients = _activeSessionPatients
-            .where((patient) => patient.name!
-                .toLowerCase()
-                .contains(query.toLowerCase()))
+            .where(
+              (patient) =>
+                  patient.name!.toLowerCase().contains(query.toLowerCase()),
+            )
             .toList();
       }
     });
@@ -277,16 +400,21 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                     image: AssetImage('assets/images/Gradient_Dot.png'),
                     fit: BoxFit.cover,
                   ),
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(35)),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(35),
+                  ),
                 ),
                 child: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
+                    padding: const EdgeInsets.only(
+                      top: 10,
+                      left: 20,
+                      right: 20,
+                    ),
                     child: Column(
                       // --- UPDATE 1: ALIGN START (Rata Kiri) ---
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         // --- NOTIFIKASI STATUS (Tetap di Tengah biar rapi) ---
                         Center(
                           child: SizedBox(
@@ -295,17 +423,48 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                                 ? FadeTransition(
                                     opacity: _opacityAnimation,
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8, offset: const Offset(0, 2))],
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.1,
+                                            ),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
                                       ),
                                       child: RichText(
-                                        text: TextSpan(children: [
-                                          TextSpan(text: 'Status Konsultasi ', style: GoogleFonts.instrumentSans(color: const Color(0xFF2158A1), fontWeight: FontWeight.bold, fontSize: 12)),
-                                          TextSpan(text: isConsultationOnline ? 'ONLINE' : 'OFFLINE', style: GoogleFonts.instrumentSans(color: isConsultationOnline ? const Color(0xFF4DAFFF) : Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
-                                        ]),
+                                        text: TextSpan(
+                                          children: [
+                                            TextSpan(
+                                              text: 'Status Konsultasi ',
+                                              style: GoogleFonts.instrumentSans(
+                                                color: const Color(0xFF2158A1),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: isConsultationOnline
+                                                  ? 'ONLINE'
+                                                  : 'OFFLINE',
+                                              style: GoogleFonts.instrumentSans(
+                                                color: isConsultationOnline
+                                                    ? const Color(0xFF4DAFFF)
+                                                    : Colors.red,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   )
@@ -322,7 +481,11 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                           children: [
                             Text(
                               'Konsultasi',
-                              style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: GoogleFonts.poppins(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                             const SizedBox(width: 12),
 
@@ -332,19 +495,22 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                               child: Switch(
                                 value: isConsultationOnline,
                                 onChanged: _toggleStatus,
-                                thumbColor: WidgetStateProperty.resolveWith<Color?>(
-                                  (states) =>
-                                      states.contains(WidgetState.selected)
+                                thumbColor:
+                                    WidgetStateProperty.resolveWith<Color?>(
+                                      (states) =>
+                                          states.contains(WidgetState.selected)
                                           ? const Color(0xFF4DAFFF)
                                           : Colors.red,
-                                ),
-                                trackColor: WidgetStateProperty.resolveWith<Color?>(
-                                  (states) =>
-                                      states.contains(WidgetState.selected)
+                                    ),
+                                trackColor:
+                                    WidgetStateProperty.resolveWith<Color?>(
+                                      (states) =>
+                                          states.contains(WidgetState.selected)
                                           ? Colors.white
                                           : Colors.white.withValues(alpha: 0.9),
-                                ),
-                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
                           ],
@@ -365,7 +531,13 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(30),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 15, offset: const Offset(0, 5))],
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 15,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -374,10 +546,19 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                           onChanged: _filterPatients,
                           decoration: InputDecoration(
                             hintText: 'Search',
-                            hintStyle: GoogleFonts.instrumentSans(color: Colors.grey, fontSize: 15),
-                            prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
+                            hintStyle: GoogleFonts.instrumentSans(
+                              color: Colors.grey,
+                              fontSize: 15,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search,
+                              color: Colors.grey,
+                              size: 24,
+                            ),
                             border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                            ),
                           ),
                         ),
                       ),
@@ -387,16 +568,14 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const HistoryConsultationScreen(),
+                              builder: (context) =>
+                                  const HistoryConsultationScreen(),
                             ),
                           );
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Icon(
-                            Icons.history,
-                            color: Color(0xFF4DAFFF),
-                          ),
+                          child: Icon(Icons.history, color: Color(0xFF4DAFFF)),
                         ),
                       ),
                     ],
@@ -412,13 +591,20 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
                     onRefresh: () async {
-                      setState(() {
-                        _isLoading = true;
-                      });
-                      await _loadPatients();
+                      if (mounted && !_isLoadingPatients) {
+                        setState(() {
+                          _isLoading = true;
+                        });
+                        await _loadPatients();
+                      }
                     },
                     child: ListView.builder(
-                      padding: const EdgeInsets.only(top: 30, left: 20, right: 20, bottom: 20),
+                      padding: const EdgeInsets.only(
+                        top: 30,
+                        left: 20,
+                        right: 20,
+                        bottom: 20,
+                      ),
                       itemCount: _filteredPatients.length,
                       itemBuilder: (context, index) {
                         final patient = _filteredPatients[index];
@@ -434,7 +620,8 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
 
   Widget _buildPatientCard(User patient) {
     // Enhanced check for completeness of patient information before allowing navigation
-    bool isPatientInfoComplete = patient.id != null && patient.name != null && patient.name!.isNotEmpty;
+    bool isPatientInfoComplete =
+        patient.id != null && patient.name != null && patient.name!.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -442,29 +629,85 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: InkWell(
-        onTap: () {
+        onTap: () async {
           if (isPatientInfoComplete) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ChatScreen(
-                  doctorId: patient.id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
-                  doctorName: patient.name,
-                  partnerName: patient.name, // Pass the patient's name as partnerName
-                  partnerRole: patient.role, // Pass the patient's role
-                  partnerAvatar: patient.avatar, // Pass the patient's avatar
-                  isOnline: patient.isOnline, // Pass the patient's online status
+            try {
+              // Ambil konsultasi aktif untuk mendapatkan birth_date pasien
+              List<ConsultationModel.Consultation> activeConsultations =
+                  await ChatService.getActiveConsultations();
+
+              // Cari konsultasi aktif yang terkait dengan pasien ini
+              ConsultationModel.Patient? patientInfo;
+              String? patientBirthDate;
+
+              for (var consultation in activeConsultations) {
+                if (consultation.patient?.user?.id == patient.id) {
+                  patientInfo = consultation.patient;
+                  patientBirthDate = consultation.patient?.birthDate;
+                  print(
+                    'DITEMUKAN birth_date untuk pasien ${patient.name}: $patientBirthDate',
+                  );
+                  break;
+                }
+              }
+
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatScreen(
+                    doctorId: patient
+                        .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                    doctorName: patient.name,
+                    partnerName:
+                        patient.name, // Pass the patient's name as partnerName
+                    partnerRole: patient.role, // Pass the patient's role
+                    partnerAvatar: patient.avatar, // Pass the patient's avatar
+                    isOnline: patient.isOnline,
+                    patientBirthDate: patientInfo
+                        ?.birthDate, // Pass the patient's birth date if available
+                    // Pass the patient's online status
+                  ),
                 ),
-              ),
-            );
+              );
+            } catch (e) {
+              print('Error getting patient details: $e');
+
+              // Jika gagal mengambil birth_date, tetap buka ChatScreen tanpa birth_date
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatScreen(
+                    doctorId: patient
+                        .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                    doctorName: patient.name,
+                    partnerName:
+                        patient.name, // Pass the patient's name as partnerName
+                    partnerRole: patient.role, // Pass the patient's role
+                    partnerAvatar: patient.avatar, // Pass the patient's avatar
+                    isOnline: patient.isOnline,
+                    patientBirthDate:
+                        null, // Pass null if birth date is not available
+                    // Pass the patient's online status
+                  ),
+                ),
+              );
+            }
           } else {
             // Show toast or snackbar about incomplete patient information
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Informasi pasien tidak lengkap - Tidak dapat membuka chat karena data pasien tidak lengkap'),
+                content: Text(
+                  'Informasi pasien tidak lengkap - Tidak dapat membuka chat karena data pasien tidak lengkap',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -504,9 +747,19 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                     children: [
                       Text(
                         patient.name ?? 'Pasien',
-                        style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
-                      Text('Baru Saja', style: GoogleFonts.instrumentSans(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        'Baru Saja',
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -518,10 +771,14 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                           'Pesan terakhir dari pasien...',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.instrumentSans(fontSize: 14, color: Colors.black87),
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 14,
+                            color: Colors.black87,
+                          ),
                         ),
                       ),
-                      if (0 > 0) // Replace with actual unread count when available
+                      if (0 >
+                          0) // Replace with actual unread count when available
                         Container(
                           margin: const EdgeInsets.only(left: 8),
                           padding: const EdgeInsets.all(6),
@@ -529,7 +786,10 @@ class _KonsultasiState extends State<Konsultasi> with SingleTickerProviderStateM
                             color: Color(0xFF4CD964),
                             shape: BoxShape.circle,
                           ),
-                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                          constraints: const BoxConstraints(
+                            minWidth: 24,
+                            minHeight: 24,
+                          ),
                           child: Center(
                             child: Text(
                               '0', // Replace with actual unread count

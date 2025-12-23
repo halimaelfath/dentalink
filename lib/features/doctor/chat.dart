@@ -5,13 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/models/message.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/services/consultation_session_service.dart';
 import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
 import 'package:dentalink/core/services/notification_tracker_service.dart';
 import 'confirmation_end.dart'; // Import the confirmation file
+import 'resep.dart'; // Import PrescriptionScreen
 
 // --- WIDGET UTAMA HALAMAN CHAT (DOKTER) ---
 class ChatScreen extends StatefulWidget {
@@ -22,6 +21,7 @@ class ChatScreen extends StatefulWidget {
   final String? partnerRole;
   final String? partnerAvatar;
   final bool? isOnline;
+  final String? patientBirthDate;
 
   const ChatScreen({
     super.key,
@@ -31,6 +31,7 @@ class ChatScreen extends StatefulWidget {
     this.partnerRole,
     this.partnerAvatar,
     this.isOnline,
+    this.patientBirthDate,
   });
 
   @override
@@ -43,7 +44,32 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Message> _messages = [];
   int? _currentUserId; // Doctor's ID
   bool _isLoading = true;
-  bool _isSessionEnded = false; // Track if session has ended
+  bool _isSessionEnded = false;
+  int? _activeConsultationId; // Track if session has ended
+
+  // Function to calculate age from birth date
+  String calculateAge(String? birthDate) {
+    if (birthDate == null || birthDate.isEmpty) {
+      return '-';
+    }
+
+    try {
+      DateTime birthDateTime = DateTime.parse(birthDate);
+      DateTime now = DateTime.now();
+      int age = now.year - birthDateTime.year;
+
+      // Check if birthday hasn't occurred this year yet
+      if (now.month < birthDateTime.month ||
+          (now.month == birthDateTime.month && now.day < birthDateTime.day)) {
+        age--;
+      }
+
+      return '$age tahun';
+    } catch (e) {
+      print('Error calculating age: $e');
+      return '-';
+    }
+  }
 
   @override
   void initState() {
@@ -149,282 +175,207 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _initializeChat() async {
-    // Cek apakah doctorId ada - jika tidak ada, tampilkan error
-    if (widget.doctorId == null) {
-      debugPrint(
-        'Error: doctorId (patient ID) is null, cannot start chat session',
-      );
-      setState(() {
-        _isLoading = false;
-      });
-      // Tidak lanjutkan inisialisasi
-      return;
-    }
+    setState(() {
+      _isLoading = true;
+    });
 
-    // Bersihkan cache pesan WebSocket untuk user ini saat membuka chat
-    ChatService.clearWebSocketMessageCache(widget.doctorId!);
+    try {
+      // Cek apakah doctorId ada - jika tidak ada, tampilkan error
+      if (widget.doctorId == null) {
+        debugPrint(
+          'Error: doctorId (patient ID) is null, cannot start chat session',
+        );
+        return;
+      }
 
-    // Mendapatkan ID pengguna saat ini (dokter)
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? userJson = prefs.getString('user');
-    if (userJson != null) {
-      final userData = json.decode(userJson);
-      _currentUserId = userData['id'];
-    } else {
-      // Jika tidak ada info user dari 'user', coba dari auth service atau user endpoint
-      // Ambil user dari API
+      // Bersihkan cache pesan WebSocket untuk user ini saat membuka chat
+      ChatService.clearWebSocketMessageCache(widget.doctorId!);
+
+      // Mendapatkan ID pengguna saat ini (dokter)
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      String? userJson =
+          prefs.getString('user_data') ?? prefs.getString('user');
+
+      if (userJson == null) {
+        debugPrint('❌ [Doctor Chat] User data not found in SharedPreferences');
+        return;
+      }
+
       try {
-        final token = prefs.getString('auth_token');
-        if (token != null) {
-          final response = await http.get(
-            Uri.parse('${ApiConstants.BASE_URL}/user'),
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          );
-
-          if (response.statusCode == 200) {
-            final userData = json.decode(response.body)['data'];
-            _currentUserId = userData['id'];
-            // Simpan ke shared preferences untuk digunakan nanti
-            await prefs.setString('user', json.encode(userData));
-          } else {
-            // Jika gagal mendapatkan user, tampilkan error
-            debugPrint(
-              'Gagal mendapatkan data pengguna: ${response.statusCode}',
-            );
-            if (mounted) {
-              setState(() {
-                _isLoading = false;
-              });
-            }
-            // Tidak lanjutkan inisialisasi jika tidak bisa mendapatkan user ID
-            return;
-          }
-        } else {
-          // Jika tidak ada token auth, tampilkan error
-          debugPrint(
-            'Tidak ada token auth, tidak bisa mendapatkan data pengguna',
-          );
-          if (mounted) {
-            setState(() {
-              _isLoading = false;
-            });
-          }
-          return;
-        }
+        final userData = json.decode(userJson);
+        _currentUserId = userData['id'] ?? userData['user_id'];
+        debugPrint('✅ [Doctor Chat] Current User ID: $_currentUserId');
       } catch (e) {
-        debugPrint('Error getting user data: $e');
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
+        debugPrint('❌ [Doctor Chat] Error parsing user data: $e');
         return;
       }
 
-      // Jika tetap tidak bisa mendapatkan user ID, set ke null dan tampilkan error
-      if (_currentUserId == null) {
-        debugPrint('Error: Tidak bisa mendapatkan ID user saat ini');
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-    }
-
-    // Pastikan WebSocket terkoneksi
-    try {
-      await ChatService.connectWebSocket();
-      debugPrint('WebSocket connected successfully for doctor');
-    } catch (e) {
-      debugPrint('Failed to connect WebSocket for doctor: $e');
-    }
-
-    // Buka sesi chat dengan pasien (widget.doctorId sebenarnya adalah ID pasien)
-    try {
-      await ChatService.openChatSession(
-        widget.doctorId!,
-        widget.doctorName ?? 'Unknown',
-      );
-      debugPrint('Chat session opened with patient ID: ${widget.doctorId}');
-    } catch (e) {
-      debugPrint('Failed to open chat session: $e');
-    }
-
-    // Buka sesi konsultasi aktif dengan pasien
-    try {
-      // Ambil ID konsultasi aktif dari backend
-      List<ConsultationModel.Consultation> activeConsultations =
-          await ChatService.getActiveConsultations();
-      ConsultationModel.Consultation? activeConsultation;
-      for (var consultation in activeConsultations) {
-        if (consultation.patient?.user?.id == widget.doctorId) {
-          activeConsultation = consultation;
-          break;
-        }
+      // Pastikan WebSocket terkoneksi
+      try {
+        await ChatService.connectWebSocket();
+        debugPrint('WebSocket connected successfully for doctor');
+      } catch (e) {
+        debugPrint('Failed to connect WebSocket for doctor: $e');
       }
 
-      if (activeConsultation != null &&
-          activeConsultation.consultationId != null) {
-        // Buka sesi konsultasi aktif
-        await ConsultationSessionService.openConsultationSession(
-          activeConsultation.consultationId!,
+      // Buka sesi chat dengan pasien (widget.doctorId sebenarnya adalah ID pasien)
+      try {
+        await ChatService.openChatSession(
           widget.doctorId!,
           widget.doctorName ?? 'Unknown',
         );
-        debugPrint(
-          'Consultation session opened with consultation ID: ${activeConsultation.consultationId}',
-        );
+        debugPrint('Chat session opened with patient ID: ${widget.doctorId}');
+      } catch (e) {
+        debugPrint('Failed to open chat session: $e');
+      }
 
-        // Hanya ambil pesan dari konsultasi aktif ini
-        // Mendapatkan riwayat pesan hanya dari konsultasi aktif
-        try {
-          // Gunakan endpoint yang spesifik untuk konsultasi aktif
-          final messages = await ChatService.getActiveConsultationMessages(
-            widget.doctorId!,
-          ); // widget.doctorId adalah ID pasien
+      // Buka sesi konsultasi aktif dengan pasien
+      try {
+        // Ambil ID konsultasi aktif dari backend
+        List<ConsultationModel.Consultation> activeConsultations =
+            await ChatService.getActiveConsultations();
+        ConsultationModel.Consultation? activeConsultation;
+        for (var consultation in activeConsultations) {
+          if (consultation.patient?.user?.id == widget.doctorId) {
+            activeConsultation = consultation;
+            break;
+          }
+        }
 
-          // Ambil juga pesan lokal untuk konsultasi aktif ini
-          final localMessages = await ChatService.getLocalMessages(
+        if (activeConsultation != null &&
+            activeConsultation.consultationId != null) {
+          // Buka sesi konsultasi aktif
+          await ConsultationSessionService.openConsultationSession(
+            activeConsultation.consultationId!,
             widget.doctorId!,
+            widget.doctorName ?? 'Unknown',
+          );
+          debugPrint(
+            'Consultation session opened with consultation ID: ${activeConsultation.consultationId}',
           );
 
-          // Gabungkan pesan dari API dan lokal, lalu urutkan
-          List<Message> combinedMessages = [...messages, ...localMessages];
-
-          // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
-          int activeConsultationId = activeConsultation.consultationId!;
-          combinedMessages = combinedMessages.where((message) {
-            // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
-            // atau jika tidak memiliki consultation_id tapi kita tetap ingin menampilkannya
-            if (message.toJson().containsKey('consultation_id') &&
-                message.toJson()['consultation_id'] != null) {
-              // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
-              return message.toJson()['consultation_id'] ==
-                  activeConsultationId;
-            } else {
-              // Jika pesan tidak memiliki consultation_id, kita abaikan untuk mencegah pesan lama muncul
-              return false;
-            }
-          }).toList();
-
-          combinedMessages.sort((a, b) {
-            DateTime timeA = DateTime.parse(
-              a.timestamp ?? DateTime.now().toIso8601String(),
-            );
-            DateTime timeB = DateTime.parse(
-              b.timestamp ?? DateTime.now().toIso8601String(),
-            );
-            return timeA.compareTo(timeB);
-          });
-
-          setState(() {
-            _messages = combinedMessages;
-            _isLoading = false;
-          });
-        } catch (e) {
-          debugPrint('Gagal memuat pesan dari konsultasi aktif: $e');
-          // Fallback ke endpoint umum jika endpoint aktif gagal
+          if (mounted) {
+            setState(() {
+              _activeConsultationId = activeConsultation?.consultationId;
+            });
+          }
+          // Hanya ambil pesan dari konsultasi aktif ini
+          // Mendapatkan riwayat pesan hanya dari konsultasi aktif
           try {
-            final messages = await ChatService.getMessages(
+            // Gunakan endpoint yang spesifik untuk konsultasi aktif
+            final messages = await ChatService.getActiveConsultationMessages(
               widget.doctorId!,
             ); // widget.doctorId adalah ID pasien
-            setState(() {
-              _messages = messages;
-              _isLoading = false;
+
+            // Ambil juga pesan lokal untuk konsultasi aktif ini
+            final localMessages = await ChatService.getLocalMessages(
+              widget.doctorId!,
+            );
+
+            // Gabungkan pesan dari API dan lokal dengan deduplikasi
+            // Gunakan Set ID pesan API untuk pengecekan cepat
+            final apiMessageIds = messages.map((m) => m.id).toSet();
+
+            // Filter pesan lokal yang belum ada di API
+            final uniqueLocalMessages = localMessages.where((localMsg) {
+              // Jika pesan lokal tidak punya ID (pending/offline), simpan
+              if (localMsg.id == null) return true;
+              // Jika ID pesan lokal tidak ada di API, simpan
+              return !apiMessageIds.contains(localMsg.id);
             });
-          } catch (fallbackError) {
-            debugPrint('Fallback juga gagal: $fallbackError');
+
+            List<Message> combinedMessages = [
+              ...messages,
+              ...uniqueLocalMessages,
+            ];
+
+            // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
+            int activeConsultationId = activeConsultation.consultationId!;
+            combinedMessages = combinedMessages.where((message) {
+              // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
+              // atau jika tidak memiliki consultation_id tapi kita tetap ingin menampilkannya
+              if (message.toJson().containsKey('consultation_id') &&
+                  message.toJson()['consultation_id'] != null) {
+                // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
+                return message.toJson()['consultation_id'] ==
+                    activeConsultationId;
+              } else {
+                // Jika pesan tidak memiliki consultation_id, kita abaikan untuk mencegah pesan lama muncul
+                return false;
+              }
+            }).toList();
+
+            combinedMessages.sort((a, b) {
+              DateTime timeA = DateTime.parse(
+                a.timestamp ?? DateTime.now().toIso8601String(),
+              );
+              DateTime timeB = DateTime.parse(
+                b.timestamp ?? DateTime.now().toIso8601String(),
+              );
+              return timeA.compareTo(timeB);
+            });
+
+            if (mounted) {
+              setState(() {
+                _messages = combinedMessages;
+              });
+            }
+          } catch (e) {
+            debugPrint('Gagal memuat pesan dari konsultasi aktif: $e');
+            // Fallback ke endpoint umum jika endpoint aktif gagal
+            try {
+              final messages = await ChatService.getMessages(
+                widget.doctorId!,
+              ); // widget.doctorId adalah ID pasien
+              if (mounted) {
+                setState(() {
+                  _messages = messages;
+                });
+              }
+            } catch (fallbackError) {
+              debugPrint('Fallback juga gagal: $fallbackError');
+            }
+          }
+        } else {
+          // Tidak ada konsultasi aktif, berarti ini adalah awal dari sesi baru
+          debugPrint(
+            'No active consultation found with patient ID: ${widget.doctorId}, starting fresh session',
+          );
+          if (mounted) {
             setState(() {
-              _isLoading = false;
+              _messages =
+                  []; // Kosongkan pesan karena tidak ada konsultasi aktif
             });
           }
         }
-      } else {
-        // Tidak ada konsultasi aktif, berarti ini adalah awal dari sesi baru
-        debugPrint(
-          'No active consultation found with patient ID: ${widget.doctorId}, starting fresh session',
-        );
+      } catch (e) {
+        debugPrint('Failed to open consultation session: $e');
+      }
+
+      // Mendengarkan pesan real-time dengan pendekatan listener
+      ChatService.addMessageListener(_handleNewMessage);
+
+      // Tambahkan listener untuk update status konsultasi (termasuk penutupan konsultasi)
+      ChatService.addStatusUpdateListener(_handleStatusUpdate);
+
+      // Mark messages as read when chat is opened
+      if (widget.doctorId != null) {
+        ChatService.markMessagesAsReadForUser(widget.doctorId!);
+      }
+
+      // Update unread message count in notification tracker
+      if (widget.doctorId != null) {
+        // Clear any unread notifications for this user
+        NotificationTrackerService().markAsRead(widget.doctorId!);
+      }
+    } catch (e) {
+      debugPrint('Error in _initializeChat: $e');
+    } finally {
+      if (mounted) {
         setState(() {
-          _messages = []; // Kosongkan pesan karena tidak ada konsultasi aktif
           _isLoading = false;
         });
       }
-    } catch (e) {
-      debugPrint('Failed to open consultation session: $e');
-      setState(() {
-        _isLoading = false;
-      });
-    }
-
-    // Mendengarkan pesan real-time dengan pendekatan listener
-    ChatService.addMessageListener(_handleNewMessage);
-
-    // Tambahkan listener untuk update status konsultasi (termasuk penutupan konsultasi)
-    ChatService.addStatusUpdateListener(_handleStatusUpdate);
-
-    // Muat riwayat pesan dari API SEKALI SAJA saat inisialisasi
-    // untuk memberikan konteks pesan sebelumnya
-    try {
-      // Ambil ID konsultasi aktif
-      List<ConsultationModel.Consultation> activeConsultations =
-          await ChatService.getActiveConsultations();
-      ConsultationModel.Consultation? activeConsultation;
-      for (var consultation in activeConsultations) {
-        if (consultation.patient?.user?.id == widget.doctorId) {
-          activeConsultation = consultation;
-          break;
-        }
-      }
-
-      List<Message> initialMessages = [];
-      if (activeConsultation != null &&
-          activeConsultation.consultationId != null) {
-        // Ambil pesan berdasarkan consultation_id
-        initialMessages = await ChatService.getMessagesByConsultation(
-          activeConsultation.consultationId!,
-        );
-      } else {
-        // Jika tidak ada konsultasi aktif, ambil pesan umum
-        initialMessages = await ChatService.getMessages(widget.doctorId!);
-      }
-
-      // Filter dan urutkan pesan
-      initialMessages = ChatService.removeDuplicateMessages(initialMessages);
-      initialMessages.sort((a, b) {
-        DateTime timeA = DateTime.parse(
-          a.timestamp ?? DateTime.now().toIso8601String(),
-        );
-        DateTime timeB = DateTime.parse(
-          b.timestamp ?? DateTime.now().toIso8601String(),
-        );
-        return timeA.compareTo(timeB);
-      });
-
-      if (mounted) {
-        setState(() {
-          _messages = initialMessages;
-        });
-      }
-    } catch (e) {
-      debugPrint('Gagal memuat riwayat pesan awal: $e');
-      // Tetap lanjutkan dan gunakan _loadMessages untuk menampilkan pesan kosong jika perlu
-    }
-
-    // Mark messages as read when chat is opened
-    if (widget.doctorId != null) {
-      ChatService.markMessagesAsReadForUser(widget.doctorId!);
-    }
-
-    // Update unread message count in notification tracker
-    if (widget.doctorId != null) {
-      // Clear any unread notifications for this user
-      NotificationTrackerService().markAsRead(widget.doctorId!);
     }
   }
 
@@ -437,23 +388,33 @@ class _ChatScreenState extends State<ChatScreen> {
       final timestampStr = messageData['timestamp'];
       // Pastikan _currentUserId sudah diinisialisasi
       if (_currentUserId == null) {
-        debugPrint('_currentUserId belum diinisialisasi');
+        debugPrint('⚠️ [Doctor Chat] _currentUserId belum diinisialisasi');
         return;
       }
+
+      debugPrint('📨 [Doctor Chat] Received message: $messageData');
+
+      // Konversi ID ke String untuk perbandingan aman
+      final senderIdStr = senderId.toString();
+      final receiverIdStr = receiverId.toString();
+      final currentUserIdStr = _currentUserId.toString();
+      final patientIdStr = widget.doctorId
+          .toString(); // widget.doctorId adalah ID Pasien
 
       // Hanya proses pesan jika itu dari pasien yang sedang diajak chat (dan bukan dari pengguna saat ini)
       // Atau pesan dikirim ke pengguna saat ini (tapi dari pasien)
       final isFromPatient =
-          widget.doctorId != null && senderId == widget.doctorId;
-      final isToCurrentUser = receiverId == _currentUserId;
+          widget.doctorId != null && senderIdStr == patientIdStr;
+      final isToCurrentUser = receiverIdStr == currentUserIdStr;
 
       if (isFromPatient && isToCurrentUser) {
+        debugPrint('✅ [Doctor Chat] Accepting message from patient');
         // Ambil konsultasi aktif saat ini
         List<ConsultationModel.Consultation> activeConsultations =
             await ChatService.getActiveConsultations();
         ConsultationModel.Consultation? activeConsultation;
         for (var consultation in activeConsultations) {
-          if (consultation.patient?.user?.id == widget.doctorId) {
+          if (consultation.patient?.user?.id.toString() == patientIdStr) {
             activeConsultation = consultation;
             break;
           }
@@ -468,13 +429,16 @@ class _ChatScreenState extends State<ChatScreen> {
             activeConsultation != null &&
             activeConsultation.consultationId != null) {
           isFromActiveConsultation =
-              messageData['consultation_id'] ==
-              activeConsultation.consultationId;
+              messageData['consultation_id'].toString() ==
+              activeConsultation.consultationId.toString();
         }
 
         if (!isFromActiveConsultation) {
+          debugPrint(
+            '⚠️ [Doctor Chat] Message flagged as not from active consultation but ACCEPTING for debugging',
+          );
           // Jika pesan tidak dari konsultasi aktif, abaikan
-          return;
+          // return;
         }
 
         // Buat pesan baru dari data yang diterima
@@ -496,32 +460,76 @@ class _ChatScreenState extends State<ChatScreen> {
 
         // Tambahkan langsung ke state tanpa pengecekan duplikat untuk sekarang
         if (mounted && !_isSessionEnded) {
-          setState(() {
-            _messages.add(receivedMessage);
-          });
+          // Check for duplicates before adding
+          bool exists = _messages.any((msg) => msg.id == receivedMessage.id);
+          if (!exists) {
+            setState(() {
+              _messages.add(receivedMessage);
+            });
+          }
         }
-      } else if (senderId == _currentUserId && receiverId == widget.doctorId) {
+      } else if (senderIdStr == currentUserIdStr &&
+          receiverIdStr == patientIdStr) {
+        debugPrint('🔄 [Doctor Chat] Updating status of sent message (echo)');
         // Ini adalah pesan yang dikirim dari dokter ke pasien dan di-echo oleh server WebSocket
         // Di sini kita bisa memperbarui status pesan lokal yang sudah dikirim sebelumnya
         final sentMessageId = messageData['id'];
-        if (sentMessageId != null) {
-          // Pastikan ID pesan tidak null
-          final messageIndex = _messages.indexWhere(
-            (msg) =>
-                msg.senderId == _currentUserId &&
-                msg.receiverId == widget.doctorId &&
-                msg.message == content &&
-                msg.status !=
-                    'sent', // Hanya update jika belum dalam status 'sent'
+        final messageType = messageData['type'] ?? 'text';
+
+        // Jika ini adalah pesan resep ('prescription_link'), tambahkan ke UI agar dokter bisa melihatnya
+        if (messageType == 'prescription_link') {
+          // Buat pesan baru dari echo data dan tambahkan ke UI dokter
+          final timestamp = messageData['timestamp'] != null
+              ? DateTime.parse(messageData['timestamp'])
+              : DateTime.now();
+
+          final echoedMessage = Message(
+            id: sentMessageId,
+            senderId: senderId,
+            receiverId: receiverId,
+            message: content,
+            type: messageType, // Gunakan type dari data
+            timestamp: messageData['timestamp'],
+            isRead: messageData['is_read'],
+            senderName:
+                messageData['sender_name'] ??
+                messageData['sender_username'] ??
+                'Unknown',
+            isReceived: false, // Ini adalah pesan yang dikirim oleh dokter
+            status: 'sent', // Status echo dari server
           );
 
-          if (messageIndex != -1 && mounted && !_isSessionEnded) {
+          // Tambahkan pesan ke UI jika belum ada di daftar (untuk pesan resep baru)
+          final existingIndex = _messages.indexWhere(
+            (msg) => msg.id != null && msg.id == sentMessageId,
+          );
+
+          if (existingIndex == -1 && mounted && !_isSessionEnded) {
             setState(() {
-              _messages[messageIndex] = _messages[messageIndex].copyWith(
-                id: sentMessageId,
-                status: 'sent', // Perbarui status menjadi 'sent'
-              );
+              _messages.add(echoedMessage);
             });
+          }
+        } else {
+          // Untuk pesan biasa, hanya update status pesan lokal yang sudah dikirim sebelumnya
+          if (sentMessageId != null) {
+            // Pastikan ID pesan tidak null
+            final messageIndex = _messages.indexWhere(
+              (msg) =>
+                  msg.senderId == _currentUserId &&
+                  msg.receiverId == widget.doctorId &&
+                  msg.message == content &&
+                  msg.status !=
+                      'sent', // Hanya update jika belum dalam status 'sent'
+            );
+
+            if (messageIndex != -1 && mounted && !_isSessionEnded) {
+              setState(() {
+                _messages[messageIndex] = _messages[messageIndex].copyWith(
+                  id: sentMessageId,
+                  status: 'sent', // Perbarui status menjadi 'sent'
+                );
+              });
+            }
           }
         }
       }
@@ -779,36 +787,115 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Fungsi untuk menampilkan dialog setelah sesi diakhiri
   void _showSessionEndedDialog(BuildContext context) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: false,
+      isDismissible: false, // Mencegah pengguna menutup popup dengan swipe
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Sesi Berhasil Diakhiri'),
-          content: const Text(
-            'Anda telah mengakhiri sesi konsultasi. Apakah Anda ingin kembali ke halaman konsultasi?',
+        return Container(
+          padding: EdgeInsets.fromLTRB(24.0, 32.0, 24.0, 24.0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Tutup dialog
-              },
-              child: const Text('Nanti Saja'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Tutup dialog
-                Navigator.pop(
-                  context,
-                ); // Kembali ke halaman sebelumnya (halaman konsultasi)
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF3B30),
-                foregroundColor: Colors.white,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon untuk sesi diakhiri
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Color(
+                    0xFFFFE6E6,
+                  ), // Warna latar merah muda untuk konsistensi tema
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.cancel,
+                  size: 60,
+                  color: Color(0xFFD32F2F), // Warna merah untuk penutupan sesi
+                ),
               ),
-              child: const Text('Kembali'),
-            ),
-          ],
+
+              SizedBox(height: 24.0),
+
+              // Judul popup
+              Text(
+                'Sesi Berhasil\nDitutup',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'InstrumentSans',
+                  color: Colors.black,
+                  height: 1.2,
+                ),
+              ),
+
+              SizedBox(height: 12.0),
+
+              // Pesan tambahan
+              Text(
+                'Anda telah mengakhiri sesi konsultasi dengan pasien',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontFamily: 'InstrumentSans',
+                ),
+              ),
+
+              SizedBox(height: 32.0),
+
+              // Tombol "Kembali ke Konsultasi"
+              Container(
+                width: double.infinity,
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFFD32F2F),
+                      Color(0xFFFF6B6B),
+                    ], // Gradient merah
+                  ),
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: TextButton(
+                  onPressed: () {
+                    // Tutup popup dan kembali ke halaman sebelumnya
+                    Navigator.of(context).pop(); // Tutup bottom sheet
+                    Navigator.pop(
+                      context,
+                    ); // Kembali ke halaman sebelumnya (halaman konsultasi)
+                  },
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStateProperty.all<Color>(
+                      Colors.transparent,
+                    ),
+                    shadowColor: WidgetStateProperty.all(Colors.transparent),
+                    foregroundColor: WidgetStateProperty.all(Colors.white),
+                    shape: WidgetStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.0),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    'Kembali ke Konsultasi',
+                    style: TextStyle(
+                      fontFamily: 'InstrumentSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -869,6 +956,10 @@ class _ChatScreenState extends State<ChatScreen> {
                               isSeen: message.isRead ?? false,
                               type: message
                                   .type, // Pass message type to handle images properly
+                              receiverId: message
+                                  .receiverId, // Pass receiverId for consultation lookup
+                              senderId: message
+                                  .senderId, // Pass senderId for consultation lookup
                             );
                           },
                         ),
@@ -1036,16 +1127,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.partnerRole ?? 'Pasien',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
               ],
             ),
           ),
@@ -1190,29 +1271,37 @@ class _ChatScreenState extends State<ChatScreen> {
                 title: const Text('Buat Resep'),
                 onTap: () {
                   Navigator.pop(context);
-                  // Navigasi ke halaman pembuatan resep
-                  // Kita hanya menampilkan pesan karena ResepScreen mungkin belum diimplementasikan
-                  // atau tidak ditemukan di project ini
-                  if (widget.doctorId != null) {
-                    // Navigator.push(
-                    //   context,
-                    //   MaterialPageRoute(
-                    //     builder: (context) => ResepScreen(patientId: widget.doctorId),
-                    //   ),
-                    // );
-                    // Sementara menampilkan snackbar untuk menunjukkan bahwa fitur ini akan datang
+                  // Validate patient ID before navigation
+                  print("=== CEK DATA DARI CHAT ===");
+                  print("1. ID Pasien (widget.doctorId): ${widget.doctorId}");
+                  print(
+                    "2. ID Konsultasi (_activeConsultationId): $_activeConsultationId",
+                  );
+                  print("============================");
+                  if (widget.doctorId == null || widget.doctorId! <= 0) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text(
-                          'Fitur pembuatan resep akan segera hadir',
-                        ),
-                        backgroundColor: Colors.blue,
+                        content: Text('ID Pasien tidak valid'),
+                        backgroundColor: Colors.red,
                       ),
                     );
+                    return;
                   }
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PrescriptionScreen(
+                        patientId:
+                            widget.doctorId, // Jika doctorId adalah ID Pasien
+                        patientName: widget.partnerName,
+                        consultationId: _activeConsultationId,
+                        patientBirthDate: widget.patientBirthDate,
+                      ),
+                    ),
+                  );
                 },
               ),
-              // Tambahkan opsi lain jika diperlukan
             ],
           ),
         );
@@ -1227,6 +1316,8 @@ class ChatBubble extends StatelessWidget {
   final bool isMe;
   final bool isSeen;
   final String? type; // Add type parameter to handle different message types
+  final int? receiverId; // Add receiverId parameter for consultation lookup
+  final int? senderId; // Add senderId parameter for consultation lookup
 
   const ChatBubble({
     super.key,
@@ -1235,13 +1326,17 @@ class ChatBubble extends StatelessWidget {
     required this.isMe,
     this.isSeen = false,
     this.type, // Add type parameter
+    this.receiverId, // Add receiverId parameter
+    this.senderId, // Add senderId parameter
   });
 
   @override
   Widget build(BuildContext context) {
     DateTime timestamp;
     try {
-      timestamp = time.isNotEmpty ? DateTime.parse(time) : DateTime.now();
+      timestamp = time.isNotEmpty
+          ? DateTime.parse(time).toLocal()
+          : DateTime.now();
     } catch (_) {
       timestamp = DateTime.now();
     }
@@ -1258,7 +1353,7 @@ class ChatBubble extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: isMe ? const Color(0xFFC3E7FD) : Colors.white,
+          color: isMe ? const Color(0xFF2158A1) : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
@@ -1281,54 +1376,149 @@ class ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (type == 'image')
-              // Display image if message type is image
-              Container(
-                constraints: BoxConstraints(
-                  maxWidth: 200, // Max width of image
-                  maxHeight: 200, // Max height of image
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.network(
-                    text, // URL of the image is in text field
-                    fit: BoxFit.contain,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Container(
-                        width: 100,
-                        height: 100,
-                        child: const Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
+            // Conditional widgets using spread operators
+            ...[
+              if (type == 'image')
+                // Display image if message type is image
+                Container(
+                  constraints: BoxConstraints(
+                    maxWidth: 200, // Max width of image
+                    maxHeight: 200, // Max height of image
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.network(
+                      text, // URL of the image is in text field
+                      fit: BoxFit.contain,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          width: 100,
+                          height: 100,
+                          child: const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.broken_image,
+                            color: Colors.grey,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                )
+              else if (type == 'prescription_link')
+                // Display prescription link message
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.purple[50],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.purple[200]!, width: 1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.medical_services,
+                            color: Colors.purple,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isMe ? 'Resep Tersedia' : 'Resep Baru Tersedia',
+                              style: TextStyle(
+                                color: Colors.purple[700],
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isMe
+                            ? 'Anda telah membuat resep untuk pasien. Tekan untuk melihat detail resep.'
+                            : 'Dokter telah membuat resep untuk Anda. Tekan untuk melihat detail resep.',
+                        style: TextStyle(
+                          color: Colors.purple[600],
+                          fontSize: 12,
                         ),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[300],
-                          borderRadius: BorderRadius.circular(16),
+                      ),
+                      const SizedBox(height: 8),
+                      // Clickable button to navigate to prescription detail
+                      InkWell(
+                        onTap: () {
+                          // Navigate to prescription list screen
+                          // For doctor, this should show the prescriptions created for this patient
+                          // For now, we'll navigate to the prescription list
+                          Navigator.pushNamed(context, '/resep');
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.purple[100],
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.purple[300]!),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Lihat Resep',
+                                style: TextStyle(
+                                  color: Colors.purple[700],
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 12,
+                                color: Colors.purple,
+                              ),
+                            ],
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.broken_image,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
+                      ),
+                    ],
+                  ),
+                )
+              else
+                // Display text if message type is not image or prescription
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      color: isMe
+                          ? Color.fromARGB(221, 255, 255, 255)
+                          : Colors.black,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-              )
-            else
-              // Display text if message type is not image
-              Padding(
-                padding: const EdgeInsets.only(left: 12, right: 8, top: 8),
-                child: Text(
-                  text,
-                  style: const TextStyle(color: Colors.black87, fontSize: 15),
-                ),
-              ),
+            ],
             Padding(
               padding: const EdgeInsets.only(right: 8, bottom: 4, top: 2),
               child: Row(
@@ -1336,7 +1526,12 @@ class ChatBubble extends StatelessWidget {
                 children: [
                   Text(
                     timeString,
-                    style: TextStyle(color: Colors.grey[600], fontSize: 11),
+                    style: TextStyle(
+                      color: isMe
+                          ? Color.fromARGB(221, 212, 212, 212)
+                          : const Color.fromARGB(255, 35, 35, 35),
+                      fontSize: 11,
+                    ),
                   ),
                   if (isMe) ...[
                     const SizedBox(width: 4),

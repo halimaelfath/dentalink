@@ -6,7 +6,12 @@ import '../../features/patient/article/presentation/pages/article_show.dart';
 
 class ArticleCard extends StatefulWidget {
   final ArticleModel data;
-  const ArticleCard({super.key, required this.data});
+  final bool showSaveButton;
+  const ArticleCard({
+    super.key, 
+    required this.data, 
+    this.showSaveButton = true
+  });
 
   @override
   State<ArticleCard> createState() => _ArticleCardState();
@@ -114,7 +119,10 @@ class _ArticleCardState extends State<ArticleCard> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => DetailArtikelScreen(article: widget.data),
+            builder: (context) => DetailArtikelScreen(
+              article: widget.data,
+              showActionButtons: widget.showSaveButton,
+            ),
           ),
         );
       },
@@ -213,15 +221,17 @@ class _ArticleCardState extends State<ArticleCard> {
                           SizedBox(width: 12), 
                           
                           // GESTURE DETECTOR DALAM (KHUSUS ICON SIMPAN)
-                          GestureDetector(
-                            onTap: _handleToggleSave, 
-                            child: Icon(
-                              isSaved ? Icons.bookmark : Icons.bookmark_border,
-                              color: Color(0xFF2158A1),
-                              size: 24,
+                          if (widget.showSaveButton) ...[
+                            SizedBox(width: 12),
+                            GestureDetector(
+                              onTap: _handleToggleSave,
+                              child: Icon(
+                                isSaved ? Icons.bookmark : Icons.bookmark_border,
+                                color: Color(0xFF2158A1),
+                                size: 24,
+                              ),
                             ),
-                          )
-                          // ---------------------------------------------
+                          ],
                         ],
                       ),
                     ],

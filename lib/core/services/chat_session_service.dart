@@ -39,7 +39,8 @@ class ChatSessionService {
     final key = '${_offlineMessagesKey}_$userId';
     
     String? offlineMessagesJson = prefs.getString(key);
-    List<dynamic> offlineMessages = offlineMessagesJson != null ? json.decode(offlineMessagesJson) : [];
+    if (offlineMessagesJson == null) return;
+    List<dynamic> offlineMessages = json.decode(offlineMessagesJson);
     
     offlineMessages.add(message.toJson());
     
@@ -52,11 +53,10 @@ class ChatSessionService {
     final key = '${_offlineMessagesKey}_$userId';
     
     String? offlineMessagesJson = prefs.getString(key);
-    if (offlineMessagesJson != null) {
-      final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
-      return messagesJson.map((json) => Message.fromJson(json)).toList();
-    }
-    
+    if (offlineMessagesJson == null) return [];
+    final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
+    return messagesJson.map((json) => Message.fromJson(json)).toList();
+      
     return [];
   }
 

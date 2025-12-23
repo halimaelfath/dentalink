@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
-import 'home_screen.dart'; 
-import 'consultation.dart'; 
-import 'profile_screen.dart'; 
+import 'home_screen.dart';
+import 'consultation.dart';
+import 'profile_screen.dart';
 // import '../statistics/statistics_screen.dart';
 // Import service untuk notifikasi (Red Dot)
 import 'package:dentalink/core/services/notification_tracker_service.dart';
@@ -32,10 +32,7 @@ class _DoctorMainPageState extends State<DoctorMainPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: widgetOptions,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: widgetOptions),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -55,29 +52,29 @@ class _DoctorMainPageState extends State<DoctorMainPage> {
             children: [
               // 1. Home
               _buildNavItem(
-                icon: Icons.home_outlined, 
-                activeIcon: Icons.home, 
-                label: 'Home', 
-                index: 0
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home,
+                label: 'Home',
+                index: 0,
               ),
-              
+
               // 2. Statistik
               _buildNavItem(
                 icon: Icons.query_stats_outlined,
                 activeIcon: Icons.query_stats,
-                label: 'Statistik', 
-                index: 1
+                label: 'Statistik',
+                index: 1,
               ),
-              
+
               // 3. Konsultasi (Custom Image + Red Dot)
               _buildNavItemWithToothIcon('Konsultasi', 2),
-              
+
               // 4. Profil
               _buildNavItem(
-                icon: Icons.person_outline_rounded, 
-                activeIcon: Icons.person_rounded, 
-                label: 'Profil', 
-                index: 3
+                icon: Icons.person_outline_rounded,
+                activeIcon: Icons.person_rounded,
+                label: 'Profil',
+                index: 3,
               ),
             ],
           ),
@@ -104,108 +101,119 @@ class _DoctorMainPageState extends State<DoctorMainPage> {
             onTap: () => _onItemTapped(index),
             behavior: HitTestBehavior.opaque,
             child: Center(
-              child: isSelected 
-              // --- STATE SELECTED ---
-              ? Container(
-                  width: 70.0,
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.circular(16.0),
-                  ),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
+              child: isSelected
+                  // --- STATE SELECTED ---
+                  ? Container(
+                      width: 70.0,
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                        borderRadius: BorderRadius.circular(16.0),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
                         children: [
-                          SvgPicture.asset(
-                            'assets/navbar/tooth.svg', 
-                            width: 24.0,
-                            height: 24.0,
-                            colorFilter: const ColorFilter.mode(
-                              Colors.white, 
-                              BlendMode.srcIn
-                            ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(
+                                'assets/navbar/tooth.svg',
+                                width: 24.0,
+                                height: 24.0,
+                                colorFilter: const ColorFilter.mode(
+                                  Colors.white,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.0,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
+                          if (showRedDot)
+                            Positioned(
+                              right: 12,
+                              top: -2,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    )
+                  // --- STATE UNSELECTED ---
+                  : Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SvgPicture.asset(
+                              'assets/navbar/tooth_outline.svg',
+                              width: 26.0,
+                              height: 26.0,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.black,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
                               label,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.0,
-                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                                fontSize: 12.0,
                               ),
                               maxLines: 1,
                             ),
-                          ),
-                        ],
-                      ),
-                      if (showRedDot)
-                        Positioned(
-                          right: 12, 
-                          top: -2,
-                          child: Container(
-                            width: 10, height: 10,
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
+                          ],
+                        ),
+                        if (showRedDot)
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                )
-              // --- STATE UNSELECTED ---
-              : Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SvgPicture.asset(
-                          'assets/navbar/tooth_outline.svg', 
-                          width: 26.0,
-                          height: 26.0,
-                          colorFilter: const ColorFilter.mode(
-                            Colors.black, 
-                            BlendMode.srcIn
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          label,
-                          style: const TextStyle(color: Colors.black, fontSize: 12.0),
-                          maxLines: 1,
-                        ),
                       ],
                     ),
-                    if (showRedDot)
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          width: 10, height: 10,
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.5),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
             ),
           ),
         );
@@ -227,54 +235,57 @@ class _DoctorMainPageState extends State<DoctorMainPage> {
         onTap: () => _onItemTapped(index),
         behavior: HitTestBehavior.opaque,
         child: Center(
-          child: isSelected 
-          // --- STATE SELECTED ---
-          ? Container(
-              width: 70.0, // LEBAR FIXED: Membuat kotak biru tidak melebar
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(16.0),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(activeIcon, color: Colors.white, size: 24.0),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
+          child: isSelected
+              // --- STATE SELECTED ---
+              ? Container(
+                  width: 70.0, // LEBAR FIXED: Membuat kotak biru tidak melebar
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(16.0),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(activeIcon, color: Colors.white, size: 24.0),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              // --- STATE UNSELECTED ---
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: Colors.black, size: 26.0),
+                    const SizedBox(height: 4),
+                    Text(
                       label,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.0,
-                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                        fontSize: 12.0,
                       ),
                       maxLines: 1,
                     ),
-                  ),
-                ],
-              ),
-            )
-          // --- STATE UNSELECTED ---
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.black, size: 26.0),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: const TextStyle(color: Colors.black, fontSize: 12.0),
-                  maxLines: 1,
+                  ],
                 ),
-              ],
-            ),
         ),
       ),
     );
