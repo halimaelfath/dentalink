@@ -82,4 +82,9 @@ class ApiConstants {
 
   // Notification endpoints
   static const String notificationsEndpoint = '/notifications';
+
+  // Doctor booking endpoints
+  static const String doctorBookingEndpoint = '/doctor/bookings';
+  static const String doctorBookingTodayEndpoint = '/doctor/bookings/today';
+  static String doctorBookingDetailEndpoint(int id) => '/doctor/bookings/$id';
 }
