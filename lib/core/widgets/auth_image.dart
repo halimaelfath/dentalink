@@ -10,13 +10,13 @@ class AuthImage extends StatefulWidget {
   final double? height;
 
   const AuthImage({
-    Key? key,
+    super.key,
     required this.imageUrl,
     this.authToken,
     this.fit = BoxFit.cover,
     this.width,
     this.height,
-  }) : super(key: key);
+  });
 
   @override
   State<AuthImage> createState() => _AuthImageState();
@@ -124,7 +124,7 @@ class _AuthImageState extends State<AuthImage> {
       future: _imageFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Container(
+          return SizedBox(
             width: widget.width ?? 100,
             height: widget.height ?? 100,
             child: const Center(

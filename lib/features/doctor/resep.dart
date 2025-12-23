@@ -128,8 +128,18 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
   String _getMonthName(int month) {
     const months = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
     return (month >= 1 && month <= 12) ? months[month - 1] : '';
   }
@@ -173,7 +183,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       String frequency = row['frequency']!.text.trim();
       String duration = row['duration']!.text.trim();
 
-      if (medicationName.isEmpty || dosage.isEmpty || frequency.isEmpty || duration.isEmpty) {
+      if (medicationName.isEmpty ||
+          dosage.isEmpty ||
+          frequency.isEmpty ||
+          duration.isEmpty) {
         _showError("Obat #${i + 1}: Semua kolom wajib diisi!");
         return;
       }
@@ -200,7 +213,8 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
     try {
       final token = _authService.getAccessToken();
-      if (token == null || token.isEmpty) throw Exception("Sesi habis, login ulang.");
+      if (token == null || token.isEmpty)
+        throw Exception("Sesi habis, login ulang.");
 
       bool prescriptionCreated = await _resepService.createResepStructured(
         token: token,
@@ -217,7 +231,8 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           String prescriptionSummary = "Resep baru telah dibuat:\n";
           for (int i = 0; i < itemsToSend.length; i++) {
             var item = itemsToSend[i];
-            prescriptionSummary += "- ${item['medication_name']} ${item['dosage']} (${item['frequency']}, ${item['duration']})\n";
+            prescriptionSummary +=
+                "- ${item['medication_name']} ${item['dosage']} (${item['frequency']}, ${item['duration']})\n";
           }
 
           if (_notesController.text.trim().isNotEmpty) {
@@ -236,7 +251,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Resep berhasil dikirim!'), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text('Resep berhasil dikirim!'),
+              backgroundColor: Colors.green,
+            ),
           );
 
           // Kembali ke chat screen setelah sukses
@@ -247,7 +265,12 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Resep berhasil dibuat, tetapi pesan link gagal dikirim ke chat'), backgroundColor: Colors.orange),
+            const SnackBar(
+              content: Text(
+                'Resep berhasil dibuat, tetapi pesan link gagal dikirim ke chat',
+              ),
+              backgroundColor: Colors.orange,
+            ),
           );
 
           // Tetap kembali ke chat screen karena resep berhasil dibuat
@@ -259,7 +282,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
     } catch (e) {
       String errorMessage = "Gagal mengirim resep.";
       if (e.toString().contains("ApiException")) {
-         errorMessage = e.toString();
+        errorMessage = e.toString();
       }
       if (mounted) _showError(errorMessage);
     } finally {
@@ -287,7 +310,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FB),
       appBar: AppBar(
-        title: const Text("Buat Resep", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w600)),
+        title: const Text(
+          "Buat Resep",
+          style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w600),
+        ),
         backgroundColor: const Color(0xFFF8F9FB),
         elevation: 0,
         leading: IconButton(
@@ -303,12 +329,31 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blue,
                   disabledBackgroundColor: Colors.grey.shade300,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                 ),
                 child: _isLoading
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text("Kirim", style: GoogleFonts.instrumentSans(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Text(
+                        "Kirim",
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -328,11 +373,21 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start, // Rata kiri
                   children: [
-                    Text("Klinik Gigi DentaLink", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.bold, fontSize: 18, color: const Color(0xFF2158A1))),
+                    Text(
+                      "Klinik Gigi DentaLink",
+                      style: GoogleFonts.instrumentSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: const Color(0xFF2158A1),
+                      ),
+                    ),
                     const Divider(height: 20, thickness: 0.5),
                     _buildInfoRow("Dokter", _doctorName ?? "Loading..."),
                     const SizedBox(height: 10),
-                    _buildInfoRow("Tanggal", "${DateTime.now().day} ${_getMonthName(DateTime.now().month)} ${DateTime.now().year}"),
+                    _buildInfoRow(
+                      "Tanggal",
+                      "${DateTime.now().day} ${_getMonthName(DateTime.now().month)} ${DateTime.now().year}",
+                    ),
                   ],
                 ),
               ),
@@ -341,15 +396,17 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
               // --- DATA PASIEN (FIXED) ---
               Container(
-                width: double.infinity, // ✅ FIX: Memaksa container memenuhi lebar layar
+                width: double
+                    .infinity, // ✅ FIX: Memaksa container memenuhi lebar layar
                 padding: const EdgeInsets.all(16),
                 decoration: _boxDecoration(),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start, // ✅ FIX: Konten rata kiri
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start, // ✅ FIX: Konten rata kiri
                   children: [
-                    _buildInfoRow("Nama Pasien", ": $displayName"),
+                    _buildInfoRow("Nama Pasien", "$displayName"),
                     const SizedBox(height: 8),
-                    _buildInfoRow("Umur", ": $displayAge"),
+                    _buildInfoRow("Umur", "$displayAge"),
                   ],
                 ),
               ),
@@ -359,7 +416,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
               // --- DIAGNOSIS ---
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: _boxDecoration(),
                 child: TextField(
                   controller: _diagnosisController,
@@ -367,7 +427,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                   style: GoogleFonts.instrumentSans(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: "Masukkan diagnosis awal di sini...",
-                    hintStyle: GoogleFonts.instrumentSans(color: Colors.grey[400]),
+                    hintStyle: GoogleFonts.instrumentSans(
+                      color: Colors.grey[400],
+                    ),
                     border: InputBorder.none,
                   ),
                 ),
@@ -375,7 +437,14 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
               const SizedBox(height: 20),
 
-              Text("Daftar Obat", style: GoogleFonts.instrumentSans(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              Text(
+                "Daftar Obat",
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
               const SizedBox(height: 10),
 
               // --- LIST OBAT ---
@@ -383,7 +452,8 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _medicineControllers.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 15),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 15),
                 itemBuilder: (context, index) => _buildPrescriptionItem(index),
               ),
 
@@ -393,12 +463,28 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
               Center(
                 child: TextButton.icon(
                   onPressed: _addMedicineRow,
-                  icon: const Icon(Icons.add_circle_outline, color: Color(0xFF2158A1)),
-                  label: Text("Tambah Obat Lain", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 15, color: const Color(0xFF2158A1))),
+                  icon: const Icon(
+                    Icons.add_circle_outline,
+                    color: Color(0xFF2158A1),
+                  ),
+                  label: Text(
+                    "Tambah Obat Lain",
+                    style: GoogleFonts.instrumentSans(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: const Color(0xFF2158A1),
+                    ),
+                  ),
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 20,
+                    ),
                     backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2158A1))),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: const BorderSide(color: Color(0xFF2158A1)),
+                    ),
                   ),
                 ),
               ),
@@ -406,11 +492,21 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
               const SizedBox(height: 20),
 
               // --- CATATAN DOKTER ---
-              Text("Catatan Tambahan (Opsional)", style: GoogleFonts.instrumentSans(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              Text(
+                "Catatan Tambahan (Opsional)",
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity, // Memastikan lebar penuh
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: _boxDecoration(),
                 child: TextField(
                   controller: _notesController,
@@ -418,7 +514,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                   style: GoogleFonts.instrumentSans(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: "Tulis instruksi khusus untuk pasien di sini...",
-                    hintStyle: GoogleFonts.instrumentSans(color: Colors.grey[400]),
+                    hintStyle: GoogleFonts.instrumentSans(
+                      color: Colors.grey[400],
+                    ),
                     border: InputBorder.none,
                   ),
                 ),
@@ -444,7 +542,14 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("Obat #${index + 1}", style: GoogleFonts.instrumentSans(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF2158A1))),
+              Text(
+                "Obat #${index + 1}",
+                style: GoogleFonts.instrumentSans(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: const Color(0xFF2158A1),
+                ),
+              ),
               if (_medicineControllers.length > 1)
                 InkWell(
                   onTap: () => _removeMedicineRow(index),
@@ -453,23 +558,50 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
             ],
           ),
           const Divider(height: 20),
-          _buildTextField("Nama Obat", "Contoh: Paracetamol", _medicineControllers[index]['medication_name']!),
+          _buildTextField(
+            "Nama Obat",
+            "Contoh: Paracetamol",
+            _medicineControllers[index]['medication_name']!,
+          ),
           const SizedBox(height: 12),
-          _buildTextField("Dosis", "Contoh: 500mg", _medicineControllers[index]['dosage']!),
+          _buildTextField(
+            "Dosis",
+            "Contoh: 500mg",
+            _medicineControllers[index]['dosage']!,
+          ),
           const SizedBox(height: 12),
-          _buildTextField("Frekuensi", "Contoh: 3x sehari", _medicineControllers[index]['frequency']!),
+          _buildTextField(
+            "Frekuensi",
+            "Contoh: 3x sehari",
+            _medicineControllers[index]['frequency']!,
+          ),
           const SizedBox(height: 12),
-          _buildTextField("Durasi", "Contoh: 3 hari", _medicineControllers[index]['duration']!),
+          _buildTextField(
+            "Durasi",
+            "Contoh: 3 hari",
+            _medicineControllers[index]['duration']!,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTextField(String label, String hint, TextEditingController controller) {
+  Widget _buildTextField(
+    String label,
+    String hint,
+    TextEditingController controller,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.instrumentSans(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[700])),
+        Text(
+          label,
+          style: GoogleFonts.instrumentSans(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[700],
+          ),
+        ),
         const SizedBox(height: 6),
         Container(
           height: 45,
@@ -481,10 +613,16 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           ),
           child: TextField(
             controller: controller,
-            style: GoogleFonts.instrumentSans(fontSize: 14, color: Colors.black87),
+            style: GoogleFonts.instrumentSans(
+              fontSize: 14,
+              color: Colors.black87,
+            ),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: GoogleFonts.instrumentSans(fontSize: 13, color: Colors.grey[400]),
+              hintStyle: GoogleFonts.instrumentSans(
+                fontSize: 13,
+                color: Colors.grey[400],
+              ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.only(bottom: 7),
             ),
@@ -498,9 +636,22 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: GoogleFonts.instrumentSans(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[700])),
+        Text(
+          title,
+          style: GoogleFonts.instrumentSans(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey[700],
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: GoogleFonts.instrumentSans(fontSize: 14, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: GoogleFonts.instrumentSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -510,7 +661,13 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: Colors.grey.shade300),
-      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 6, offset: const Offset(0, 2))],
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.02),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
+        ),
+      ],
     );
   }
 }

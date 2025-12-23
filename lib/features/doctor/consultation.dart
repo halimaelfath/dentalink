@@ -252,7 +252,7 @@ class _KonsultasiState extends State<Konsultasi>
           if (userId != null) {
             patientUser = User(
               id: userId,
-              name: 'Pasien #${userId}', // Fallback name
+              name: 'Pasien #$userId', // Fallback name
               email: 'No Email',
               role: 'patient',
               isOnline: false,
