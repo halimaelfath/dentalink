@@ -41,19 +41,31 @@ class ApiService {
         // Sukses: Kembalikan isi body (JSON)
         return body;
       case 400:
-        throw ApiException(body['message'] ?? 'Bad Request', response.statusCode);
+        throw ApiException(
+          body['message'] ?? 'Bad Request',
+          response.statusCode,
+        );
       case 401:
       case 403:
-        throw ApiException(body['message'] ?? 'Unauthorized', response.statusCode);
+        throw ApiException(
+          body['message'] ?? 'Unauthorized',
+          response.statusCode,
+        );
       case 404:
         throw ApiException(body['message'] ?? 'Not Found', response.statusCode);
       case 500:
-        throw ApiException(body['message'] ?? 'Server Error', response.statusCode);
+        throw ApiException(
+          body['message'] ?? 'Server Error',
+          response.statusCode,
+        );
       default:
         // Jika kode error tidak dikenali, lempar ke private handler Anda yang lebih detail
         // atau throw error standar
         if (response.statusCode >= 400) {
-             throw ApiException(body['message'] ?? 'Terjadi kesalahan', response.statusCode);
+          throw ApiException(
+            body['message'] ?? 'Terjadi kesalahan',
+            response.statusCode,
+          );
         }
         return body;
     }
@@ -61,39 +73,6 @@ class ApiService {
   // ---------------------------------------------------------------------------
 
   // Helper method Private bawaan (Tetap ada untuk backward compatibility)
-  Map<String, dynamic> _handleResponse(http.Response response) {
-    final statusCode = response.statusCode;
-    Map<String, dynamic> body;
-
-    try {
-      body = json.decode(response.body);
-    } catch (e) {
-      throw ApiException('Terjadi kesalahan pada respons server', statusCode);
-    }
-
-    if (statusCode >= 200 && statusCode < 300) {
-      return body;
-    } else {
-      // Handle error response dari Laravel
-      if (body.containsKey('errors') && body['errors'] is Map) {
-        final errors = body['errors'] as Map<String, dynamic>;
-        final errorMessages = <String>[];
-        errors.forEach((key, value) {
-          if (value is List && value.isNotEmpty) {
-            errorMessages.add(value.first.toString());
-          }
-        });
-
-        final errorMessage = errorMessages.isNotEmpty
-            ? errorMessages.join(', ')
-            : (body['message'] ?? 'Terjadi kesalahan');
-        throw ApiException(errorMessage, statusCode);
-      }
-
-      final errorMessage = body['message'] ?? 'Terjadi kesalahan';
-      throw ApiException(errorMessage, statusCode);
-    }
-  }
 
   // Login
   Future<Map<String, dynamic>> login(String email, String password) async {

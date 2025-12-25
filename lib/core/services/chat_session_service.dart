@@ -5,7 +5,7 @@ import 'package:dentalink/core/models/message.dart';
 class ChatSessionService {
   static const String _sessionKey = 'active_chat_session';
   static const String _offlineMessagesKey = 'offline_messages';
-  
+
   // Membuka sesi chat dengan pengguna tertentu
   static Future<void> openSession(int userId, String userName) async {
     final prefs = await SharedPreferences.getInstance();
@@ -37,13 +37,13 @@ class ChatSessionService {
   static Future<void> saveOfflineMessage(int userId, Message message) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '${_offlineMessagesKey}_$userId';
-    
+
     String? offlineMessagesJson = prefs.getString(key);
     if (offlineMessagesJson == null) return;
     List<dynamic> offlineMessages = json.decode(offlineMessagesJson);
-    
+
     offlineMessages.add(message.toJson());
-    
+
     await prefs.setString(key, json.encode(offlineMessages));
   }
 
@@ -51,13 +51,11 @@ class ChatSessionService {
   static Future<List<Message>> getOfflineMessages(int userId) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '${_offlineMessagesKey}_$userId';
-    
+
     String? offlineMessagesJson = prefs.getString(key);
     if (offlineMessagesJson == null) return [];
     final List<dynamic> messagesJson = json.decode(offlineMessagesJson);
     return messagesJson.map((json) => Message.fromJson(json)).toList();
-      
-    return [];
   }
 
   // Menghapus pesan offline untuk user tertentu
@@ -71,7 +69,7 @@ class ChatSessionService {
   static Future<void> clearAllOfflineMessages() async {
     final prefs = await SharedPreferences.getInstance();
     final keysToRemove = <String>[];
-    
+
     // Dapatkan semua key yang relevan
     final allKeys = prefs.getKeys();
     for (String key in allKeys) {
@@ -79,7 +77,7 @@ class ChatSessionService {
         keysToRemove.add(key);
       }
     }
-    
+
     for (String key in keysToRemove) {
       await prefs.remove(key);
     }

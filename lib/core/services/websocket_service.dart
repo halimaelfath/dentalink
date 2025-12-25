@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dentalink/core/models/message.dart';
@@ -26,7 +27,7 @@ class WebSocketService {
   // Inisialisasi koneksi WebSocket
   static Future<void> connect() async {
     if (_isConnected) {
-      print('WebSocket already connected');
+      debugPrint('WebSocket already connected');
       return;
     }
 
@@ -36,13 +37,14 @@ class WebSocketService {
         prefs.getString('access_token') ?? prefs.getString('auth_token');
 
     if (token == null) {
-      print('No token found, cannot connect to WebSocket');
+      debugPrint('No token found, cannot connect to WebSocket');
       return;
     }
 
     try {
       // Connect ke WebSocket server
-      String websocketUrl = ServerConfig.websocketUrl; // Gunakan URL dari ServerConfig
+      String websocketUrl =
+          ServerConfig.websocketUrl; // Gunakan URL dari ServerConfig
 
       _socket = socket_io.io(
         websocketUrl,
@@ -59,7 +61,7 @@ class WebSocketService {
       );
 
       _socket!.onConnect((data) {
-        print('Connected to WebSocket server');
+        debugPrint('Connected to WebSocket server');
         _isConnected = true;
 
         // Kirim pesan offline yang tertunda
@@ -67,22 +69,22 @@ class WebSocketService {
       });
 
       _socket!.onDisconnect((data) {
-        print('Disconnected from WebSocket server: $data');
+        debugPrint('Disconnected from WebSocket server: $data');
         _isConnected = false;
       });
 
       _socket!.onConnectError((data) {
-        print('Connection error: $data');
+        debugPrint('Connection error: $data');
         _isConnected = false;
       });
 
       _socket!.on('connect_error', (data) {
-        print('Detailed connection error: $data');
+        debugPrint('Detailed connection error: $data');
         _isConnected = false;
       });
 
       _socket!.on('message_received', (data) {
-        print('Message received: $data');
+        debugPrint('Message received: $data');
 
         // Check if this is an incoming message (not sent by current user)
         // Using Future.microtask to handle async operation
@@ -119,7 +121,7 @@ class WebSocketService {
             _messageStreamController!.add(message);
           }
         } catch (e) {
-          print('Error parsing received message: $e');
+          debugPrint('Error parsing received message: $e');
           // Coba parsing manual jika struktur data berbeda
           try {
             // Buat pesan dengan struktur yang diterima dari websocket
@@ -141,14 +143,14 @@ class WebSocketService {
               _messageStreamController!.add(message);
             }
           } catch (parseError) {
-            print('Error creating message manually: $parseError');
+            debugPrint('Error creating message manually: $parseError');
           }
         }
       });
 
       // Tambahkan listener untuk status update
       _socket!.on('status_update', (data) {
-        print('Status update received: $data');
+        debugPrint('Status update received: $data');
         // Panggil semua listener status update jika ada
         // Misalnya listener untuk update status dokter di sisi pasien
         for (var listener in _statusUpdateListeners) {
@@ -158,7 +160,7 @@ class WebSocketService {
 
       // Tambahkan listener untuk notifikasi penutupan konsultasi
       _socket!.on('consultation_ended', (data) {
-        print('Consultation ended notification received: $data');
+        debugPrint('Consultation ended notification received: $data');
         // Panggil semua listener status update untuk notifikasi ini juga
         // Karena notifikasi ini mirip dengan status update
         for (var listener in _statusUpdateListeners) {
@@ -166,7 +168,7 @@ class WebSocketService {
         }
       });
     } catch (e) {
-      print('WebSocket connection error: $e');
+      debugPrint('WebSocket connection error: $e');
       _isConnected = false;
     }
   }

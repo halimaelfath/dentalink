@@ -54,7 +54,7 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
         });
       }
     } catch (e) {
-      print('Error loading prescription: $e');
+      debugPrint('Error loading prescription: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -161,15 +161,12 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
                         children: [
                           _buildInfoRow(
                             "Nama Pasien",
-                            "${_prescription!.namaPasien}",
+                            _prescription!.namaPasien,
                           ),
                           const SizedBox(height: 8),
-                          _buildInfoRow("Usia", "${_prescription!.usiaPasien}"),
+                          _buildInfoRow("Usia", _prescription!.usiaPasien),
                           const SizedBox(height: 8),
-                          _buildInfoRow(
-                            "Alamat",
-                            "${_prescription!.alamatPasien}",
-                          ),
+                          _buildInfoRow("Alamat", _prescription!.alamatPasien),
                         ],
                       ),
                     ),
@@ -389,7 +386,7 @@ class _PrescriptionDetailScreenState extends State<PrescriptionDetailScreen> {
       border: Border.all(color: Colors.grey.shade300),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.02),
+          color: Colors.black.withValues(alpha: 0.02),
           blurRadius: 6,
           offset: const Offset(0, 2),
         ),

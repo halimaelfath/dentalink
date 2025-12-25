@@ -67,7 +67,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
       return '$age tahun';
     } catch (e) {
-      print('Error calculating age: $e');
+      debugPrint('Error calculating age: $e');
       return '-';
     }
   }
@@ -540,9 +540,6 @@ class _ChatScreenState extends State<ChatScreen> {
         // Jika ini adalah pesan resep ('prescription_link'), tambahkan ke UI agar dokter bisa melihatnya
         if (messageType == 'prescription_link') {
           // Buat pesan baru dari echo data dan tambahkan ke UI dokter
-          final timestamp = messageData['timestamp'] != null
-              ? DateTime.parse(messageData['timestamp'])
-              : DateTime.now();
 
           final echoedMessage = Message(
             id: sentMessageId,
@@ -1351,12 +1348,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 onTap: () {
                   Navigator.pop(context);
                   // Validate patient ID before navigation
-                  print("=== CEK DATA DARI CHAT ===");
-                  print("1. ID Pasien (widget.doctorId): ${widget.doctorId}");
-                  print(
+                  debugPrint("=== CEK DATA DARI CHAT ===");
+                  debugPrint(
+                    "1. ID Pasien (widget.doctorId): ${widget.doctorId}",
+                  );
+                  debugPrint(
                     "2. ID Konsultasi (_activeConsultationId): $_activeConsultationId",
                   );
-                  print("============================");
+                  debugPrint("============================");
                   if (widget.doctorId == null || widget.doctorId! <= 0) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

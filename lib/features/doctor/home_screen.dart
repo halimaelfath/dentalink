@@ -14,7 +14,6 @@ class DoctorHomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<DoctorHomeScreen> {
-
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom + 100;
@@ -76,7 +75,8 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const ArticleListScreen()),
+                        builder: (context) => const ArticleListScreen(),
+                      ),
                     );
                   },
                   child: const Row(
@@ -90,8 +90,11 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                         ),
                       ),
                       SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_ios,
-                          color: Colors.blue, size: 12),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: Colors.blue,
+                        size: 12,
+                      ),
                     ],
                   ),
                 ),
@@ -100,49 +103,48 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(
-              height: fixedSectionHeight,
-              width: double.infinity,
-              child: FutureBuilder<List<ArticleModel>>(
-                future: apiService.fetchArticles(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError ||
-                      !snapshot.hasData ||
-                      snapshot.data!.isEmpty) {
-                    return const Center(child: Text('Tidak ada artikel'));
-                  }
+            height: fixedSectionHeight,
+            width: double.infinity,
+            child: FutureBuilder<List<ArticleModel>>(
+              future: apiService.fetchArticles(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError ||
+                    !snapshot.hasData ||
+                    snapshot.data!.isEmpty) {
+                  return const Center(child: Text('Tidak ada artikel'));
+                }
 
-                  final articles = snapshot.data!;
-                  final int displayCount =
-                      articles.length > 3 ? 3 : articles.length;
+                final articles = snapshot.data!;
+                final int displayCount = articles.length > 3
+                    ? 3
+                    : articles.length;
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: displayCount, // Gunakan displayCount di sini
-                    separatorBuilder: (_, __) => const SizedBox(width: 14),
-                    itemBuilder: (_, index) {
-                      final article = articles[index];
-                      return SizedBox(
-                        width: MediaQuery.of(context).size.width * 0.8,
-                        child: ArticleCard(
-                          data: article,
-                          showSaveButton: false, 
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: displayCount, // Gunakan displayCount di sini
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 14),
+                  itemBuilder: (_, index) {
+                    final article = articles[index];
+                    return SizedBox(
+                      width: MediaQuery.of(context).size.width * 0.8,
+                      child: ArticleCard(data: article, showSaveButton: false),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
-   Widget _buildHeader() {
+  Widget _buildHeader() {
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 269,
@@ -154,7 +156,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       ),
       child: SafeArea(
-        bottom: false, 
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
           child: Column(
@@ -202,7 +204,9 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                         MaterialPageRoute(builder: (context) => const NotificationScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationScreen(),
+                        ),
                       );
                     },
                     icon: const Icon(
@@ -213,9 +217,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(
-                height: 50,
-              ), 
+              const SizedBox(height: 50),
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -241,7 +243,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   }
 
   Widget _buildSchedule() {
-     final schedules = <_ScheduleData>[
+    final schedules = <_ScheduleData>[
       const _ScheduleData(
         patientName: 'Thomas Shelbien',
         scheduleTime: '19:00',

@@ -499,7 +499,9 @@ class _HeaderContentState extends State<_HeaderContent> {
       MaterialPageRoute(builder: (context) => const UserIdentityScreen()),
     ).then((_) {
       // Refresh user data when returning from profile
-      Provider.of<UserProvider>(context, listen: false).fetchUserProfile();
+      if (mounted) {
+        Provider.of<UserProvider>(context, listen: false).fetchUserProfile();
+      }
     });
   }
 

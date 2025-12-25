@@ -27,7 +27,6 @@ class ReviewDokterPage extends StatefulWidget {
 
 class _ReviewDokterPageState extends State<ReviewDokterPage> {
   // State untuk checkbox
-  final List<bool> _selectedOptions = [true, false, false, false, false];
 
   // State untuk rating bintang
   int _rating = 0;
@@ -254,55 +253,6 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
     );
   }
 
-  Widget _buildCustomCheckbox(int index, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedOptions[index] = !_selectedOptions[index];
-          });
-        },
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              margin: const EdgeInsets.only(top: 2),
-              decoration: BoxDecoration(
-                color: _selectedOptions[index]
-                    ? AppColors.darkBlue
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: _selectedOptions[index]
-                      ? AppColors.darkBlue
-                      : Colors.grey.shade500,
-                  width: 1.5,
-                ),
-              ),
-              child: _selectedOptions[index]
-                  ? const Icon(Icons.check, size: 18, color: Colors.white)
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                text,
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 14,
-                  color: Colors.black87,
-                  fontWeight: FontWeight.normal,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // Fungsi untuk submit review ke API
   Future<void> _submitReview() async {
     if (_rating == 0) {
@@ -347,7 +297,7 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
         );
       } catch (e) {
         // Jika gagal mengecek status review, tetap lanjutkan tapi beri peringatan
-        print('Gagal mengecek status review: $e');
+        debugPrint('Gagal mengecek status review: $e');
       }
 
       if (isAlreadyReviewed) {

@@ -116,7 +116,7 @@ class _PatientPrescriptionListScreenState
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -139,7 +139,7 @@ class _PatientPrescriptionListScreenState
                 ),
               ),
               Text(
-                prescription.tanggal ?? '',
+                prescription.tanggal,
                 style: GoogleFonts.instrumentSans(
                   fontSize: 12,
                   color: Colors.grey[600],

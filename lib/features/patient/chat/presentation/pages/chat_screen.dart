@@ -354,49 +354,6 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  // Fungsi untuk navigasi ke halaman review dokter
-  // Fungsi untuk navigasi ke halaman review dokter
-  void _navigateToReviewScreen() async {
-    // Navigasi ke halaman review dokter dengan membawa informasi dokter dan konsultasi
-    // Kita coba ambil ID konsultasi yang aktif atau yang baru saja berakhir
-    int? targetConsultationId;
-
-    // 1. Cek state lokal jika ada
-    if (_activeConsultationId != null) {
-      targetConsultationId = _activeConsultationId;
-    }
-    // 2. Jika tidak ada, cek session service untuk konsultasi aktif
-    else {
-      targetConsultationId =
-          await ConsultationSessionService.getCurrentActiveConsultationId();
-
-      // 3. Jika masih null (sudah ditutup), cek daftar konsultasi yang baru saja ditutup
-      if (targetConsultationId == null) {
-        final endedConsultations =
-            await ConsultationSessionService.getEndedConsultations();
-        if (endedConsultations.isNotEmpty) {
-          targetConsultationId =
-              endedConsultations.last; // Ambil yang terakhir ditutup
-        }
-      }
-    }
-
-    if (mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => ReviewDokterPage(
-            doctorId: widget.doctorId,
-            doctorName: widget.doctorName,
-            doctorSpecialization: widget.doctorRole,
-            doctorAvatar: widget.doctorAvatar,
-            // Coba dapatkan consultationId dari session service
-            consultationId: targetConsultationId,
-          ),
-        ),
-      );
-    }
-  }
-
   void _startStatusPolling() {
     if (widget.doctorId != null) {
       _statusPollingTimer = Timer.periodic(const Duration(seconds: 5), (
@@ -1952,7 +1909,9 @@ class _ChatBubble extends StatelessWidget {
       // Debugging URL sebelum normalisasi
       if (messageContent.isNotEmpty && !messageContent.startsWith('http')) {
         // ignore: avoid_print
-        print('🛠️ [ChatBubble] Normalizing relative URL: "$messageContent"');
+        debugPrint(
+          '🛠️ [ChatBubble] Normalizing relative URL: "$messageContent"',
+        );
       }
 
       // Jika URL bersifat relatif (dimulai dengan /storage atau tidak ada http), tambahkan base URL

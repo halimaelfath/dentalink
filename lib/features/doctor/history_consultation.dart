@@ -12,7 +12,8 @@ class HistoryConsultationScreen extends StatefulWidget {
   const HistoryConsultationScreen({super.key});
 
   @override
-  State<HistoryConsultationScreen> createState() => _HistoryConsultationScreenState();
+  State<HistoryConsultationScreen> createState() =>
+      _HistoryConsultationScreenState();
 }
 
 class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
@@ -33,7 +34,8 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
 
       setState(() {
         _endedConsultations = consultations;
-        _filteredConsultations = consultations; // Inisialisasi filtered dengan semua data
+        _filteredConsultations =
+            consultations; // Inisialisasi filtered dengan semua data
         _isLoading = false;
       });
     } catch (e) {
@@ -73,16 +75,22 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
                   });
                 } else {
                   setState(() {
-                    _filteredConsultations = _endedConsultations.where((consultation) {
-                      final patientName = consultation.patient?.user?.name ?? '';
-                      final consultationId = consultation.consultationId?.toString() ?? '';
+                    _filteredConsultations = _endedConsultations.where((
+                      consultation,
+                    ) {
+                      final patientName =
+                          consultation.patient?.user?.name ?? '';
+                      final consultationId =
+                          consultation.consultationId?.toString() ?? '';
                       final date = consultation.updatedAt != null
                           ? DateTime.parse(consultation.updatedAt!).toString()
                           : '';
 
-                      return patientName.toLowerCase().contains(query.toLowerCase()) ||
-                             consultationId.contains(query.toLowerCase()) ||
-                             date.toLowerCase().contains(query.toLowerCase());
+                      return patientName.toLowerCase().contains(
+                            query.toLowerCase(),
+                          ) ||
+                          consultationId.contains(query.toLowerCase()) ||
+                          date.toLowerCase().contains(query.toLowerCase());
                     }).toList();
                   });
                 }
@@ -109,39 +117,35 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _filteredConsultations.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.history,
-                              size: 80,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Belum ada riwayat konsultasi',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.history, size: 80, color: Colors.grey[400]),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Belum ada riwayat konsultasi',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
                         ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          await _loadEndedConsultations();
-                        },
-                        child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _filteredConsultations.length,
-                          itemBuilder: (context, index) {
-                            final consultation = _filteredConsultations[index];
-                            return _buildConsultationCard(consultation);
-                          },
-                        ),
-                      ),
+                      ],
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () async {
+                      await _loadEndedConsultations();
+                    },
+                    child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: _filteredConsultations.length,
+                      itemBuilder: (context, index) {
+                        final consultation = _filteredConsultations[index];
+                        return _buildConsultationCard(consultation);
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -161,7 +165,13 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -170,9 +180,8 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ConsultationDetailsScreen(
-                consultation: consultation,
-              ),
+              builder: (context) =>
+                  ConsultationDetailsScreen(consultation: consultation),
             ),
           );
         },
@@ -186,11 +195,7 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
                 color: const Color(0xFF84BCEA),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: const Icon(
-                Icons.person,
-                color: Colors.white,
-                size: 30,
-              ),
+              child: const Icon(Icons.person, color: Colors.white, size: 30),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -204,16 +209,19 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
                         child: Text(
                           patientName,
                           style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Text(
                         "ID: ${consultation.consultationId}",
                         style: GoogleFonts.instrumentSans(
-                            fontSize: 12, color: Colors.grey[600]),
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                        ),
                       ),
                     ],
                   ),
@@ -224,12 +232,16 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
                       Text(
                         "${createdAt.day}/${createdAt.month}/${createdAt.year}",
                         style: GoogleFonts.instrumentSans(
-                            fontSize: 12, color: Colors.grey),
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
                       ),
                       // Status konsultasi - menunjukkan bahwa konsultasi sudah diakhiri
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.grey[200],
                           borderRadius: BorderRadius.circular(10),
@@ -237,9 +249,10 @@ class _HistoryConsultationScreenState extends State<HistoryConsultationScreen> {
                         child: Text(
                           consultation.status?.toUpperCase() ?? 'SELESAI',
                           style: GoogleFonts.instrumentSans(
-                              fontSize: 12,
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.w500),
+                            fontSize: 12,
+                            color: Colors.grey[700],
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -261,7 +274,8 @@ class ConsultationDetailsScreen extends StatefulWidget {
   const ConsultationDetailsScreen({super.key, required this.consultation});
 
   @override
-  State<ConsultationDetailsScreen> createState() => _ConsultationDetailsScreenState();
+  State<ConsultationDetailsScreen> createState() =>
+      _ConsultationDetailsScreenState();
 }
 
 class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
@@ -298,13 +312,14 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
 
     final userData = json.decode(userJson);
     return userData['id'] ?? userData['user_id'];
-      return null;
   }
 
   Future<void> _loadMessagesHistory() async {
     try {
       // Dapatkan pesan-pesan dari konsultasi tertentu berdasarkan ID
-      final messages = await ChatService.getMessagesByConsultation(widget.consultation.consultationId!);
+      final messages = await ChatService.getMessagesByConsultation(
+        widget.consultation.consultationId!,
+      );
 
       // Hilangkan pesan duplikat berdasarkan ID pesan
       final uniqueMessages = <Message>[];
@@ -319,7 +334,8 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
           }
         } else {
           // Jika message.id null, buat identifikasi unik berdasarkan kombinasi properti lain
-          final messageKey = '${message.senderId}-${message.receiverId}-${message.timestamp}-${message.message}';
+          final messageKey =
+              '${message.senderId}-${message.receiverId}-${message.timestamp}-${message.message}';
 
           if (!seenIds.contains(messageKey.hashCode)) {
             uniqueMessages.add(message);
@@ -397,7 +413,9 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: widget.consultation.status == 'open' ? Colors.green : Colors.orange,
+                    color: widget.consultation.status == 'open'
+                        ? Colors.green
+                        : Colors.orange,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -418,36 +436,37 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.chat_outlined,
-                              size: 80,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Tidak Ada Pesan',
-                              style: GoogleFonts.instrumentSans(
-                                fontSize: 16,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.chat_outlined,
+                          size: 80,
+                          color: Colors.grey[400],
                         ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(10.0),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          final isFromCurrentDoctor = message.senderId == _currentUserId;
+                        const SizedBox(height: 16),
+                        Text(
+                          'Tidak Ada Pesan',
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(10.0),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final isFromCurrentDoctor =
+                          message.senderId == _currentUserId;
 
-                          return _buildMessageBubble(message, isFromCurrentDoctor);
-                        },
-                      ),
+                      return _buildMessageBubble(message, isFromCurrentDoctor);
+                    },
+                  ),
           ),
         ],
       ),
@@ -466,7 +485,8 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
       timestamp = DateTime.now();
     }
 
-    final timeString = "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
+    final timeString =
+        "${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}";
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -481,15 +501,19 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
-            bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
-            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
+            bottomLeft: isMe
+                ? const Radius.circular(20)
+                : const Radius.circular(0),
+            bottomRight: isMe
+                ? const Radius.circular(0)
+                : const Radius.circular(20),
           ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 2,
               offset: const Offset(0, 1),
-            )
+            ),
           ],
         ),
         child: Column(
@@ -512,7 +536,11 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.medical_services, color: Colors.purple, size: 20),
+                        const Icon(
+                          Icons.medical_services,
+                          color: Colors.purple,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -529,10 +557,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Anda telah membuat resep untuk pasien. Tekan untuk melihat detail resep.',
-                      style: TextStyle(
-                        color: Colors.purple[600],
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.purple[600], fontSize: 12),
                     ),
                     const SizedBox(height: 8),
                     // Tombol untuk melihat resep
@@ -544,7 +569,10 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                       },
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.purple[100],
                           borderRadius: BorderRadius.circular(8),
@@ -591,7 +619,9 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                       return SizedBox(
                         width: 100,
                         height: 100,
-                        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       );
                     },
                     errorBuilder: (context, error, stackTrace) {
@@ -602,7 +632,10 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                           color: Colors.grey[300],
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Icon(Icons.broken_image, color: Colors.grey),
+                        child: const Icon(
+                          Icons.broken_image,
+                          color: Colors.grey,
+                        ),
                       );
                     },
                   ),
@@ -629,7 +662,7 @@ class _ConsultationDetailsScreenState extends State<ConsultationDetailsScreen> {
                   if (isMe) ...[
                     const SizedBox(width: 4),
                     const Icon(Icons.done_all, size: 14, color: Colors.blue),
-                  ]
+                  ],
                 ],
               ),
             ),

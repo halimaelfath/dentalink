@@ -57,10 +57,10 @@ class PatientStatistics {
 
 class StatistikPasienPage extends StatefulWidget {
   const StatistikPasienPage({
-    Key? key,
+    super.key,
     this.includeBottomNav = true,
     this.onBackPressed,
-  }) : super(key: key);
+  });
 
   final bool includeBottomNav;
   final VoidCallback? onBackPressed;
@@ -296,6 +296,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                           ),
                         ),
                         value: option,
+                        // ignore: deprecated_member_use
                         groupValue: _selectedFilter,
                         activeColor: const Color(0xFF357ABD),
                         dense: true,
@@ -306,6 +307,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
                         ),
+                        // ignore: deprecated_member_use
                         onChanged: (value) {
                           setState(() {
                             _selectedFilter = value!;
@@ -374,7 +376,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                               borderRadius: BorderRadius.circular(25),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.08),
+                                  color: Colors.black.withValues(alpha: 0.08),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -414,7 +416,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.08),
+                                    color: Colors.black.withValues(alpha: 0.08),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -495,7 +497,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.grey.withOpacity(0.1),
+                                    color: Colors.grey.withValues(alpha: 0.1),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -587,7 +589,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                         borderRadius: BorderRadius.circular(15),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.grey.withOpacity(0.1),
+                            color: Colors.grey.withValues(alpha: 0.1),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -660,7 +662,9 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
                                       child: Table(
                                         border: TableBorder(
                                           horizontalInside: BorderSide(
-                                            color: Colors.grey.withOpacity(0.1),
+                                            color: Colors.grey.withValues(
+                                              alpha: 0.1,
+                                            ),
                                             width: 1,
                                           ),
                                         ),
@@ -725,7 +729,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
         border: Border.all(color: Colors.black54, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -751,7 +755,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
               Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(icon, color: color, size: 20),

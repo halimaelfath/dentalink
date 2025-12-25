@@ -42,10 +42,10 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
   @override
   void initState() {
     super.initState();
-    print("=== CEK DATA DI RESEP ===");
-    print("1. Diterima ID Pasien: ${widget.patientId}");
-    print("2. Diterima Tgl Lahir: ${widget.patientBirthDate}");
-    print("=============================");
+    debugPrint("=== CEK DATA DI RESEP ===");
+    debugPrint("1. Diterima ID Pasien: ${widget.patientId}");
+    debugPrint("2. Diterima Tgl Lahir: ${widget.patientBirthDate}");
+    debugPrint("=============================");
     _addMedicineRow();
     _loadDoctorInfo();
   }
@@ -83,7 +83,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
       return "$age Tahun";
     } catch (e) {
-      print("Error parsing date: $e");
+      debugPrint("Error parsing date: $e");
       return "-"; // Jika format tanggal salah
     }
   }
@@ -213,8 +213,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
     try {
       final token = _authService.getAccessToken();
-      if (token == null || token.isEmpty)
+      if (token == null || token.isEmpty) {
         throw Exception("Sesi habis, login ulang.");
+      }
 
       bool prescriptionCreated = await _resepService.createResepStructured(
         token: token,
@@ -227,18 +228,6 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       if (prescriptionCreated) {
         // Jika resep berhasil dibuat, kirim pesan ke chat dengan link resep
         try {
-          // Buat pesan khusus yang menunjukkan bahwa resep telah dikirim
-          String prescriptionSummary = "Resep baru telah dibuat:\n";
-          for (int i = 0; i < itemsToSend.length; i++) {
-            var item = itemsToSend[i];
-            prescriptionSummary +=
-                "- ${item['medication_name']} ${item['dosage']} (${item['frequency']}, ${item['duration']})\n";
-          }
-
-          if (_notesController.text.trim().isNotEmpty) {
-            prescriptionSummary += "\nCatatan: ${_notesController.text.trim()}";
-          }
-
           // Kirim pesan ke WebSocket untuk ditampilkan di chat
           // Kita kirim pesan khusus dengan type 'prescription_link' untuk menandakan ini adalah link resep
           ChatService.sendRealTimeMessage(
@@ -260,7 +249,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
           // Kembali ke chat screen setelah sukses
           Navigator.pop(context, true);
         } catch (chatError) {
-          print('Error sending prescription link message to chat: $chatError');
+          debugPrint(
+            'Error sending prescription link message to chat: $chatError',
+          );
 
           if (!mounted) return;
 
@@ -404,9 +395,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                   crossAxisAlignment:
                       CrossAxisAlignment.start, // ✅ FIX: Konten rata kiri
                   children: [
-                    _buildInfoRow("Nama Pasien", "$displayName"),
+                    _buildInfoRow("Nama Pasien", displayName),
                     const SizedBox(height: 8),
-                    _buildInfoRow("Umur", "$displayAge"),
+                    _buildInfoRow("Umur", displayAge),
                   ],
                 ),
               ),
@@ -663,7 +654,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
       border: Border.all(color: Colors.grey.shade300),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.02),
+          color: Colors.black.withValues(alpha: 0.02),
           blurRadius: 6,
           offset: const Offset(0, 2),
         ),

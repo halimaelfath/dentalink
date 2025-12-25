@@ -24,7 +24,6 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 
   // --- Active Consultations State ---
   List<User> _activeConsultationDoctors = [];
-  bool _isLoadingActive = true;
 
   @override
   void initState() {
@@ -162,7 +161,6 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
             _allDoctors = [];
             _displayedDoctors = [];
             _isLoading = false;
-            _isLoadingActive = false;
           });
           return; // Stop here, do not load other doctors
         }
@@ -269,15 +267,12 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
       if (mounted) {
         setState(() {
           _activeConsultationDoctors = doctors;
-          _isLoadingActive = false;
         });
       }
     } catch (e) {
       debugPrint('❌ [ConsultationScreen] Gagal memuat konsultasi aktif: $e');
       if (mounted) {
-        setState(() {
-          _isLoadingActive = false;
-        });
+        setState(() {});
       }
     }
   }
