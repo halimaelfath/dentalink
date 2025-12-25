@@ -113,7 +113,7 @@ class _StatistikPasienPageState extends State<StatistikPasienPage> {
       final token = await _getToken();
       final response = await http.get(
         Uri.parse(
-          '${ApiConstants.BASE_URL}${ApiConstants.doctorStatisticsEndpoint}',
+          '${ApiConstants.baseUrl}${ApiConstants.doctorStatisticsEndpoint}',
         ),
         headers: {
           'Accept': 'application/json',

@@ -959,7 +959,7 @@ class _ChatScreenState extends State<ChatScreen> {
       // Create multipart request
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('${ApiConstants.BASE_URL}/messages/upload'),
+        Uri.parse('${ApiConstants.baseUrl}/messages/upload'),
       );
       request.headers['Authorization'] = 'Bearer $token';
       request.headers['Accept'] = 'application/json';
@@ -987,7 +987,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (fileUrl != null && !fileUrl.startsWith('http')) {
           // Base URL API biasanya http://domain/api, kita butuh http://domain
           // Jadi kita hapus '/api' dari akhir string jika ada
-          String baseUrl = ApiConstants.BASE_URL;
+          String baseUrl = ApiConstants.baseUrl;
           if (baseUrl.endsWith('/api')) {
             baseUrl = baseUrl.substring(0, baseUrl.length - 4);
           }
@@ -1916,7 +1916,7 @@ class _ChatBubble extends StatelessWidget {
 
       // Jika URL bersifat relatif (dimulai dengan /storage atau tidak ada http), tambahkan base URL
       if (!messageContent.startsWith('http')) {
-        String baseUrl = ApiConstants.BASE_URL;
+        String baseUrl = ApiConstants.baseUrl;
         // Hapus '/api' jika ada
         if (baseUrl.endsWith('/api')) {
           baseUrl = baseUrl.substring(0, baseUrl.length - 4);

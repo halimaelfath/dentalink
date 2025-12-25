@@ -1,10 +1,14 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 /// File konfigurasi untuk URL server
 class ServerConfig {
   /// Konfigurasi untuk server API
-  static const String apiBaseUrl = 'http://127.0.0.1:8000/api';
+  static String apiBaseUrl =
+      dotenv.env['BASE_URL'] ?? 'http://127.0.0.1:8000/api';
 
   /// Konfigurasi untuk server WebSocket
-  static const String websocketUrl = 'http://127.0.0.1:5000';
+  static String websocketUrl =
+      dotenv.env['WEBSOCKET_URL'] ?? 'http://127.0.0.1:5000';
 
   /// Konfigurasi untuk server WebSocket (production)
   // static const String websocketUrl = 'https://socket.bangisd.my.id';

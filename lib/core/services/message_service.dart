@@ -9,7 +9,7 @@ import 'package:dentalink/core/constants/api_constants.dart';
 import 'package:dentalink/core/services/websocket_service.dart';
 
 class MessageService {
-  static const String baseUrl = ApiConstants.BASE_URL;
+  static String baseUrl = ApiConstants.baseUrl;
 
   // Fungsi pembantu untuk mengambil token auth
   static Future<String?> _getToken() async {
@@ -138,12 +138,18 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      debugPrint('❌ [getDoctors] Tidak ada token auth, tidak bisa mengambil daftar dokter');
-      debugPrint('   Cek apakah user sudah login dan token tersimpan di SharedPreferences');
+      debugPrint(
+        '❌ [getDoctors] Tidak ada token auth, tidak bisa mengambil daftar dokter',
+      );
+      debugPrint(
+        '   Cek apakah user sudah login dan token tersimpan di SharedPreferences',
+      );
       return [];
     }
 
-    debugPrint('✅ [getDoctors] Token ditemukan: ${token.substring(0, token.length > 20 ? 20 : token.length)}...');
+    debugPrint(
+      '✅ [getDoctors] Token ditemukan: ${token.substring(0, token.length > 20 ? 20 : token.length)}...',
+    );
     final url = '$baseUrl/messages/doctors';
     debugPrint('🌐 [getDoctors] URL: $url');
 
@@ -154,19 +160,24 @@ class MessageService {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate', // Prevent caching
+          'Cache-Control':
+              'no-cache, no-store, must-revalidate', // Prevent caching
           'Pragma': 'no-cache', // HTTP 1.0 cache control
         },
       );
 
       debugPrint('📡 [getDoctors] Response status: ${response.statusCode}');
-      debugPrint('📦 [getDoctors] Response body: ${response.body.substring(0, response.body.length > 500 ? 500 : response.body.length)}...');
+      debugPrint(
+        '📦 [getDoctors] Response body: ${response.body.substring(0, response.body.length > 500 ? 500 : response.body.length)}...',
+      );
 
       if (response.statusCode == 200) {
         try {
           final responseBody = json.decode(response.body);
-          debugPrint('📋 [getDoctors] Response structure: ${responseBody.keys.toList()}');
-          
+          debugPrint(
+            '📋 [getDoctors] Response structure: ${responseBody.keys.toList()}',
+          );
+
           // Handle different response formats
           List<dynamic> data;
           if (responseBody.containsKey('data')) {
@@ -174,31 +185,47 @@ class MessageService {
           } else if (responseBody is List) {
             data = responseBody;
           } else {
-            debugPrint('⚠️ [getDoctors] Format response tidak dikenali: ${responseBody.keys}');
+            debugPrint(
+              '⚠️ [getDoctors] Format response tidak dikenali: ${responseBody.keys}',
+            );
             return [];
           }
-          
-          debugPrint('👨‍⚕️ [getDoctors] Jumlah dokter ditemukan: ${data.length}');
-          
+
+          debugPrint(
+            '👨‍⚕️ [getDoctors] Jumlah dokter ditemukan: ${data.length}',
+          );
+
           if (data.isEmpty) {
-            debugPrint('⚠️ [getDoctors] Daftar dokter kosong - mungkin tidak ada dokter di database');
+            debugPrint(
+              '⚠️ [getDoctors] Daftar dokter kosong - mungkin tidak ada dokter di database',
+            );
             return [];
           }
-          
-          final doctors = data.map((json) {
-            try {
-              return User.fromJson(json);
-            } catch (e) {
-              debugPrint('❌ [getDoctors] Error parsing dokter: $e, JSON: $json');
-              return null;
-            }
-          }).where((user) => user != null).cast<User>().toList();
-          
-          debugPrint('✅ [getDoctors] Berhasil memparse ${doctors.length} dokter');
+
+          final doctors = data
+              .map((json) {
+                try {
+                  return User.fromJson(json);
+                } catch (e) {
+                  debugPrint(
+                    '❌ [getDoctors] Error parsing dokter: $e, JSON: $json',
+                  );
+                  return null;
+                }
+              })
+              .where((user) => user != null)
+              .cast<User>()
+              .toList();
+
+          debugPrint(
+            '✅ [getDoctors] Berhasil memparse ${doctors.length} dokter',
+          );
           for (var doctor in doctors) {
-            debugPrint('   - ${doctor.name} (ID: ${doctor.id}, Role: ${doctor.role}, Online: ${doctor.isOnline})');
+            debugPrint(
+              '   - ${doctor.name} (ID: ${doctor.id}, Role: ${doctor.role}, Online: ${doctor.isOnline})',
+            );
           }
-          
+
           return doctors;
         } catch (parseError) {
           debugPrint('❌ [getDoctors] Error parsing response: $parseError');
@@ -206,17 +233,25 @@ class MessageService {
           return [];
         }
       } else if (response.statusCode == 401) {
-        debugPrint('❌ [getDoctors] Unauthorized (401) - Token mungkin expired atau tidak valid');
+        debugPrint(
+          '❌ [getDoctors] Unauthorized (401) - Token mungkin expired atau tidak valid',
+        );
         debugPrint('   Response: ${response.body}');
         return [];
       } else if (response.statusCode == 403) {
-        debugPrint('❌ [getDoctors] Forbidden (403) - Tidak diotorisasi: ${response.body}');
+        debugPrint(
+          '❌ [getDoctors] Forbidden (403) - Tidak diotorisasi: ${response.body}',
+        );
         return [];
       } else if (response.statusCode == 404) {
-        debugPrint('⚠️ [getDoctors] Not Found (404) - Endpoint atau dokter tidak ditemukan: ${response.body}');
+        debugPrint(
+          '⚠️ [getDoctors] Not Found (404) - Endpoint atau dokter tidak ditemukan: ${response.body}',
+        );
         return [];
       } else {
-        debugPrint('❌ [getDoctors] Gagal mengambil daftar dokter: ${response.statusCode}');
+        debugPrint(
+          '❌ [getDoctors] Gagal mengambil daftar dokter: ${response.statusCode}',
+        );
         debugPrint('   Response: ${response.body}');
         return [];
       }
@@ -397,7 +432,9 @@ class MessageService {
         );
         return Message.fromJson(json.decode(response.body)['data']);
       } else if (response.statusCode == 401) {
-        debugPrint('Unauthorized - token mungkin tidak valid atau telah kadaluarsa');
+        debugPrint(
+          'Unauthorized - token mungkin tidak valid atau telah kadaluarsa',
+        );
         // Mungkin perlu refresh token di sini
         return Message(
           message: message,
@@ -441,7 +478,9 @@ class MessageService {
     final String? token = await _getToken();
 
     if (token == null) {
-      debugPrint('Tidak ada token auth, tidak bisa menandai pesan sebagai dibaca');
+      debugPrint(
+        'Tidak ada token auth, tidak bisa menandai pesan sebagai dibaca',
+      );
       return;
     }
 
@@ -479,11 +518,11 @@ class MessageService {
     try {
       debugPrint('Fetching doctor schedule for ID: $doctorId');
       debugPrint(
-        'API URL: ${ApiConstants.BASE_URL}/doctor-schedules/doctor/$doctorId',
+        'API URL: ${ApiConstants.baseUrl}/doctor-schedules/doctor/$doctorId',
       );
 
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/doctor-schedules/doctor/$doctorId'),
+        Uri.parse('${ApiConstants.baseUrl}/doctor-schedules/doctor/$doctorId'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -519,7 +558,7 @@ class MessageService {
               // Make another request with the correct doctor_id
               final correctedResponse = await http.get(
                 Uri.parse(
-                  '${ApiConstants.BASE_URL}/doctor-schedules/doctor/$actualDoctorId',
+                  '${ApiConstants.baseUrl}/doctor-schedules/doctor/$actualDoctorId',
                 ),
                 headers: {
                   'Authorization': 'Bearer $token',
@@ -595,7 +634,7 @@ class MessageService {
     try {
       // Try to get the user information first to see if we can get their actual doctor_id
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/user'),
+        Uri.parse('${ApiConstants.baseUrl}/user'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -619,7 +658,7 @@ class MessageService {
       // Alternative approach: try to get all schedules and find those matching the user_id
       // This is a workaround if direct mapping is not available through the API
       final schedulesResponse = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/doctor-schedules'),
+        Uri.parse('${ApiConstants.baseUrl}/doctor-schedules'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',

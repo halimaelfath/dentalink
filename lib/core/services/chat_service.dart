@@ -357,7 +357,7 @@ class ChatService {
 
     try {
       final response = await http.post(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -403,7 +403,7 @@ class ChatService {
 
     try {
       final response = await http.post(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/$consultationId/end'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/$consultationId/end'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -440,7 +440,7 @@ class ChatService {
 
     try {
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/active'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -479,7 +479,7 @@ class ChatService {
     try {
       // Ambil informasi role pengguna untuk menentukan endpoint yang tepat
       final userInfoResponse = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/user'),
+        Uri.parse('${ApiConstants.baseUrl}/user'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -489,7 +489,7 @@ class ChatService {
 
       String userRole = '';
       String endpoint =
-          '${ApiConstants.BASE_URL}/consultations/ended'; // Default endpoint
+          '${ApiConstants.baseUrl}/consultations/ended'; // Default endpoint
 
       if (userInfoResponse.statusCode == 200) {
         final userInfo = json.decode(userInfoResponse.body)['data'];
@@ -542,8 +542,8 @@ class ChatService {
             userRole.contains('pasien') ||
                 userRole.contains('patient') ||
                 userRole.contains('patient')
-            ? '${ApiConstants.BASE_URL}/consultations/patient/ended'
-            : '${ApiConstants.BASE_URL}/consultations/ended';
+            ? '${ApiConstants.baseUrl}/consultations/patient/ended'
+            : '${ApiConstants.baseUrl}/consultations/ended';
       }
 
       final response = await http.get(
@@ -563,8 +563,8 @@ class ChatService {
 
         // Coba endpoint yang berlawanan
         String alternateEndpoint = endpoint.contains('patient/ended')
-            ? '${ApiConstants.BASE_URL}/consultations/ended'
-            : '${ApiConstants.BASE_URL}/consultations/patient/ended';
+            ? '${ApiConstants.baseUrl}/consultations/ended'
+            : '${ApiConstants.baseUrl}/consultations/patient/ended';
 
         debugPrint('Mencoba alternate endpoint: $alternateEndpoint');
         final alternateResponse = await http.get(
@@ -620,7 +620,7 @@ class ChatService {
       // Try both patient and doctor consultation endpoints since the API might have different access patterns
       // First try patient-specific endpoint (more likely for patients)
       var response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/patient'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/patient'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -631,7 +631,7 @@ class ChatService {
       // If that doesn't work, try the generic active consultations endpoint
       if (response.statusCode != 200) {
         response = await http.get(
-          Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+          Uri.parse('${ApiConstants.baseUrl}/consultations/active'),
           headers: {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
@@ -699,7 +699,7 @@ class ChatService {
       );
 
       final response = await http.post(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/start-new'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/start-new'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -742,7 +742,7 @@ class ChatService {
       );
       try {
         final retryResponse = await http.post(
-          Uri.parse('${ApiConstants.BASE_URL}/consultations/start-new'),
+          Uri.parse('${ApiConstants.baseUrl}/consultations/start-new'),
           headers: {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
@@ -786,9 +786,7 @@ class ChatService {
     try {
       // Coba ambil semua pasien
       final response = await http.get(
-        Uri.parse(
-          '${ApiConstants.BASE_URL}/messages/users-by-role?role=pasien',
-        ),
+        Uri.parse('${ApiConstants.baseUrl}/messages/users-by-role?role=pasien'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -856,7 +854,7 @@ class ChatService {
 
       // Ambil semua konsultasi aktif untuk dokter
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/active'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -908,7 +906,7 @@ class ChatService {
     try {
       // Ambil semua konsultasi aktif untuk dokter
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/consultations/active'),
+        Uri.parse('${ApiConstants.baseUrl}/consultations/active'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -1001,7 +999,7 @@ class ChatService {
       if (token != null) {
         try {
           final response = await http.get(
-            Uri.parse('${ApiConstants.BASE_URL}/user'),
+            Uri.parse('${ApiConstants.baseUrl}/user'),
             headers: {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/json',
@@ -1043,7 +1041,7 @@ class ChatService {
     try {
       // Coba ambil informasi dokter berdasarkan user_id dari endpoint dokter
       final doctorsResponse = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/messages/doctors'),
+        Uri.parse('${ApiConstants.baseUrl}/messages/doctors'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -1106,7 +1104,7 @@ class ChatService {
     try {
       final response = await http.get(
         Uri.parse(
-          '${ApiConstants.BASE_URL}/messages/user-consultations/$userId',
+          '${ApiConstants.baseUrl}/messages/user-consultations/$userId',
         ),
         headers: {
           'Authorization': 'Bearer $token',
@@ -1153,7 +1151,7 @@ class ChatService {
     try {
       final response = await http.get(
         Uri.parse(
-          '${ApiConstants.BASE_URL}/messages/consultation/$consultationId',
+          '${ApiConstants.baseUrl}/messages/consultation/$consultationId',
         ),
         headers: {
           'Authorization': 'Bearer $token',
@@ -1197,7 +1195,7 @@ class ChatService {
     try {
       final response = await http.get(
         Uri.parse(
-          '${ApiConstants.BASE_URL}/messages/consultation-history/$userId',
+          '${ApiConstants.baseUrl}/messages/consultation-history/$userId',
         ),
         headers: {
           'Authorization': 'Bearer $token',
