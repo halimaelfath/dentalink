@@ -9,6 +9,7 @@ class Message {
   final String? senderName;
   final bool? isReceived; // Menandakan apakah pesan diterima (bukan dikirim)
   final String? status; // 'sent', 'delivered', 'read', 'pending' - untuk UI
+  final int? consultationId;
 
   Message({
     this.id,
@@ -21,6 +22,7 @@ class Message {
     this.senderName,
     this.isReceived,
     this.status = 'pending', // default status
+    this.consultationId,
   });
 
   factory Message.fromJson(Map<String, dynamic> json) {
@@ -32,9 +34,14 @@ class Message {
       type: json['type'],
       timestamp: json['timestamp'],
       isRead: json['is_read'],
-      senderName: json['sender_name'] ?? json['sender_username'] ?? json['sender']?['name'] ?? 'Unknown',
+      senderName:
+          json['sender_name'] ??
+          json['sender_username'] ??
+          json['sender']?['name'] ??
+          'Unknown',
       isReceived: json['isReceived'] ?? false,
       status: json['status'] ?? 'pending',
+      consultationId: json['consultation_id'],
     );
   }
 
@@ -50,6 +57,7 @@ class Message {
       'sender_name': senderName,
       'isReceived': isReceived,
       'status': status,
+      'consultation_id': consultationId,
     };
   }
 
@@ -64,6 +72,7 @@ class Message {
     String? senderName,
     bool? isReceived,
     String? status,
+    int? consultationId,
   }) {
     return Message(
       id: id ?? this.id,
@@ -76,6 +85,7 @@ class Message {
       senderName: senderName ?? this.senderName,
       isReceived: isReceived ?? this.isReceived,
       status: status ?? this.status,
+      consultationId: consultationId ?? this.consultationId,
     );
   }
 }

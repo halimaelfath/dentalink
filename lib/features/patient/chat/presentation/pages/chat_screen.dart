@@ -48,6 +48,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
   List<Message> _messages = [];
   int? _currentUserId; // Patient's ID
   final ScrollController _scrollController = ScrollController();
@@ -587,18 +588,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 return message.toJson()['consultation_id'] ==
                     activeConsultationId;
               }
-              return false;
+              return true; // Keep message if no consultation_id
             }).toList();
 
             combinedMessages.sort(
               (a, b) =>
                   DateTime.parse(
-                    a.timestamp ?? DateTime.now().toIso8601String(),
+                    b.timestamp ?? DateTime.now().toIso8601String(),
                   ).compareTo(
                     DateTime.parse(
-                      b.timestamp ?? DateTime.now().toIso8601String(),
+                      a.timestamp ?? DateTime.now().toIso8601String(),
                     ),
-                  ),
+                  ), // Reverse for reverse list
             );
 
             if (mounted) {
@@ -619,15 +620,69 @@ class _ChatScreenState extends State<ChatScreen> {
             }
           }
         } else {
-          // No active consultation
-          if (mounted) {
-            setState(() {
-              _messages = [];
-            });
+          // No active consultation found, but we should still load chat history
+          debugPrint(
+            '⚠️ [ChatScreen] No active consultation found, loading history...',
+          );
+          try {
+            final messages = await ChatService.getCombinedMessages(
+              widget.doctorId!,
+            );
+
+            // Sort newest first for reverse list
+            messages.sort(
+              (a, b) =>
+                  DateTime.parse(
+                    b.timestamp ?? DateTime.now().toIso8601String(),
+                  ).compareTo(
+                    DateTime.parse(
+                      a.timestamp ?? DateTime.now().toIso8601String(),
+                    ),
+                  ),
+            );
+
+            if (mounted) {
+              setState(() {
+                _messages = messages;
+              });
+            }
+          } catch (e) {
+            debugPrint('Failed to load history messages: $e');
+            if (mounted) {
+              setState(() {
+                _messages = [];
+              });
+            }
           }
         }
       } catch (e) {
         debugPrint('Error main chat logic: $e');
+        // Fallback: Load local history if main logic fails
+        try {
+          if (widget.doctorId != null) {
+            final messages = await ChatService.getCombinedMessages(
+              widget.doctorId!,
+            );
+            // Sort newest first
+            messages.sort(
+              (a, b) =>
+                  DateTime.parse(
+                    b.timestamp ?? DateTime.now().toIso8601String(),
+                  ).compareTo(
+                    DateTime.parse(
+                      a.timestamp ?? DateTime.now().toIso8601String(),
+                    ),
+                  ),
+            );
+            if (mounted) {
+              setState(() {
+                _messages = messages;
+              });
+            }
+          }
+        } catch (e2) {
+          debugPrint('Failed fallback loading: $e2');
+        }
       }
 
       // Mark as read
@@ -774,7 +829,10 @@ class _ChatScreenState extends State<ChatScreen> {
           );
           if (!exists) {
             setState(() {
-              _messages.add(receivedMessage);
+              _messages.insert(
+                0,
+                receivedMessage,
+              ); // Insert at 0 for reverse list
             });
           } else {
             debugPrint(
@@ -783,8 +841,19 @@ class _ChatScreenState extends State<ChatScreen> {
           }
         }
 
-        // Scroll ke pesan terbaru
-        _scrollToBottom();
+        // Scroll ke pesan terbaru (posisi 0.0 di reverse list)
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            0.0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+
+        // Simpan pesan ke local storage agar tidak hilang saat navigasi
+        if (widget.doctorId != null) {
+          ChatService.saveLocalMessage(widget.doctorId!, receivedMessage);
+        }
       } else if (senderIdStr == currentUserIdStr &&
           receiverIdStr == doctorIdStr) {
         debugPrint('🔄 [Patient Chat] Updating status of sent message (echo)');
@@ -1075,6 +1144,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _handleStatusUpdate,
     ); // Hapus listener status update
     _textController.dispose();
+    _focusNode.dispose();
     _scrollController.dispose(); // Tambahkan dispose scroll controller
 
     // Cancel polling timer
@@ -1149,7 +1219,7 @@ class _ChatScreenState extends State<ChatScreen> {
             DateTime timeB = DateTime.parse(
               b.timestamp ?? DateTime.now().toIso8601String(),
             );
-            return timeA.compareTo(timeB);
+            return timeB.compareTo(timeA); // Terbalik untuk reverse list
           });
         });
       }
@@ -1168,7 +1238,7 @@ class _ChatScreenState extends State<ChatScreen> {
             DateTime timeB = DateTime.parse(
               b.timestamp ?? DateTime.now().toIso8601String(),
             );
-            return timeA.compareTo(timeB);
+            return timeB.compareTo(timeA); // Terbalik untuk reverse list
           });
         });
       }
@@ -1338,6 +1408,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       _messages.isEmpty
                           ? _buildEmptyState()
                           : ListView.builder(
+                              reverse: true,
                               controller: _scrollController,
                               padding: const EdgeInsets.all(10.0),
                               itemCount: _messages.length,
@@ -1580,6 +1651,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _textController,
+                        focusNode: _focusNode,
                         enabled:
                             isInputEnabled, // Disable input if consultation is closed
                         decoration: InputDecoration(
@@ -1701,6 +1773,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final text = _textController.text.trim();
     _textController.clear();
+    // Keep focus on the text field after sending
+    _focusNode.requestFocus();
     debugPrint('✅ [ChatScreen] Text siap dikirim: "$text"');
 
     // Buat pesan lokal untuk ditampilkan di UI sementara
@@ -1717,12 +1791,23 @@ class _ChatScreenState extends State<ChatScreen> {
     // Tambahkan ke list dan tampilkan di UI
     if (mounted) {
       setState(() {
-        _messages.add(localMessage);
+        _messages.insert(0, localMessage); // Insert at 0 for reverse list
       });
     }
 
-    // Scroll ke pesan terbaru
-    _scrollToBottom();
+    // Scroll ke pesan terbaru (posisi 0.0 di reverse list)
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0.0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+
+    // Simpan pesan ke local storage
+    if (widget.doctorId != null) {
+      ChatService.saveLocalMessage(widget.doctorId!, localMessage);
+    }
 
     // Verifikasi konsultasi aktif sudah ada (seharusnya sudah dibuat saat konfirmasi)
     // Fallback: jika tidak ada, buat konsultasi baru (untuk backward compatibility)
@@ -1794,6 +1879,10 @@ class _ChatScreenState extends State<ChatScreen> {
           setState(() {
             _messages[index] = localMessage.copyWith(status: 'sent');
           });
+          // Update juga di penyimpanan lokal dengan status terbaru
+          if (widget.doctorId != null) {
+            ChatService.saveLocalMessage(widget.doctorId!, _messages[index]);
+          }
           debugPrint('✅ [ChatScreen] Status pesan di-update ke "sent"');
         } else {
           debugPrint(

@@ -40,6 +40,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
   List<Message> _messages = [];
   int? _currentUserId; // Doctor's ID
@@ -148,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
             DateTime timeB = DateTime.parse(
               b.timestamp ?? DateTime.now().toIso8601String(),
             );
-            return timeA.compareTo(timeB);
+            return timeB.compareTo(timeA); // Terbalik untuk reverse list
           });
         });
       }
@@ -167,7 +168,7 @@ class _ChatScreenState extends State<ChatScreen> {
             DateTime timeB = DateTime.parse(
               b.timestamp ?? DateTime.now().toIso8601String(),
             );
-            return timeA.compareTo(timeB);
+            return timeB.compareTo(timeA); // Terbalik untuk reverse list
           });
         });
       }
@@ -292,15 +293,42 @@ class _ChatScreenState extends State<ChatScreen> {
             // Filter pesan hanya yang memiliki consultation_id yang cocok dengan konsultasi aktif saat ini
             int activeConsultationId = activeConsultation.consultationId!;
             combinedMessages = combinedMessages.where((message) {
-              // Tampilkan pesan hanya jika memiliki consultation_id yang cocok
-              // atau jika tidak memiliki consultation_id tapi kita tetap ingin menampilkannya
-              if (message.toJson().containsKey('consultation_id') &&
-                  message.toJson()['consultation_id'] != null) {
-                // Jika pesan memiliki consultation_id, hanya tampilkan jika cocok
+              // Priority 1: Strict Check via ID
+              if (message.consultationId != null) {
+                return message.consultationId == activeConsultationId;
+              } else if (message.toJson()['consultation_id'] != null) {
                 return message.toJson()['consultation_id'] ==
                     activeConsultationId;
               } else {
-                // Jika pesan tidak memiliki consultation_id, kita abaikan untuk mencegah pesan lama muncul
+                // Priority 2: Fallback Logic for untagged messages
+
+                // If ID is null (pending local message), assume it belongs to current session
+                if (message.id == null) return true;
+
+                // Time-based check: If message is newer than the consultation start time, show it.
+                // This covers locally saved messages that haven't been backfilled with ID yet.
+                if (activeConsultation?.createdAt != null &&
+                    message.timestamp != null) {
+                  try {
+                    final consultationStart = DateTime.parse(
+                      activeConsultation!.createdAt!,
+                    );
+                    final messageTime = DateTime.parse(message.timestamp!);
+
+                    // Allow slight buffer (e.g. 1 minute) for clock skew/latency
+                    if (messageTime.isAfter(
+                      consultationStart.subtract(const Duration(minutes: 1)),
+                    )) {
+                      return true;
+                    }
+                  } catch (e) {
+                    // If date parsing fails, hide it to be safe, or show it?
+                    // Let's hide to avoid showing very old history.
+                    return false;
+                  }
+                }
+
+                // Otherwise, it's likely an old history message -> Hide
                 return false;
               }
             }).toList();
@@ -312,7 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
               DateTime timeB = DateTime.parse(
                 b.timestamp ?? DateTime.now().toIso8601String(),
               );
-              return timeA.compareTo(timeB);
+              return timeB.compareTo(timeA); // Terbalik untuk reverse list
             });
 
             if (mounted) {
@@ -324,7 +352,7 @@ class _ChatScreenState extends State<ChatScreen> {
             debugPrint('Gagal memuat pesan dari konsultasi aktif: $e');
             // Fallback ke endpoint umum jika endpoint aktif gagal
             try {
-              final messages = await ChatService.getMessages(
+              final messages = await ChatService.getCombinedMessages(
                 widget.doctorId!,
               ); // widget.doctorId adalah ID pasien
               if (mounted) {
@@ -337,15 +365,38 @@ class _ChatScreenState extends State<ChatScreen> {
             }
           }
         } else {
-          // Tidak ada konsultasi aktif, berarti ini adalah awal dari sesi baru
+          // Tidak ada konsultasi aktif, tetapi load history jika ada (untuk melihat chat masa lalu)
           debugPrint(
-            'No active consultation found with patient ID: ${widget.doctorId}, starting fresh session',
+            'No active consultation found with patient ID: ${widget.doctorId}, loading history...',
           );
-          if (mounted) {
-            setState(() {
-              _messages =
-                  []; // Kosongkan pesan karena tidak ada konsultasi aktif
+          try {
+            final messages = await ChatService.getCombinedMessages(
+              widget.doctorId!,
+            );
+
+            // Sort newest first for reverse list
+            messages.sort((a, b) {
+              DateTime timeA = DateTime.parse(
+                a.timestamp ?? DateTime.now().toIso8601String(),
+              );
+              DateTime timeB = DateTime.parse(
+                b.timestamp ?? DateTime.now().toIso8601String(),
+              );
+              return timeB.compareTo(timeA); // Terbalik untuk reverse list
             });
+
+            if (mounted) {
+              setState(() {
+                _messages = messages;
+              });
+            }
+          } catch (e) {
+            debugPrint('Failed to load history messages: $e');
+            if (mounted) {
+              setState(() {
+                _messages = [];
+              });
+            }
           }
         }
       } catch (e) {
@@ -456,6 +507,9 @@ class _ChatScreenState extends State<ChatScreen> {
               'Unknown',
           isReceived: true, // Penting: tandai bahwa ini pesan diterima
           status: 'received', // Tandai status sebagai diterima
+          consultationId:
+              messageData['consultation_id'] ??
+              activeConsultation?.consultationId, // Bind ke sesi aktif
         );
 
         // Tambahkan langsung ke state tanpa pengecekan duplikat untuk sekarang
@@ -464,8 +518,15 @@ class _ChatScreenState extends State<ChatScreen> {
           bool exists = _messages.any((msg) => msg.id == receivedMessage.id);
           if (!exists) {
             setState(() {
-              _messages.add(receivedMessage);
+              _messages.insert(
+                0,
+                receivedMessage,
+              ); // Insert at 0 for reverse list
             });
+            // Simpan pesan ke local storage agar tidak hilang saat navigasi
+            if (widget.doctorId != null) {
+              ChatService.saveLocalMessage(widget.doctorId!, receivedMessage);
+            }
           }
         }
       } else if (senderIdStr == currentUserIdStr &&
@@ -506,7 +567,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
           if (existingIndex == -1 && mounted && !_isSessionEnded) {
             setState(() {
-              _messages.add(echoedMessage);
+              _messages.insert(
+                0,
+                echoedMessage,
+              ); // Insert at 0 for reverse list
             });
           }
         } else {
@@ -579,6 +643,7 @@ class _ChatScreenState extends State<ChatScreen> {
     ChatService.removeMessageListener(_handleNewMessage);
     ChatService.removeStatusUpdateListener(_handleStatusUpdate);
     _textController.dispose();
+    _focusNode.dispose();
     _scrollController.dispose();
 
     // Jangan putuskan koneksi WebSocket saat pindah screen
@@ -615,6 +680,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final text = _textController.text.trim();
     _textController.clear();
+    // Keep focus on the text field after sending
+    _focusNode.requestFocus();
 
     // Buat pesan lokal untuk ditampilkan di UI sementara
     final localMessage = Message(
@@ -626,22 +693,28 @@ class _ChatScreenState extends State<ChatScreen> {
       timestamp: DateTime.now().toIso8601String(),
       isRead: false,
       status: 'sending', // Tandai sedang dikirim
+      consultationId: _activeConsultationId, // Bind ke sesi aktif
     );
 
     // Tambahkan ke list dan tampilkan di UI
     if (mounted && !_isSessionEnded) {
       setState(() {
-        _messages.add(localMessage);
+        _messages.insert(0, localMessage); // Insert at 0 for reverse list
       });
     }
 
-    // Scroll ke pesan terbaru
+    // Scroll ke pesan terbaru (posisi 0.0 di reverse list)
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
+        0.0,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
+    }
+
+    // Simpan pesan ke local storage
+    if (widget.doctorId != null) {
+      ChatService.saveLocalMessage(widget.doctorId!, localMessage);
     }
 
     // Kirim pesan melalui WebSocket untuk real-time delivery dan penyimpanan ke database
@@ -667,6 +740,10 @@ class _ChatScreenState extends State<ChatScreen> {
           setState(() {
             _messages[index] = localMessage.copyWith(status: 'sent');
           });
+          // Update juga di penyimpanan lokal dengan status terbaru
+          if (widget.doctorId != null) {
+            ChatService.saveLocalMessage(widget.doctorId!, _messages[index]);
+          }
         }
       } else {
         // Simpan sebagai offline message jika WebSocket tidak terhubung
@@ -928,6 +1005,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   : Stack(
                       children: [
                         ListView.builder(
+                          reverse: true,
                           controller: _scrollController,
                           padding: const EdgeInsets.all(10.0),
                           itemCount: _messages.length,
@@ -1199,6 +1277,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: TextField(
                       controller:
                           _textController, // 2. PASTIKAN CONTROLLER TERHUBUNG
+                      focusNode: _focusNode,
                       onChanged: _isSessionEnded
                           ? null
                           : _handleTextChange, // Disable listener when session ends

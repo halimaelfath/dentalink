@@ -6,6 +6,7 @@ import 'package:dentalink/core/services/message_service.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/features/patient/confirmation/presentation/pages/confirmation_screen_doctor.dart';
 import 'package:dentalink/features/patient/chat/presentation/pages/chat_screen.dart';
+import 'package:dentalink/core/services/consultation_session_service.dart';
 
 class ConsultationScreen extends StatefulWidget {
   const ConsultationScreen({super.key});
@@ -34,8 +35,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     _initializeWebSocket();
 
     // Load doctors setelah WebSocket siap
-    _loadDoctors();
-    _loadActiveConsultations(); // Load active consultations as well
+    // Load data based on local session status
+    _checkLocalActiveSession();
 
     // Tambahkan listener untuk status update dari WebSocket
     ChatService.addStatusUpdateListener(_handleStatusUpdate);
@@ -117,6 +118,67 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         );
         // Jika dokter tidak ditemukan, refresh dari server
         _loadDoctors();
+      }
+    }
+  }
+
+  Future<void> _checkLocalActiveSession() async {
+    try {
+      final session =
+          await ConsultationSessionService.getActiveConsultationSession();
+
+      // Check if we have a valid session locally
+      if (session != null && session['user_id'] != null) {
+        debugPrint(
+          '✅ [ConsultationScreen] Local Active Session Found: ${session['user_id']}',
+        );
+        final int doctorId = session['user_id'];
+
+        setState(() {
+          _isLoading = true;
+        });
+
+        // Fetch doctor details
+        final doctor = await ChatService.getDoctorById(doctorId);
+
+        if (doctor != null && mounted) {
+          // If we have a doctor, show ONLY this doctor in active section
+          setState(() {
+            _activeConsultationDoctors = [
+              User(
+                id: doctor.id,
+                name: doctor.name,
+                email: doctor.email,
+                avatar: doctor.avatar,
+                role: doctor.role,
+                specialization: doctor.specialization,
+                isOnline: doctor.isOnline,
+                hasActiveConsultation: true,
+                consultationId: session['consultation_id'],
+                consultationStatus: 'active', // Assumed active by local session
+              ),
+            ];
+            // Clear other list to hide "Semua Dokter"
+            _allDoctors = [];
+            _displayedDoctors = [];
+            _isLoading = false;
+            _isLoadingActive = false;
+          });
+          return; // Stop here, do not load other doctors
+        }
+      }
+
+      // If no local session or doctor not found, fallback to normal load
+      if (mounted) {
+        _loadDoctors();
+        _loadActiveConsultations();
+      }
+    } catch (e) {
+      debugPrint('❌ [ConsultationScreen] Error checking local session: $e');
+      // Fallback
+      if (mounted) {
+        _loadDoctors();
+        _loadActiveConsultations();
       }
     }
   }
@@ -267,8 +329,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
             child: RefreshIndicator(
               onRefresh: () async {
                 debugPrint('🔄 Pull-to-refresh triggered');
-                // Load both lists in parallel
-                await Future.wait([_loadDoctors(), _loadActiveConsultations()]);
+                // Load data based on local session status
+                await _checkLocalActiveSession();
               },
               child: ListView(
                 padding: const EdgeInsets.only(
@@ -314,16 +376,18 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                         );
                       },
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Semua Dokter',
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                    if (_displayedDoctors.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      Text(
+                        'Semua Dokter',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                    ],
                   ],
 
                   // --- SECTION: SEMUA DOKTER ---
@@ -333,18 +397,21 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                       child: const Center(child: CircularProgressIndicator()),
                     )
                   else if (_displayedDoctors.isEmpty)
-                    SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.3,
-                      child: const Center(
-                        child: Text(
-                          "Tidak ada dokter ditemukan",
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            color: Colors.grey,
+                    if (_activeConsultationDoctors.isEmpty)
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.3,
+                        child: const Center(
+                          child: Text(
+                            "Tidak ada dokter ditemukan",
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              color: Colors.grey,
+                            ),
                           ),
                         ),
-                      ),
-                    )
+                      )
+                    else
+                      const SizedBox.shrink() // Hide "Tidak ada dokter" if we have active ones
                   else
                     ..._displayedDoctors.map((doctor) {
                       return DoctorCard(
