@@ -6,24 +6,24 @@ import '/core/constants/api_constants.dart'; // Sesuaikan path ini
 import '/features/patient/booking/booking_schedule_model/booking_schedule_model.dart';
 
 class BookingService {
-  
   // Fungsi Helper untuk ambil token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('access_token'); // Pastikan key token sesuai saat login
+    return prefs.getString(
+      'access_token',
+    ); // Pastikan key token sesuai saat login
   }
 
   // 1. GET: Ambil List Booking
   Future<List<Booking>> getMyBookings() async {
     final token = await _getToken();
-    final url = Uri.parse('${ApiConstants.baseUrl}${ApiConstants.myBookingsEndpoint}');
+    final url = Uri.parse(
+      '${ApiConstants.baseUrl}${ApiConstants.myBookingsEndpoint}',
+    );
 
     final response = await http.get(
       url,
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-      },
+      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
     );
 
     if (response.statusCode == 200) {
@@ -35,10 +35,12 @@ class BookingService {
     }
   }
 
- // 2. PUT: Cancel Booking
+  // 2. PUT: Cancel Booking
   Future<bool> cancelBooking(int bookingId) async {
     final token = await _getToken();
-    final url = Uri.parse('${ApiConstants.baseUrl}${ApiConstants.bookingsEndpoint}/$bookingId/cancel');
+    final url = Uri.parse(
+      '${ApiConstants.baseUrl}${ApiConstants.cancelBookingEndpoint(bookingId)}',
+    );
 
     try {
       final response = await http.put(

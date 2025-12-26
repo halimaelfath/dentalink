@@ -1,10 +1,14 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:dentalink/core/constants/colors.dart';
 import 'notification.dart';
 import 'article.dart';
 import 'package:dentalink/core/models/article_model.dart';
 import 'package:dentalink/core/services/article_service.dart';
 import 'package:dentalink/core/widgets/article_card.dart';
+import 'package:dentalink/core/models/doctor_booking.dart';
+import 'package:dentalink/core/services/doctor_booking_service.dart'
+    as booking_service;
+import 'package:dentalink/features/doctor/booking/doctor_booking_card.dart';
+import 'package:dentalink/features/doctor/booking/doctor_booking_detail_screen.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -14,6 +18,53 @@ class DoctorHomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<DoctorHomeScreen> {
+  List<DoctorBooking> _bookings = [];
+  bool _isLoadingBookings = true;
+  String? _bookingErrorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayBookings();
+  }
+
+  Future<void> _loadTodayBookings() async {
+    try {
+      setState(() {
+        _isLoadingBookings = true;
+        _bookingErrorMessage = null;
+      });
+
+      final bookings =
+          await booking_service.DoctorBookingService.getTodayBookings();
+
+      // Sort by queue number
+      bookings.sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
+
+      if (mounted) {
+        setState(() {
+          _bookings = bookings;
+          _isLoadingBookings = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _bookingErrorMessage = e.toString();
+          _isLoadingBookings = false;
+        });
+      }
+    }
+  }
+
+  void _navigateToBookingDetail(int bookingId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DoctorBookingDetailScreen(bookingId: bookingId),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +127,8 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const ArticleListScreen()),
+                        builder: (context) => const ArticleListScreen(),
+                      ),
                     );
                   },
                   child: const Row(
@@ -90,8 +142,11 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                         ),
                       ),
                       SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_ios,
-                          color: Colors.blue, size: 12),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: Colors.blue,
+                        size: 12,
+                      ),
                     ],
                   ),
                 ),
@@ -100,49 +155,47 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(
-              height: fixedSectionHeight,
-              width: double.infinity,
-              child: FutureBuilder<List<ArticleModel>>(
-                future: apiService.fetchArticles(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError ||
-                      !snapshot.hasData ||
-                      snapshot.data!.isEmpty) {
-                    return const Center(child: Text('Tidak ada artikel'));
-                  }
+            height: fixedSectionHeight,
+            width: double.infinity,
+            child: FutureBuilder<List<ArticleModel>>(
+              future: apiService.fetchArticles(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError ||
+                    !snapshot.hasData ||
+                    snapshot.data!.isEmpty) {
+                  return const Center(child: Text('Tidak ada artikel'));
+                }
 
-                  final articles = snapshot.data!;
-                  final int displayCount =
-                      articles.length > 3 ? 3 : articles.length;
+                final articles = snapshot.data!;
+                final int displayCount = articles.length > 3
+                    ? 3
+                    : articles.length;
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: displayCount, // Gunakan displayCount di sini
-                    separatorBuilder: (_, __) => const SizedBox(width: 14),
-                    itemBuilder: (_, index) {
-                      final article = articles[index];
-                      return SizedBox(
-                        width: MediaQuery.of(context).size.width * 0.8,
-                        child: ArticleCard(
-                          data: article,
-                          showSaveButton: false, 
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: displayCount, // Gunakan displayCount di sini
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (_, index) {
+                    final article = articles[index];
+                    return SizedBox(
+                      width: MediaQuery.of(context).size.width * 0.8,
+                      child: ArticleCard(data: article, showSaveButton: false),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
-   Widget _buildHeader() {
+  Widget _buildHeader() {
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 269,
@@ -154,7 +207,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       ),
       child: SafeArea(
-        bottom: false, 
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
           child: Column(
@@ -202,7 +255,9 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                         MaterialPageRoute(builder: (context) => const NotificationScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationScreen(),
+                        ),
                       );
                     },
                     icon: const Icon(
@@ -213,9 +268,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(
-                height: 50,
-              ), 
+              const SizedBox(height: 50),
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -241,326 +294,95 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   }
 
   Widget _buildSchedule() {
-     final schedules = <_ScheduleData>[
-      const _ScheduleData(
-        patientName: 'Thomas Shelbien',
-        scheduleTime: '19:00',
-        scheduleDate: '11 November 2025',
-        fullName: 'Thomas Shelbito Dermawan Putra',
-        birthDate: '20 Oktober 2005',
-        age: '21',
-        gender: 'Laki - Laki',
-        services: [
-          'Pembersihan Gigi',
-          'Pemasangan Gigi Buatan',
-          'Pencopotan Gigi Bungsu',
-          'Pemasangan Kawat Gigi',
-        ],
-        notes:
-            'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut elementum orci. Nullam malesuada tincidunt nisi vel sagittis.',
-      ),
-      const _ScheduleData(
-        patientName: 'Thomas Shelbien',
-        scheduleTime: '18:00',
-        scheduleDate: '11 November 2025',
-        fullName: 'Thomas Shelbito Dermawan Putra',
-        birthDate: '20 Oktober 2005',
-        age: '21',
-        gender: 'Laki - Laki',
-        services: [
-          'Pembersihan Gigi',
-          'Pemasangan Gigi Buatan',
-          'Pencopotan Gigi Bungsu',
-          'Pemasangan Kawat Gigi',
-        ],
-        notes:
-            'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut elementum orci. Nullam malesuada tincidunt nisi vel sagittis.',
-      ),
-    ];
+    if (_isLoadingBookings) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: CircularProgressIndicator(),
+          ),
+        ),
+      );
+    }
+
+    if (_bookingErrorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Column(
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 16),
+                Text(
+                  'Gagal memuat data booking',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _bookingErrorMessage!,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _loadTodayBookings,
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_bookings.isEmpty) {
+      return _buildEmptyState();
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        children: List.generate(schedules.length, (index) {
-          final bottomSpacing = index == schedules.length - 1 ? 0.0 : 20.0;
+        children: _bookings.map((booking) {
           return Padding(
-            padding: EdgeInsets.only(bottom: bottomSpacing),
-            child: _ScheduleCard(data: schedules[index], order: index + 1),
+            padding: const EdgeInsets.only(bottom: 16),
+            child: DoctorBookingCard(
+              booking: booking,
+              onDetailPressed: () =>
+                  _navigateToBookingDetail(booking.bookingId),
+            ),
           );
-        }),
+        }).toList(),
       ),
     );
   }
-}
 
-class _ScheduleData {
-  final String patientName;
-  final String scheduleTime;
-  final String scheduleDate;
-  final String fullName;
-  final String birthDate;
-  final String age;
-  final String gender;
-  final List<String> services;
-  final String notes;
-
-  const _ScheduleData({
-    required this.patientName,
-    required this.scheduleTime,
-    required this.scheduleDate,
-    required this.fullName,
-    required this.birthDate,
-    required this.age,
-    required this.gender,
-    required this.services,
-    required this.notes,
-  });
-}
-
-class _ScheduleCard extends StatelessWidget {
-  final _ScheduleData data;
-  final int order;
-
-  const _ScheduleCard({required this.data, required this.order});
-
-  @override
-  Widget build(BuildContext context) {
-    const borderColor = Colors.white;
-    final dividerColor = Colors.white.withValues(alpha: 0.35);
-    final subtleTextColor = Colors.white.withValues(alpha: 0.85);
-    final splitIndex = (data.services.length / 2).ceil();
-    final firstColumn = data.services.sublist(0, splitIndex);
-    final secondColumn = data.services.sublist(splitIndex);
-
-    Widget sectionTitle(String label) {
-      return Row(
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Container(height: 1, color: dividerColor)),
-        ],
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF1B4FAA),
-            Color(0xFF1F6DCF),
-            Color(0xFF2A8EE7),
-            Color(0xFF41B8FF),
-            Color(0xFF66D5FF),
-          ],
-          stops: [0.0, 0.45, 0.8, 0.95, 1.0],
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            offset: const Offset(0, 10),
-            blurRadius: 22,
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 60),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: Colors.white.withValues(alpha: 0.25),
-                child: const Icon(Icons.person, color: Colors.white, size: 32),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.patientName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Jadwal: ${data.scheduleTime} | ${data.scheduleDate}',
-                      style: TextStyle(color: subtleTextColor, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              _ScheduleBadge(order: order),
-            ],
-          ),
-          const SizedBox(height: 18),
-          sectionTitle('Informasi Lengkap'),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 18,
-            runSpacing: 12,
-            children: [
-              _InfoRow(label: 'Nama Lengkap', value: data.fullName),
-              _InfoRow(label: 'Tanggal Lahir', value: data.birthDate),
-              _InfoRow(label: 'Umur', value: data.age),
-              _InfoRow(label: 'Jenis Kelamin', value: data.gender),
-            ],
-          ),
-          const SizedBox(height: 20),
-          sectionTitle('Pelayanan Yang Di Pesan'),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _ServiceListColumn(items: firstColumn)),
-              const SizedBox(width: 16),
-              Expanded(child: _ServiceListColumn(items: secondColumn)),
-            ],
-          ),
-          const SizedBox(height: 20),
-          sectionTitle('Keluhan Pasien'),
-          const SizedBox(height: 10),
-          Text(
-            data.notes,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.9),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 150,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.75),
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScheduleBadge extends StatelessWidget {
-  final int order;
-
-  const _ScheduleBadge({required this.order});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFF2158A1), Color(0xFF4DAFFF)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white,
-        ),
-        child: Center(
-          child: Text(
-            order.toString().padLeft(2, '0'),
-            style: const TextStyle(
-              color: AppColors.darkBlue,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ServiceListColumn extends StatelessWidget {
-  final List<String> items;
-
-  const _ServiceListColumn({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: items.map((item) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '• ',
+              Icon(Icons.hourglass_empty, size: 64, color: Colors.grey[400]),
+              const SizedBox(height: 16),
+              Text(
+                'Tidak ada jadwal pasien untuk Anda hari ini',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  height: 1.4,
+                  color: Colors.grey[600],
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
                 ),
-              ),
-              Expanded(
-                child: Text(
-                  item,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
-        );
-      }).toList(),
+        ),
+      ),
     );
   }
 }

@@ -12,6 +12,11 @@ class Booking {
   final String doctorName;
   final String treatmentPlan;
   final String complaint;
+  final int? rating;
+  final String? review;
+  final String? reviewedAt;
+  final String? doctorSpecialization;
+  final String? doctorAvatar;
 
   Booking({
     required this.id,
@@ -25,6 +30,11 @@ class Booking {
     required this.doctorName,
     required this.treatmentPlan,
     required this.complaint,
+    this.rating,
+    this.review,
+    this.reviewedAt,
+    this.doctorSpecialization,
+    this.doctorAvatar,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -41,6 +51,7 @@ class Booking {
 
     final clinic = json['clinic'] ?? {};
     final doctor = json['doctor'] ?? {};
+    final doctorUser = doctor['user'] ?? {};
     final schedule = json['schedule'] ?? {};
     final services = json['services'] ?? {};
 
@@ -55,9 +66,23 @@ class Booking {
           ? schedule['start_time'].toString().substring(0, 5)
           : '00:00',
       status: mapStatus(json['status']),
-      doctorName: doctor['name'] ?? 'Dokter',
-      treatmentPlan: services[0]['name'] ?? 'Layanan tidak tersedia',
+      doctorName: doctorUser['full_name'] ?? 'Dokter',
+      treatmentPlan: services is List && services.isNotEmpty
+          ? services[0]['name'] ?? 'Layanan tidak tersedia'
+          : 'Layanan tidak tersedia',
       complaint: json['complaint'] ?? '-',
+      rating: json['rating'],
+      review: json['review'],
+      reviewedAt: json['reviewed_at'] ?? json['rated_at'],
+      doctorSpecialization: doctor['specialization'],
+      doctorAvatar:
+          doctorUser['profile_image'] ??
+          doctorUser['avatar'] ??
+          doctorUser['photo'] ??
+          doctorUser['image'] ??
+          doctor['avatar'] ??
+          doctor['photo'] ??
+          doctor['image'],
     );
   }
 }
