@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentalink/core/services/chat_service.dart';
 import 'package:dentalink/core/models/user.dart';
-import 'package:dentalink/core/models/consultation.dart' as ConsultationModel;
+import 'package:dentalink/core/models/consultation.dart' as consultation_model;
 
 // --- IMPORT FILE CHAT ---
 import 'chat.dart';
@@ -221,7 +221,7 @@ class _KonsultasiState extends State<Konsultasi>
       debugPrint('   ⏰ Timestamp: ${DateTime.now().toIso8601String()}');
 
       // Ambil daftar konsultasi aktif dari backend
-      List<ConsultationModel.Consultation> activeConsultations =
+      List<consultation_model.Consultation> activeConsultations =
           await ChatService.getActiveConsultations();
 
       debugPrint(
@@ -642,64 +642,70 @@ class _KonsultasiState extends State<Konsultasi>
           if (isPatientInfoComplete) {
             try {
               // Ambil konsultasi aktif untuk mendapatkan birth_date pasien
-              List<ConsultationModel.Consultation> activeConsultations =
+              List<consultation_model.Consultation> activeConsultations =
                   await ChatService.getActiveConsultations();
 
               // Cari konsultasi aktif yang terkait dengan pasien ini
-              ConsultationModel.Patient? patientInfo;
+              consultation_model.Patient? patientInfo;
               String? patientBirthDate;
 
               for (var consultation in activeConsultations) {
                 if (consultation.patient?.user?.id == patient.id) {
                   patientInfo = consultation.patient;
                   patientBirthDate = consultation.patient?.birthDate;
-                  print(
+                  debugPrint(
                     'DITEMUKAN birth_date untuk pasien ${patient.name}: $patientBirthDate',
                   );
                   break;
                 }
               }
 
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChatScreen(
-                    doctorId: patient
-                        .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
-                    doctorName: patient.name,
-                    partnerName:
-                        patient.name, // Pass the patient's name as partnerName
-                    partnerRole: patient.role, // Pass the patient's role
-                    partnerAvatar: patient.avatar, // Pass the patient's avatar
-                    isOnline: patient.isOnline,
-                    patientBirthDate: patientInfo
-                        ?.birthDate, // Pass the patient's birth date if available
-                    // Pass the patient's online status
+              if (mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatScreen(
+                      doctorId: patient
+                          .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                      doctorName: patient.name,
+                      partnerName: patient
+                          .name, // Pass the patient's name as partnerName
+                      partnerRole: patient.role, // Pass the patient's role
+                      partnerAvatar:
+                          patient.avatar, // Pass the patient's avatar
+                      isOnline: patient.isOnline,
+                      patientBirthDate: patientInfo
+                          ?.birthDate, // Pass the patient's birth date if available
+                      // Pass the patient's online status
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             } catch (e) {
-              print('Error getting patient details: $e');
+              debugPrint('Error getting patient details: $e');
 
               // Jika gagal mengambil birth_date, tetap buka ChatScreen tanpa birth_date
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChatScreen(
-                    doctorId: patient
-                        .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
-                    doctorName: patient.name,
-                    partnerName:
-                        patient.name, // Pass the patient's name as partnerName
-                    partnerRole: patient.role, // Pass the patient's role
-                    partnerAvatar: patient.avatar, // Pass the patient's avatar
-                    isOnline: patient.isOnline,
-                    patientBirthDate:
-                        null, // Pass null if birth date is not available
-                    // Pass the patient's online status
+              if (mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatScreen(
+                      doctorId: patient
+                          .id, // Use patient ID as doctorId (for the doctor, this refers to the patient they're chatting with)
+                      doctorName: patient.name,
+                      partnerName: patient
+                          .name, // Pass the patient's name as partnerName
+                      partnerRole: patient.role, // Pass the patient's role
+                      partnerAvatar:
+                          patient.avatar, // Pass the patient's avatar
+                      isOnline: patient.isOnline,
+                      patientBirthDate:
+                          null, // Pass null if birth date is not available
+                      // Pass the patient's online status
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             }
           } else {
             // Show toast or snackbar about incomplete patient information

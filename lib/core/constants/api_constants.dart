@@ -1,12 +1,11 @@
 // ignore_for_file: constant_identifier_names
-class ApiConstants {
-  static const String BASE_URL = 'http://127.0.0.1:8000/api';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-  /// Kompatibilitas dengan kode lama yang memakai `baseUrl`
-  static const String baseUrl = BASE_URL;
+class ApiConstants {
+  static String baseUrl = dotenv.env['BASE_URL'] ?? 'http://127.0.0.1:8000/api';
 
   // imageUrl
-  static const String articleBaseUrl =
+  static String articleBaseUrl =
       '$baseUrl/images/articles/'; // ubah ip-nya sesuai yang kalian pakai
 
   // ===== Auth (lama, path only - dipakai ApiService) =====
@@ -52,21 +51,21 @@ class ApiConstants {
   static const int requestTimeout = 30;
 
   // ===== Chat / Message endpoints (full URL style) =====
-  static const String MESSAGES_CONTACTS = '$BASE_URL/messages/contacts';
-  static const String MESSAGES_DOCTORS = '$BASE_URL/messages/doctors';
-  static const String MESSAGES_SEARCH = '$BASE_URL/messages/search';
-  static const String MESSAGES_HISTORY = '$BASE_URL/messages'; // + /{user_id}
-  static const String MESSAGES_SEND = '$BASE_URL/messages';
-  static const String MESSAGES_READ = '$BASE_URL/messages'; // + /{user_id}/read
+  static String messagesContacts = '$baseUrl/messages/contacts';
+  static String messagesDoctors = '$baseUrl/messages/doctors';
+  static String messagesSearch = '$baseUrl/messages/search';
+  static String messagesHistory = '$baseUrl/messages'; // + /{user_id}
+  static String messagesSend = '$baseUrl/messages';
+  static String messagesRead = '$baseUrl/messages'; // + /{user_id}/read
 
   // Authentication endpoints (full URL style, jika diperlukan)
-  static const String LOGIN = '$BASE_URL/login';
-  static const String REGISTER = '$BASE_URL/register';
-  static const String LOGOUT = '$BASE_URL/logout';
-  static const String USER = '$BASE_URL/user';
+  static String login = '$baseUrl/login';
+  static String register = '$baseUrl/register';
+  static String logout = '$baseUrl/logout';
+  static String user = '$baseUrl/user';
 
   // Users endpoints
-  static const String USERS = '$BASE_URL/users';
+  static String users = '$baseUrl/users';
 
   // Voucher endpoints
   static const String vouchersEndpoint = '/vouchers';
@@ -93,4 +92,7 @@ class ApiConstants {
 
   // Clinic endpoints
   static const String clinicEndpoint = '/clinic';
+
+  // Doctor statistics endpoint
+  static const String doctorStatisticsEndpoint = '/doctor/statistics';
 }

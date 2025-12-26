@@ -43,7 +43,8 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
   @override
   void initState() {
     super.initState();
-    _schedules = widget.doctorSchedules; // Gunakan schedules dari parameter jika tersedia
+    _schedules = widget
+        .doctorSchedules; // Gunakan schedules dari parameter jika tersedia
     // Jika tidak ada schedules dari parameter atau jika doctorId tersedia, ambil dari API untuk data terbaru
     if (widget.doctorId != null) {
       _fetchDoctorSchedules();
@@ -55,7 +56,9 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
     // Mulai polling status dokter setiap 5 detik
     if (widget.doctorId != null) {
-      _statusPollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      _statusPollingTimer = Timer.periodic(const Duration(seconds: 5), (
+        timer,
+      ) async {
         await _updateDoctorStatus();
       });
     }
@@ -82,7 +85,7 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
       // Get detailed doctor information including specialization
       final response = await http.get(
-        Uri.parse('${ApiConstants.BASE_URL}/doctor/${widget.doctorId}'),
+        Uri.parse('${ApiConstants.baseUrl}/doctor/${widget.doctorId}'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -94,10 +97,17 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
         final data = json.decode(response.body)['data'];
 
         setState(() {
-          _doctorSpecialization = data['specialization'] ?? data['specialist'] ?? data['spesialisasi'] ?? widget.doctorRole ?? 'Spesialis Dokter Umum';
+          _doctorSpecialization =
+              data['specialization'] ??
+              data['specialist'] ??
+              data['spesialisasi'] ??
+              widget.doctorRole ??
+              'Spesialis Dokter Umum';
         });
       } else {
-        debugPrint('Gagal mengambil detail dokter: ${response.statusCode} - ${response.body}');
+        debugPrint(
+          'Gagal mengambil detail dokter: ${response.statusCode} - ${response.body}',
+        );
         // Use specialization from widget if API call fails
         setState(() {
           _doctorSpecialization = widget.doctorRole ?? 'Spesialis Dokter Umum';
@@ -147,7 +157,9 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
 
     try {
       // Gunakan MessageService untuk mengambil jadwal dokter dari API
-      final fetchedSchedules = await MessageService.getDoctorSchedule(widget.doctorId!);
+      final fetchedSchedules = await MessageService.getDoctorSchedule(
+        widget.doctorId!,
+      );
 
       if (mounted) {
         setState(() {
@@ -228,12 +240,11 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
             ),
             const SizedBox(height: 4),
             Text(
-              _doctorSpecialization ?? widget.doctorRole ?? 'Spesialis Dokter Umum',
+              _doctorSpecialization ??
+                  widget.doctorRole ??
+                  'Spesialis Dokter Umum',
               textAlign: TextAlign.center,
-              style: GoogleFonts.istokWeb(
-                fontSize: 14,
-                color: Colors.black87,
-              ),
+              style: GoogleFonts.istokWeb(fontSize: 14, color: Colors.black87),
             ),
             const SizedBox(height: 12),
 
@@ -246,12 +257,20 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: (_currentDoctorStatus ?? widget.isOnline)
-                      ? [AppColors.darkBlue, AppColors.lightBlue] // Dark -> Light
-                      : [AppColors.darkRed, AppColors.lightRed],   // Dark -> Light
+                      ? [
+                          AppColors.darkBlue,
+                          AppColors.lightBlue,
+                        ] // Dark -> Light
+                      : [
+                          AppColors.darkRed,
+                          AppColors.lightRed,
+                        ], // Dark -> Light
                 ),
               ),
               child: Text(
-                (_currentDoctorStatus ?? widget.isOnline) ? 'Online' : 'Offline',
+                (_currentDoctorStatus ?? widget.isOnline)
+                    ? 'Online'
+                    : 'Offline',
                 style: GoogleFonts.instrumentSans(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -291,8 +310,15 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
             if (_isLoading)
               const Center(child: CircularProgressIndicator())
             else
-              ...['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu', 'Minggu']
-                  .map((day) => _buildDayScheduleCard(day)),
+              ...[
+                'Senin',
+                'Selasa',
+                'Rabu',
+                'Kamis',
+                'Jum\'at',
+                'Sabtu',
+                'Minggu',
+              ].map((day) => _buildDayScheduleCard(day)),
 
             const SizedBox(height: 20),
           ],
@@ -330,7 +356,9 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: daySchedules.isEmpty ? const Color(0xFFFF4545) : const Color(0xFF2158A1),
+              color: daySchedules.isEmpty
+                  ? const Color(0xFFFF4545)
+                  : const Color(0xFF2158A1),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(11),
                 topRight: Radius.circular(11),
@@ -354,11 +382,10 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
               Schedule schedule = entry.value;
               return Column(
                 children: [
-                  _buildTimeRow(
-                    schedule.time,
-                    schedule.clinic,
-                  ),
-                  if (index < daySchedules.length - 1) // Tambahkan divider kecuali untuk item terakhir
+                  _buildTimeRow(schedule.time, schedule.clinic),
+                  if (index <
+                      daySchedules.length -
+                          1) // Tambahkan divider kecuali untuk item terakhir
                     const Divider(height: 1, color: Colors.grey),
                 ],
               );
@@ -411,7 +438,11 @@ class _ProfilDokterPageState extends State<ProfilDokterPage> {
           Flexible(
             child: Row(
               children: [
-                const Icon(Icons.local_hospital_outlined, size: 20, color: Colors.black87),
+                const Icon(
+                  Icons.local_hospital_outlined,
+                  size: 20,
+                  color: Colors.black87,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(

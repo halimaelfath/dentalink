@@ -90,7 +90,7 @@ class AuthService {
 
     try {
       final response = await http.post(
-        Uri.parse('${ApiConstants.BASE_URL}/auth/refresh'),
+        Uri.parse('${ApiConstants.baseUrl}/auth/refresh'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'refresh_token': refreshToken}),
       );

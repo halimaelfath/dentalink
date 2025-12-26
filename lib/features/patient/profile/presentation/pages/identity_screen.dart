@@ -79,7 +79,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
 
   Widget _buildProfileAvatar(ImageProvider? imageProvider, String? fullName) {
     return Container(
-      margin: const EdgeInsets.only(top:20, bottom: 20),
+      margin: const EdgeInsets.only(top: 20, bottom: 20),
       child: CircleAvatar(
         radius: 60,
         backgroundColor: const Color(0xFF0066FF),
@@ -119,7 +119,8 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
         // Data Pasien (dari PatientModel)
         final String tanggalLahir = _formatDateDisplay(patient?.birthDate);
         final String jenisKelamin = _formatGender(patient?.gender);
-        final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
+        final String nomorTelepon =
+            userAccount?.phone ?? "Nomor HP belum diisi";
         final String alamat = patient?.address ?? "Alamat belum diisi";
         final avatarUrl = userAccount?.profileImage;
 
@@ -190,7 +191,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                 // Tombol Edit Profile
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 20), 
+                    padding: const EdgeInsets.only(bottom: 20),
                     child: SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -217,8 +218,10 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                                 builder: (context) => const EditProfilePage(),
                               ),
                             ).then((result) {
+                              if (!mounted) return;
                               if (result == true) {
                                 Provider.of<UserProvider>(
+                                  // ignore: use_build_context_synchronously
                                   context,
                                   listen: false,
                                 ).fetchUserProfile();
@@ -272,7 +275,7 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     // Opsional: tambahkan border atau warna background jika perlu terlihat kotak
-                    // color: Colors.grey.shade100, 
+                    // color: Colors.grey.shade100,
                   ),
                   child: const Padding(
                     padding: EdgeInsets.only(left: 5),

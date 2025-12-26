@@ -11,14 +11,6 @@ class ClinicService {
 
   final ApiService _apiService = ApiService();
 
-  // Helper untuk Header JSON yang aman
-  Map<String, String> _getJsonHeaders(String? token) {
-    return {
-      ..._apiService.getHeaders(token: token),
-      'Content-Type': 'application/json',
-    };
-  }
-
   /// Mengambil daftar klinik dari API
   /// Sesuai dengan dokumentasi: GET /api/clinics
   ///
@@ -144,7 +136,7 @@ class ClinicService {
       } else if (responseBody is Map<String, dynamic>) {
         return responseBody;
       }
-      
+
       throw ApiException('Data klinik tidak ditemukan', response.statusCode);
     } catch (e) {
       _handleError(e);
@@ -167,7 +159,7 @@ class ClinicService {
       } else if (responseBody is Map<String, dynamic>) {
         return responseBody;
       }
-      
+
       throw ApiException('Data klinik tidak ditemukan', response.statusCode);
     } catch (e) {
       _handleError(e);

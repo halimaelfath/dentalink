@@ -99,8 +99,6 @@ class ConsultationSessionService {
     if (messagesJson == null) return [];
     final List<dynamic> messagesJsonList = json.decode(messagesJson);
     return messagesJsonList.map((json) => Message.fromJson(json)).toList();
-
-    return [];
   }
 
   // Membersihkan pesan dari konsultasi tertentu
@@ -147,8 +145,6 @@ class ConsultationSessionService {
     if (endedJson == null) return [];
     final List<dynamic> endedConsultations = json.decode(endedJson);
     return endedConsultations.cast<int>();
-
-    return [];
   }
 
   // Mendapatkan ID konsultasi aktif saat ini

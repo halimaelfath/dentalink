@@ -312,7 +312,10 @@ class _ArtikelSectionState extends State<_ArtikelSection> {
                         ),
                         child: SizedBox(
                           width: cardWidth,
-                          child: ArticleCard(data: article, showSaveButton: true),
+                          child: ArticleCard(
+                            data: article,
+                            showSaveButton: true,
+                          ),
                         ),
                       ),
                     );
@@ -478,7 +481,6 @@ class _HeaderContent extends StatefulWidget {
 }
 
 class _HeaderContentState extends State<_HeaderContent> {
-
   @override
   void initState() {
     super.initState();
@@ -497,7 +499,9 @@ class _HeaderContentState extends State<_HeaderContent> {
       MaterialPageRoute(builder: (context) => const UserIdentityScreen()),
     ).then((_) {
       // Refresh user data when returning from profile
-      Provider.of<UserProvider>(context, listen: false).fetchUserProfile();
+      if (mounted) {
+        Provider.of<UserProvider>(context, listen: false).fetchUserProfile();
+      }
     });
   }
 
@@ -585,8 +589,8 @@ class _HeaderContentState extends State<_HeaderContent> {
                     children: [
                       // FOTO PROFIL
                       Container(
-                        width: 80,
-                        height: 80,
+                        width: 50,
+                        height: 50,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -605,13 +609,15 @@ class _HeaderContentState extends State<_HeaderContent> {
                         child: isLoading
                             ? const Padding(
                                 padding: EdgeInsets.all(10.0),
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : (isValidUrl(userProfileImage)
                                   ? null
                                   : const Icon(
                                       Icons.person,
-                                      size: 80,
+                                      size: 40,
                                       color: Colors.blue,
                                     )),
                       ),
@@ -638,7 +644,9 @@ class _HeaderContentState extends State<_HeaderContent> {
                                     height: 20,
                                     margin: const EdgeInsets.only(top: 5),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.3),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.3,
+                                      ),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                   )

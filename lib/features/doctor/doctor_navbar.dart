@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'home_screen.dart';
 import 'consultation.dart';
 import 'profile_screen.dart';
-// import '../statistics/statistics_screen.dart';
+import 'package:dentalink/features/doctor/statistics_screen.dart';
 // Import service untuk notifikasi (Red Dot)
 import 'package:dentalink/core/services/notification_tracker_service.dart';
 
@@ -22,10 +22,7 @@ class _DoctorMainPageState extends State<DoctorMainPage> {
   Widget build(BuildContext context) {
     final List<Widget> widgetOptions = <Widget>[
       const DoctorHomeScreen(),
-      const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(child: Text("Halaman Statistik")),
-      ),
+      const StatistikPasienPage(includeBottomNav: false),
       const Konsultasi(),
       const ProfilDokterScreen(),
     ];
