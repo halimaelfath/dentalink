@@ -43,7 +43,7 @@ class User {
       }
       // 2. Relative path
       else {
-        String rootUrl = '${ApiConstants.baseUrl}'.replaceFirst(
+        String rootUrl = ApiConstants.baseUrl.replaceFirst(
           RegExp(r'/api/?$'),
           '',
         );

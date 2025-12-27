@@ -38,7 +38,7 @@ class BannerModel {
       }
       // 3. Jika relative path (images/banners/...) atau (banners/...)
       else {
-        String rootUrl = '${ApiConstants.baseUrl}'.replaceFirst(
+        String rootUrl = ApiConstants.baseUrl.replaceFirst(
           RegExp(r'/api/?$'),
           '',
         );

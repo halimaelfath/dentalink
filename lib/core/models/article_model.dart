@@ -51,7 +51,7 @@ class ArticleModel {
       }
       // 3. Jika relative path
       else {
-        String rootUrl = '${ApiConstants.baseUrl}'.replaceFirst(
+        String rootUrl = ApiConstants.baseUrl.replaceFirst(
           RegExp(r'/api/?$'),
           '',
         );
