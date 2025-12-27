@@ -70,10 +70,6 @@ class BannerModel {
       // Tapi biasanya cukup hostnya saja yang diganti
     }
 
-    // Debugging untuk cek URL (Bisa dihapus nanti)
-    // ignore: avoid_print
-    print('DEBUG BANNER: Raw=$rawUrl | Final=$finalUrl');
-
     return BannerModel(
       id: int.parse(json['id'].toString()),
       title: json['title'] ?? 'No Title',
