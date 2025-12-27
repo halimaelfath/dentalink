@@ -98,14 +98,14 @@ class _CompletedDetailBookingScreenState
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: !_shouldRefresh,
+      onPopInvokedWithResult: (bool didPop, dynamic result) {
+        if (didPop) return;
         // Return true jika review berhasil dikirim untuk trigger refresh list
         if (_shouldRefresh) {
           Navigator.of(context).pop(true);
-          return false; // Prevent default pop
         }
-        return true; // Allow default pop
       },
       child: Scaffold(
         backgroundColor: Colors.white,

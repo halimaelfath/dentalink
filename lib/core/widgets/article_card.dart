@@ -8,9 +8,9 @@ class ArticleCard extends StatefulWidget {
   final ArticleModel data;
   final bool showSaveButton;
   const ArticleCard({
-    super.key, 
-    required this.data, 
-    this.showSaveButton = true
+    super.key,
+    required this.data,
+    this.showSaveButton = true,
   });
 
   @override
@@ -23,14 +23,14 @@ class _ArticleCardState extends State<ArticleCard> {
   @override
   void initState() {
     super.initState();
-    isSaved = widget.data.isSaved; 
+    isSaved = widget.data.isSaved;
   }
 
   @override
   void didUpdateWidget(covariant ArticleCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Cek apakah data yang baru masuk berbeda dengan data lama
-    if (widget.data.isSaved != oldWidget.data.isSaved || 
+    if (widget.data.isSaved != oldWidget.data.isSaved ||
         widget.data.id != oldWidget.data.id) {
       setState(() {
         // Update status lokal mengikuti data baru dari parent (Search result)
@@ -72,41 +72,43 @@ class _ArticleCardState extends State<ArticleCard> {
         break;
     }
 
-    return {
-      'bg': bgColor,
-      'border': borderColor,
-      'text': textColor,
-    };
+    return {'bg': bgColor, 'border': borderColor, 'text': textColor};
   }
 
   // FUNGSI TOGGLE
   void _handleToggleSave() async {
     setState(() {
-      isSaved = !isSaved; 
+      isSaved = !isSaved;
     });
 
     try {
       // Panggil API Toggle
-      bool finalStatus = await SavedContentApiService().toggleContent(widget.data.id, 'article');
-      
+      bool finalStatus = await SavedContentApiService().toggleContent(
+        widget.data.id,
+        'article',
+      );
+
       if (mounted) {
         setState(() {
-          isSaved = finalStatus; 
+          isSaved = finalStatus;
         });
-        
-        String message = finalStatus ? "Disimpan ke koleksi" : "Dihapus dari koleksi";
+
+        String message = finalStatus
+            ? "Disimpan ke koleksi"
+            : "Dihapus dari koleksi";
         ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(message),
-          duration: Duration(seconds: 1),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), duration: Duration(seconds: 1)),
+        );
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           isSaved = !isSaved; // Rollback
         });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Gagal: $e")));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Gagal: $e")));
       }
     }
   }
@@ -164,36 +166,44 @@ class _ArticleCardState extends State<ArticleCard> {
                     children: widget.data.tags.map((t) {
                       // Ambil style berdasarkan nama tag
                       final styles = _getStyleForTag(t);
-                      
+
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: styles['bg'], // Warna Background Dinamis
                           borderRadius: BorderRadius.circular(25),
-                          border: Border.all(color: styles['border']!), // Warna Border Dinamis
+                          border: Border.all(
+                            color: styles['border']!,
+                          ), // Warna Border Dinamis
                         ),
                         child: Text(
-                          t, 
+                          t,
                           style: TextStyle(
-                            fontSize: 12, 
+                            fontSize: 12,
                             color: styles['text'], // Warna Teks Dinamis
                             fontWeight: FontWeight.w500,
-                          )
+                          ),
                         ),
                       );
                     }).toList(),
                   ),
                   SizedBox(height: 14),
-                  
+
                   // Judul
                   Text(
                     widget.data.title,
-                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 14),
-                  
+
                   // Footer
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -202,7 +212,10 @@ class _ArticleCardState extends State<ArticleCard> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircleAvatar(radius: 10, backgroundColor: Colors.grey.shade300),
+                            CircleAvatar(
+                              radius: 10,
+                              backgroundColor: Colors.grey.shade300,
+                            ),
                             SizedBox(width: 8),
                             Flexible(
                               child: Text(
@@ -217,16 +230,21 @@ class _ArticleCardState extends State<ArticleCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(widget.data.date, style: TextStyle(color: Colors.grey, fontSize: 12)),
-                          SizedBox(width: 12), 
-                          
+                          Text(
+                            widget.data.date,
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                          SizedBox(width: 12),
+
                           // GESTURE DETECTOR DALAM (KHUSUS ICON SIMPAN)
                           if (widget.showSaveButton) ...[
                             SizedBox(width: 12),
                             GestureDetector(
                               onTap: _handleToggleSave,
                               child: Icon(
-                                isSaved ? Icons.bookmark : Icons.bookmark_border,
+                                isSaved
+                                    ? Icons.bookmark
+                                    : Icons.bookmark_border,
                                 color: Color(0xFF2158A1),
                                 size: 24,
                               ),
@@ -235,10 +253,10 @@ class _ArticleCardState extends State<ArticleCard> {
                         ],
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),

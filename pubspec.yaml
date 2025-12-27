@@ -65,7 +65,7 @@ flutter:
     - assets/images/
     - assets/navbar/
     - assets/icons/
-    - assets/.env
+    - .env
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
   fonts:

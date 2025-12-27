@@ -66,10 +66,10 @@ class _DoctorBookingCardState extends State<DoctorBookingCard> {
           backgroundColor: Colors.transparent,
           collapsedBackgroundColor: Colors.transparent,
           title: _buildCollapsedContent(),
-          children: [_buildExpandedContent()],
           iconColor: Colors.white,
           collapsedIconColor: Colors.white,
           trailing: _QueueBadge(queueNumber: widget.booking.queueNumber),
+          children: [_buildExpandedContent()],
         ),
       ),
     );

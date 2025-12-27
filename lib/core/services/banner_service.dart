@@ -14,6 +14,7 @@ class BannerApiService {
     String? token = prefs.getString('access_token');
 
     try {
+      print('!!! BANNER REQUEST URL: $url');
       final response = await http.get(
         url,
         headers: {
@@ -22,18 +23,23 @@ class BannerApiService {
         },
       );
 
+      print('!!! BANNER STATUS CODE: ${response.statusCode}');
+
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         if (jsonResponse['success'] == true) {
           List data = jsonResponse['data'];
           return data.map((item) => BannerModel.fromJson(item)).toList();
         } else {
+          print('!!! BANNER API FALSE: ${jsonResponse['message']}');
           throw Exception('API Success is false: ${jsonResponse['message']}');
         }
       } else {
+        print('!!! BANNER BODY: ${response.body}');
         throw Exception('Server Error ${response.statusCode}');
       }
     } catch (e) {
+      print("!!! ERROR FETCH BANNER: $e");
       debugPrint("Error Fetch Banner: $e");
       throw Exception('Gagal memuat banner: $e');
     }
@@ -44,13 +50,13 @@ class BannerApiService {
     final url = Uri.parse('${ApiConstants.baseUrl}/banners/$id');
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? token = prefs.getString('access_token');
-    
+
     try {
       final response = await http.get(
         url,
         headers: {
           'Accept': 'application/json',
-          'Authorization': 'Bearer $token', 
+          'Authorization': 'Bearer $token',
         },
       );
       if (response.statusCode == 200) {
@@ -59,7 +65,9 @@ class BannerApiService {
           return BannerModel.fromJson(jsonResponse['data']);
         }
       }
-      throw Exception('Gagal memuat detail banner: Status ${response.statusCode}');
+      throw Exception(
+        'Gagal memuat detail banner: Status ${response.statusCode}',
+      );
     } catch (e) {
       throw Exception('Gagal memuat detail: $e');
     }

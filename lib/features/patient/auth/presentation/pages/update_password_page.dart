@@ -181,7 +181,6 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
               const SizedBox(height: 40),
 
               const Spacer(), // Push button to bottom
-
               /// 🔹 GRADIENT BUTTON (sama seperti halaman Reset Password)
               SizedBox(
                 width: double.infinity,
@@ -243,6 +242,10 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                               passwordConfirmation: confirm,
                             );
 
+                            if (!mounted) return;
+
+                            setState(() => isLoading = false);
+
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -259,6 +262,8 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
                               ),
                             );
                           } catch (e) {
+                            if (!mounted) return;
+                            setState(() => isLoading = false);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(content: Text(e.toString())),
                             );

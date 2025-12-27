@@ -39,11 +39,19 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordController.text,
     );
 
-    setState(() => _isLoading = false);
-
     if (!mounted) return;
 
+    setState(() => _isLoading = false);
+
     if (result['success'] == true) {
+      // Tampilkan pesan sukses
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Login berhasil!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
       final user = _authService.getCurrentUser()!;
 
       // Navigate berdasarkan role: "pasien" -> /main, "dokter" -> /doctor-home
@@ -57,14 +65,6 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
       }
-
-      // Tampilkan pesan sukses
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['message'] ?? 'Login berhasil!'),
-          backgroundColor: Colors.green,
-        ),
-      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

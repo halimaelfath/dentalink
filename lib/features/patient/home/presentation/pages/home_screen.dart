@@ -55,15 +55,31 @@ class PatientHomeScreen extends StatelessWidget {
             // --- HEADER & DENTA POINT ---
             Column(
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const _HeaderBackground(),
-                    const SafeArea(child: _HeaderContent()),
-                  ],
+                // Menggunakan Container agar background mengikuti tinggi konten (Respnsif)
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColorDark,
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/Gradient_Dot.png'),
+                      fit: BoxFit.cover,
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(40),
+                      bottomRight: Radius.circular(40),
+                    ),
+                  ),
+                  child: const SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      // Padding bawah ekstra untuk memberi ruang overlap kartu DentaPoint
+                      padding: EdgeInsets.only(bottom: 60),
+                      child: _HeaderContent(),
+                    ),
+                  ),
                 ),
                 Transform.translate(
-                  offset: const Offset(0, -25),
+                  offset: const Offset(0, -40), // Naikkan kartu lebih tinggi
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 21.0),
                     child: const _DentaPointCard(),
@@ -451,28 +467,6 @@ class _VideoEdukasiSectionState extends State<_VideoEdukasiSection> {
   }
 }
 
-// LATAR BELAKANG HEADER
-class _HeaderBackground extends StatelessWidget {
-  const _HeaderBackground();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 228,
-      decoration: BoxDecoration(
-        color: Theme.of(context).primaryColorDark,
-        image: const DecorationImage(
-          image: AssetImage('assets/images/Gradient_Dot.png'),
-          fit: BoxFit.cover,
-        ),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(40),
-          bottomRight: Radius.circular(40),
-        ),
-      ),
-    );
-  }
-}
-
 // KONTEN HEADER (LOGO & PROFIL)
 class _HeaderContent extends StatefulWidget {
   const _HeaderContent();
@@ -519,7 +513,7 @@ class _HeaderContentState extends State<_HeaderContent> {
         final isLoading = userProvider.isLoading;
 
         return Padding(
-          padding: const EdgeInsets.only(top: 0, left: 20.0, right: 20.0),
+          padding: const EdgeInsets.only(top: 20.0, left: 20.0, right: 20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -577,7 +571,7 @@ class _HeaderContentState extends State<_HeaderContent> {
                 ],
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 80),
 
               // FOTO PROFIL & NAMA (MENGGUNAKAN DATA DARI USER PROVIDER)
               InkWell(

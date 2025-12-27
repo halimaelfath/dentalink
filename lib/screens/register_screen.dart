@@ -137,17 +137,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!mounted) return;
 
-    if (result['success'] == true) {
-      // Register selalu untuk pasien, jadi selalu navigate ke /main
-      Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+    setState(() => _isLoading = false);
 
-      // Tampilkan pesan sukses
+    if (result['success'] == true) {
+      // Tampilkan pesan sukses DULU
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result['message'] ?? 'Registrasi berhasil!'),
           backgroundColor: Colors.green,
         ),
       );
+
+      // Register selalu untuk pasien, jadi selalu navigate ke /main
+      Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -193,16 +195,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               const SizedBox(height: 8),
 
               // HEADER LOGO
               Row(
                 children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    height: 40,
-                  ),
+                  Image.asset('assets/images/logo.png', height: 40),
                   const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +223,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     ],
-                  )
+                  ),
                 ],
               ),
 
@@ -233,10 +231,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               // IMAGE HEADER
               Center(
-                child: Image.asset(
-                  'assets/images/image_37.png',
-                  height: 200,
-                ),
+                child: Image.asset('assets/images/image_37.png', height: 200),
               ),
 
               const SizedBox(height: 20),
@@ -270,10 +265,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               buildField("Nama Lengkap", controller: _fullNameController),
 
               // EMAIL
-              buildField("Email", controller: _emailController, keyboardType: TextInputType.emailAddress),
+              buildField(
+                "Email",
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+              ),
 
               // PHONE
-              buildField("Nomor Telepon", controller: _phoneController, keyboardType: TextInputType.phone),
+              buildField(
+                "Nomor Telepon",
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+              ),
 
               // PASSWORD
               buildField(
@@ -304,7 +307,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _confirmPasswordController,
                 obscure: _obscureConfirmPassword,
                 toggle: () {
-                  setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
+                  setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  );
                 },
               ),
 
@@ -335,14 +340,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         fillColor: const Color(0xFFF4F4F4),
                         filled: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
+                        ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFF2158A1)),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF2158A1),
+                          ),
                         ),
                       ),
                       onTap: _selectDate,
@@ -426,10 +436,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF2158A1),
-                        Color(0xFF4AA3FF),
-                      ],
+                      colors: [Color(0xFF2158A1), Color(0xFF4AA3FF)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -456,7 +463,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           )
                         : const Text(
@@ -548,7 +557,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 )
               : null,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,

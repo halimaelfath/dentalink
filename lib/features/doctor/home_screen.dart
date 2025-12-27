@@ -178,7 +178,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   scrollDirection: Axis.horizontal,
                   itemCount: displayCount, // Gunakan displayCount di sini
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  separatorBuilder: (_, index) => const SizedBox(width: 14),
                   itemBuilder: (_, index) {
                     final article = articles[index];
                     return SizedBox(
