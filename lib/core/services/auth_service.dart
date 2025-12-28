@@ -288,34 +288,35 @@ class AuthService {
   // Logout
   Future<void> logout() async {
     try {
-      // Logout dari API jika ada token
+      // 1. Coba Logout API (Best effort)
       if (_accessToken != null) {
         try {
           await _apiService.logout(_accessToken!);
         } catch (e) {
-          // Even if API logout fails, continue with local logout
-          debugPrint('API logout failed: $e');
+          debugPrint('API logout warning: $e');
         }
       }
     } catch (e) {
-      // Ignore API logout errors, continue with local logout
-      debugPrint('Logout error: $e');
-    }
-
-    // Clear local data
-    _currentUser = null;
-    _accessToken = null;
-
-    // Clear SharedPreferences and secure storage
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
-      await prefs.remove(_userKey);
-      await _secureStorage.write(key: 'access_token', value: null);
-      await _secureStorage.write(key: 'refresh_token', value: null);
+      debugPrint('Logout general error: $e');
+    } finally {
+      // 2. WAJIB: Bersihkan Memory Static (Penting agar login berikutnya bersih)
+      _currentUser = null;
+      _accessToken = null;
       _authStateController.value = AuthState.unauthenticated;
-    } catch (e) {
-      debugPrint('Failed clearing prefs on logout: $e');
+
+      // 3. Bersihkan Storage HP
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.clear(); // Hapus SEMUA data auth di prefs
+        // Atau hapus spesifik key jika prefs.clear() terlalu agresif:
+        // await prefs.remove(_tokenKey);
+        // await prefs.remove(_userKey);
+        
+        await _secureStorage.write(key: 'access_token', value: null);
+        await _secureStorage.write(key: 'refresh_token', value: null);
+      } catch (e) {
+        debugPrint('Failed clearing storage: $e');
+      }
     }
   }
 }

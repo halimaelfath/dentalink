@@ -1,4 +1,6 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:provider/provider.dart'; // Import Provider
+import 'package:dentalink/core/providers/user_provider.dart'; // Import UserProvider
 import 'notification.dart';
 import 'article.dart';
 import 'package:dentalink/core/models/article_model.dart';
@@ -26,6 +28,14 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   void initState() {
     super.initState();
     _loadTodayBookings();
+    
+    // Opsional: Pastikan data dokter termuat jika belum ada
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.doctor == null) {
+        userProvider.fetchDoctorProfile();
+      }
+    });
   }
 
   Future<void> _loadTodayBookings() async {
@@ -72,7 +82,6 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      // HAPUS property bottomNavigationBar dari sini
       body: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
@@ -177,7 +186,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   scrollDirection: Axis.horizontal,
-                  itemCount: displayCount, // Gunakan displayCount di sini
+                  itemCount: displayCount,
                   separatorBuilder: (_, index) => const SizedBox(width: 14),
                   itemBuilder: (_, index) {
                     final article = articles[index];
@@ -196,6 +205,10 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   }
 
   Widget _buildHeader() {
+    // Mengambil data nama dokter dari UserProvider
+    final userProvider = Provider.of<UserProvider>(context);
+    final doctorName = userProvider.doctor?.user?.fullName ?? "Dokter";
+
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 269,
@@ -269,20 +282,22 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
                 ],
               ),
               const SizedBox(height: 50),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Selamat Datang,',
                     style: TextStyle(color: Colors.white, fontSize: 18),
                   ),
                   Text(
-                    'dr. Bagas Sumanto',
-                    style: TextStyle(
+                    doctorName, // Teks ini sekarang dinamis dari Provider
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
