@@ -220,10 +220,12 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
   }
 
   // --- FUNGSI LOAD DATA BARU (Parallel Fetching) ---
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-    });
+  Future<void> _loadData({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
 
     try {
       final service = VoucherService();
@@ -430,7 +432,8 @@ class _DentaPointScreenState extends State<DentaPointScreen> {
 
                                 // Jika berhasil redeem (result == true), refresh data
                                 if (result == true) {
-                                  _loadData(); // Reload poin dan voucher
+                                  // Refresh tanpa loading spinner agar seamless
+                                  _loadData(showLoading: false);
                                 }
                               },
                         child: VoucherCard(

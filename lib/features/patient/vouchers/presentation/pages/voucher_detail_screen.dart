@@ -329,10 +329,17 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
               backgroundColor: const Color(0xFF0062E4),
             ),
             onPressed: () async {
+              // 1. Close Confirmation Dialog
               Navigator.pop(dialogContext);
 
+              // 2. Capture Context-dependent services BEFORE async gap
+              // This is crucial to avoid "Looking up a deactivated widget's ancestor is unsafe"
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+
+              // 3. Show Loading Dialog
               showDialog(
-                context: parentContext,
+                context: context,
                 barrierDismissible: false,
                 builder: (loadingContext) {
                   return const Center(child: CircularProgressIndicator());
@@ -343,27 +350,30 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 final voucherService = VoucherService();
                 await voucherService.redeemVoucher(widget.voucher.voucherId);
 
-                if (!parentContext.mounted) return;
-                Navigator.pop(parentContext);
+                // 4. Close Loading Dialog
+                navigator.pop();
 
-                if (!parentContext.mounted) return;
-                ScaffoldMessenger.of(parentContext).showSnackBar(
+                // 5. Show Success
+                scaffoldMessenger.showSnackBar(
                   const SnackBar(
                     content: Text('Berhasil! Voucher ditambahkan.'),
                     backgroundColor: Colors.green,
                   ),
                 );
 
-                Navigator.pop(parentContext, true);
+                // 6. Close VoucherDetailScreen (Return true to refresh list)
+                navigator.pop(true);
               } catch (e) {
-                if (!parentContext.mounted) return;
-                Navigator.pop(parentContext);
+                // Close Loading Dialog
+                navigator.pop();
 
                 String errorMessage = e.toString().replaceAll(
                   'Exception: ',
                   '',
                 );
-                ScaffoldMessenger.of(parentContext).showSnackBar(
+
+                // Show Error
+                scaffoldMessenger.showSnackBar(
                   SnackBar(
                     content: Text("Gagal: $errorMessage"),
                     backgroundColor: Colors.red,

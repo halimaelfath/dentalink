@@ -215,38 +215,38 @@ class _KonsultasiState extends State<Konsultasi>
 
     try {
       _isLoadingPatients = true;
-      debugPrint(
-        '🔄 [Konsultasi] MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF',
-      );
-      debugPrint('   ⏰ Timestamp: ${DateTime.now().toIso8601String()}');
+      // debugPrint(
+      //   '🔄 [Konsultasi] MENJALANKAN _loadPatients() - MENGAMBIL KONSULTASI AKTIF',
+      // );
+      // debugPrint('   ⏰ Timestamp: ${DateTime.now().toIso8601String()}');
 
       // Ambil daftar konsultasi aktif dari backend
       List<consultation_model.Consultation> activeConsultations =
           await ChatService.getActiveConsultations();
 
-      debugPrint(
-        '✅ [Konsultasi] Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}',
-      );
+      // debugPrint(
+      //   '✅ [Konsultasi] Jumlah konsultasi aktif ditemukan: ${activeConsultations.length}',
+      // );
 
       // Konversi ke format User untuk keperluan UI
       List<User> activePatients = [];
       for (var consultation in activeConsultations) {
-        debugPrint(
-          'Processing consultation ID: ${consultation.consultationId}, Status: ${consultation.status}',
-        );
+        // debugPrint(
+        //   'Processing consultation ID: ${consultation.consultationId}, Status: ${consultation.status}',
+        // );
 
         User? patientUser;
 
         // Skenario 1: Struktur Ideal (consultation -> patient -> user)
         if (consultation.patient?.user != null) {
-          debugPrint('   -> Data Pasien Lengkap ditemukan via patient.user');
+          // debugPrint('   -> Data Pasien Lengkap ditemukan via patient.user');
           patientUser = consultation.patient!.user!;
         }
         // Skenario 2: User data null, tapi ada data patient
         else if (consultation.patient != null) {
-          debugPrint(
-            '   -> ⚠️ User object null di dalam patient, mencoba recover dari data patient',
-          );
+          // debugPrint(
+          //   '   -> ⚠️ User object null di dalam patient, mencoba recover dari data patient',
+          // );
           // Coba cari data user_id
           int? userId = consultation.patient!.userId;
           if (userId != null) {
@@ -258,10 +258,10 @@ class _KonsultasiState extends State<Konsultasi>
               isOnline: false,
             );
           } else {
-            debugPrint('   -> ❌ Patient object ada tapi userId null');
+            // debugPrint('   -> ❌ Patient object ada tapi userId null');
           }
         } else {
-          debugPrint('   -> ❌ Patient object NULL');
+          // debugPrint('   -> ❌ Patient object NULL');
         }
 
         // Jika user berhasil diekstrak
@@ -285,36 +285,36 @@ class _KonsultasiState extends State<Konsultasi>
           // Avoid duplicates
           if (!activePatients.any((p) => p.id == finalUser.id)) {
             activePatients.add(finalUser);
-            debugPrint(
-              '   -> ✅ Menambahkan pasien ke daftar: $displayName (ID: ${finalUser.id})',
-            );
+            // debugPrint(
+            //   '   -> ✅ Menambahkan pasien ke daftar: $displayName (ID: ${finalUser.id})',
+            // );
           } else {
-            debugPrint('   -> ⚠️ Pasien sudah ada di list, skip duplikat');
+            // debugPrint('   -> ⚠️ Pasien sudah ada di list, skip duplikat');
           }
         } else {
-          debugPrint(
-            '   -> ❌ Konsultasi dilewati karena data pasien tidak valid/kosong',
-          );
+          // debugPrint(
+          //   '   -> ❌ Konsultasi dilewati karena data pasien tidak valid/kosong',
+          // );
         }
       }
 
-      debugPrint(
-        'TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}',
-      );
-      for (var patient in activePatients) {
-        debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
-      }
+      // debugPrint(
+      //   'TOTAL PASIEN AKTIF YANG AKAN DISIMPAN: ${activePatients.length}',
+      // );
+      // for (var patient in activePatients) {
+      //   debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
+      // }
 
       // JANGAN tambahkan pasien berdasarkan pesan terakhir - ini melanggar prinsip konsultasi sesi
       // Kita hanya menampilkan pasien dengan konsultasi aktif, bukan semua pasien yang pernah mengirim pesan
       // Bagian ini dihapus karena akan membuat sesi konsultasi tidak efektif
 
-      debugPrint(
-        'TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}',
-      );
-      for (var patient in activePatients) {
-        debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
-      }
+      // debugPrint(
+      //   'TOTAL PASIEN AKTIF SETELAH VALIDASI TAMBAHAN: ${activePatients.length}',
+      // );
+      // for (var patient in activePatients) {
+      //   debugPrint('- Pasien: ${patient.name} (ID: ${patient.id})');
+      // }
 
       if (mounted) {
         setState(() {

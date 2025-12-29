@@ -10,7 +10,6 @@ import 'package:dentalink/core/models/video_model.dart';
 import 'package:dentalink/core/widgets/video_card.dart';
 import 'package:dentalink/core/models/banner_model.dart';
 import 'package:dentalink/core/widgets/banner_card.dart';
-import 'package:dentalink/core/services/voucher_service.dart';
 import '../../../profile/presentation/pages/identity_screen.dart';
 
 // --- HELPER UNTUK UKURAN CAROUSEL ---
@@ -48,70 +47,85 @@ class PatientHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // --- HEADER & DENTA POINT ---
-            Column(
-              children: [
-                // Menggunakan Container agar background mengikuti tinggi konten (Respnsif)
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColorDark,
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/Gradient_Dot.png'),
-                      fit: BoxFit.cover,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          // Trigger refresh for UserProvider (Profile & Points)
+          await Provider.of<UserProvider>(
+            context,
+            listen: false,
+          ).fetchUserProfile();
+          // Note: Other sections (Banner, Articles, Videos) handle their own state
+          // and might need their own refresh logic if they weren't using FutureBuilders with internal state.
+          // But refreshing the main User Profile is usually what's critical for points.
+        },
+        child: SingleChildScrollView(
+          physics:
+              const AlwaysScrollableScrollPhysics(), // Ensure scroll works even if content is short
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // --- HEADER & DENTA POINT ---
+              Column(
+                children: [
+                  // ... content ...
+                  // Menggunakan Container agar background mengikuti tinggi konten (Respnsif)
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColorDark,
+                      image: const DecorationImage(
+                        image: AssetImage('assets/images/Gradient_Dot.png'),
+                        fit: BoxFit.cover,
+                      ),
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(40),
+                        bottomRight: Radius.circular(40),
+                      ),
                     ),
-                    borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(40),
-                      bottomRight: Radius.circular(40),
+                    child: const SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        // Padding bawah ekstra untuk memberi ruang overlap kartu DentaPoint
+                        padding: EdgeInsets.only(bottom: 60),
+                        child: _HeaderContent(),
+                      ),
                     ),
                   ),
-                  child: const SafeArea(
-                    bottom: false,
+                  Transform.translate(
+                    offset: const Offset(0, -40), // Naikkan kartu lebih tinggi
                     child: Padding(
-                      // Padding bawah ekstra untuk memberi ruang overlap kartu DentaPoint
-                      padding: EdgeInsets.only(bottom: 60),
-                      child: _HeaderContent(),
+                      padding: const EdgeInsets.symmetric(horizontal: 21.0),
+                      child: const _DentaPointCard(),
                     ),
                   ),
-                ),
-                Transform.translate(
-                  offset: const Offset(0, -40), // Naikkan kartu lebih tinggi
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 21.0),
-                    child: const _DentaPointCard(),
+                ],
+              ),
+
+              // --- MENU DAN PROMOSI ---
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 21.0),
+                    child: _MenuButtons(onGoToEducation: onGoToEducation),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 24),
+                  const _BannerSection(),
+                  const SizedBox(height: 20),
 
-            // --- MENU DAN PROMOSI ---
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 21.0),
-                  child: _MenuButtons(onGoToEducation: onGoToEducation),
-                ),
-                const SizedBox(height: 24),
-                const _BannerSection(),
-                const SizedBox(height: 20),
+                  // Mengirim callback onGoToArticles ke section artikel
+                  _ArtikelSection(onGoToArticles: onGoToArticles),
 
-                // Mengirim callback onGoToArticles ke section artikel
-                _ArtikelSection(onGoToArticles: onGoToArticles),
+                  const SizedBox(height: 20),
 
-                const SizedBox(height: 20),
+                  // Mengirim callback onGoToVideos ke section video
+                  _VideoEdukasiSection(onGoToVideos: onGoToVideos),
 
-                // Mengirim callback onGoToVideos ke section video
-                _VideoEdukasiSection(onGoToVideos: onGoToVideos),
-
-                const SizedBox(height: 20),
-              ],
-            ),
-          ],
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -671,42 +685,8 @@ class _HeaderContentState extends State<_HeaderContent> {
 
 // KARTU DENTA POINT
 // KARTU DENTA POINT (UPDATED: Layout Fix + Service Integration)
-class _DentaPointCard extends StatefulWidget {
+class _DentaPointCard extends StatelessWidget {
   const _DentaPointCard();
-
-  @override
-  State<_DentaPointCard> createState() => _DentaPointCardState();
-}
-
-class _DentaPointCardState extends State<_DentaPointCard> {
-  int _points = 0;
-  bool _isLoading = true;
-  final VoucherService _voucherService = VoucherService();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPoints();
-  }
-
-  Future<void> _loadPoints() async {
-    try {
-      final points = await _voucherService.getPatientPoints();
-      if (mounted) {
-        setState(() {
-          _points = points;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading points: $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
 
   String _formatCurrency(int number) {
     return number.toString().replaceAllMapped(
@@ -717,116 +697,133 @@ class _DentaPointCardState extends State<_DentaPointCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 116),
-      width: MediaQuery.of(context).size.width - 42,
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2158A1), Color(0xFF84BCEA)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(16.0),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2158A1).withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "DP",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontFamily: 'Poppins',
-              fontWeight: FontWeight.w600,
-              fontStyle: FontStyle.italic,
+    return Consumer<UserProvider>(
+      builder: (context, provider, child) {
+        final points = provider.patient?.points ?? 0;
+        final isLoading = provider.isLoading && provider.patient == null;
+
+        return Container(
+          constraints: const BoxConstraints(minHeight: 116),
+          width: MediaQuery.of(context).size.width - 42,
+          padding: const EdgeInsets.all(16.0),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF2158A1), Color(0xFF84BCEA)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
+            borderRadius: BorderRadius.circular(16.0),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2158A1).withValues(alpha: 0.3),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        _formatCurrency(_points),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontFamily: 'InstrumentSans',
-                          fontWeight: FontWeight.bold,
-                          height: 1.0,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
-                        child: Text(
-                          "Denta Point",
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 13,
-                            fontFamily: 'InstrumentSans',
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-
-          // ---------------------------------------------
-          const SizedBox(height: 10),
-
-          // Tombol Tukar Poin
-          SizedBox(
-            width: double.infinity,
-            child: GestureDetector(
-              onTap: () => Navigator.pushNamed(context, '/denta-points'),
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 14.0),
-                decoration: BoxDecoration(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "DP",
+                style: TextStyle(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text(
-                      "Tukar Poin menjadi Voucher",
-                      style: TextStyle(
-                        color: Colors.blue,
-                        fontSize: 11,
-                        fontFamily: 'InstrumentSans',
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios, color: Colors.blue, size: 12),
-                  ],
+                  fontSize: 12,
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w600,
+                  fontStyle: FontStyle.italic,
                 ),
               ),
-            ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _formatCurrency(points),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontFamily: 'InstrumentSans',
+                              fontWeight: FontWeight.bold,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4.0),
+                            child: Text(
+                              "Denta Point",
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 13,
+                                fontFamily: 'InstrumentSans',
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+
+              // ---------------------------------------------
+              const SizedBox(height: 10),
+
+              // Tombol Tukar Poin
+              SizedBox(
+                width: double.infinity,
+                child: GestureDetector(
+                  onTap: () async {
+                    await Navigator.pushNamed(context, '/denta-points');
+                    // Refresh global user data (Provider) saat kembali
+                    if (context.mounted) {
+                      context.read<UserProvider>().fetchUserProfile();
+                    }
+                  },
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12.0),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        Text(
+                          "Tukar Poin menjadi Voucher",
+                          style: TextStyle(
+                            color: Colors.blue,
+                            fontSize: 11,
+                            fontFamily: 'InstrumentSans',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_forward_ios,
+                          color: Colors.blue,
+                          size: 12,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

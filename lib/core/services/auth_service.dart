@@ -69,7 +69,10 @@ class User {
 }
 
 enum AuthState { authenticated, unauthenticated }
-final _authStateController = ValueNotifier<AuthState>(AuthState.unauthenticated);
+
+final _authStateController = ValueNotifier<AuthState>(
+  AuthState.unauthenticated,
+);
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -79,7 +82,8 @@ class AuthService {
   static User? _currentUser;
   static String? _accessToken;
   final ApiService _apiService = ApiService();
-  final String _tokenKey = 'access_token'; // Ubah ke 'access_token' untuk konsistensi dengan service lain
+  final String _tokenKey =
+      'access_token'; // Ubah ke 'access_token' untuk konsistensi dengan service lain
   final String _userKey = 'user_data';
 
   /// Try to refresh the access token using a stored refresh token.
@@ -132,7 +136,10 @@ class AuthService {
       // Store access & refresh token in "secure storage"
       await _secureStorage.write(key: 'access_token', value: _accessToken);
       if (response['refresh_token'] != null) {
-        await _secureStorage.write(key: 'refresh_token', value: response['refresh_token']);
+        await _secureStorage.write(
+          key: 'refresh_token',
+          value: response['refresh_token'],
+        );
       }
 
       // Parse user data
@@ -191,7 +198,10 @@ class AuthService {
       // Store access & refresh token in "secure storage"
       await _secureStorage.write(key: 'access_token', value: _accessToken);
       if (response['refresh_token'] != null) {
-        await _secureStorage.write(key: 'refresh_token', value: response['refresh_token']);
+        await _secureStorage.write(
+          key: 'refresh_token',
+          value: response['refresh_token'],
+        );
       }
 
       // Parse user data
@@ -241,7 +251,8 @@ class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       // Coba baca dari 'access_token' dulu, jika tidak ada coba 'auth_token' (untuk backward compatibility)
-      String? token = prefs.getString('access_token') ?? prefs.getString('auth_token');
+      String? token =
+          prefs.getString('access_token') ?? prefs.getString('auth_token');
       final userJson = prefs.getString(_userKey);
 
       _accessToken = token;
@@ -251,7 +262,7 @@ class AuthService {
         await prefs.setString('access_token', authToken);
         await prefs.remove('auth_token'); // Hapus key lama
       }
-    
+
       if (userJson != null) {
         final userData = json.decode(userJson) as Map<String, dynamic>;
         _currentUser = User.fromJson(userData);
@@ -307,11 +318,11 @@ class AuthService {
       // 3. Bersihkan Storage HP
       try {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.clear(); // Hapus SEMUA data auth di prefs
-        // Atau hapus spesifik key jika prefs.clear() terlalu agresif:
-        // await prefs.remove(_tokenKey);
-        // await prefs.remove(_userKey);
-        
+        // Hapus spesifik key access_token dan user_data agar data user benar-benar bersih
+        await prefs.remove(_tokenKey);
+        await prefs.remove(_userKey);
+        await prefs.remove('auth_token'); // Cleanup legacy token if exists
+
         await _secureStorage.write(key: 'access_token', value: null);
         await _secureStorage.write(key: 'refresh_token', value: null);
       } catch (e) {

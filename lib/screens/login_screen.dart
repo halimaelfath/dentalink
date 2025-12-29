@@ -45,12 +45,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (result['success'] == true) {
       // Tampilkan pesan sukses
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['message'] ?? 'Login berhasil!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      // Langsung navigasi tanpa SnackBar untuk menghindari error context saat widget deactivated
+      // ScaffoldMessenger.of(context).showSnackBar(...);
 
       final user = _authService.getCurrentUser()!;
 

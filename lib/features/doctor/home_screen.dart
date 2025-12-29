@@ -28,7 +28,7 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
   void initState() {
     super.initState();
     _loadTodayBookings();
-    
+
     // Opsional: Pastikan data dokter termuat jika belum ada
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final userProvider = Provider.of<UserProvider>(context, listen: false);

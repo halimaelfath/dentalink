@@ -34,7 +34,9 @@ class ArticleApiService {
         }
       } else {
         // Jika error 500, body akan berisi pesan error JSON yang jelas sekarang
-        throw Exception('Server Error ${response.statusCode}: ${response.body}');
+        throw Exception(
+          'Server Error ${response.statusCode}: ${response.body}',
+        );
       }
     } catch (e) {
       throw Exception('Gagal memuat artikel: $e');
@@ -53,7 +55,7 @@ class ArticleApiService {
         // KIRIM HEADER AUTHENTICATION
         headers: {
           'Accept': 'application/json',
-          'Authorization': 'Bearer $token', 
+          'Authorization': 'Bearer $token',
         },
       );
 
