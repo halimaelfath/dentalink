@@ -393,7 +393,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                     const Icon(Icons.arrow_back_ios, color: secondaryBlue, size: 20),
                     const SizedBox(width: 10),
                     const Text(
-                      "Edit Profile Dokter",
+                      "Edit Profile",
                       style: TextStyle(
                         color: secondaryBlue,
                         fontSize: 20,

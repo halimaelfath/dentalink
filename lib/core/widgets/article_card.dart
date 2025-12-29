@@ -213,8 +213,16 @@ class _ArticleCardState extends State<ArticleCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             CircleAvatar(
-                              radius: 10,
-                              backgroundColor: Colors.grey.shade300,
+                              radius: 15,
+                              backgroundColor: Colors.grey[200],
+                              // Cek apakah ada URL gambar
+                              backgroundImage: widget.data.authorImageUrl.isNotEmpty
+                                  ? NetworkImage(widget.data.authorImageUrl)
+                                  : null,
+                              // Jika tidak ada gambar, tampilkan inisial / icon user
+                              child: widget.data.authorImageUrl.isEmpty
+                                  ? Icon(Icons.person, size: 16, color: Colors.grey)
+                                  : null,
                             ),
                             SizedBox(width: 8),
                             Flexible(

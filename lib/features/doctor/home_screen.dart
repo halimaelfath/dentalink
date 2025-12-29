@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; // Import Provider
-import 'package:dentalink/core/providers/user_provider.dart'; // Import UserProvider
+import 'package:provider/provider.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 import 'notification.dart';
 import 'article.dart';
 import 'package:dentalink/core/models/article_model.dart';

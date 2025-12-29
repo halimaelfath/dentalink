@@ -68,7 +68,7 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
         // Data Khusus Dokter
         final String gelar = doctor?.degree ?? "-";
         final String spesialisasi = doctor?.specialization ?? "-";
-        final String bio = doctor?.bio ?? "Belum ada bio singkat"; // ✅ Ambil data Bio
+        final String bio = doctor?.bio ?? "Belum ada bio singkat";
         final String? avatarUrl = userAccount?.profileImage;
         final String? signatureUrl = doctor?.signatureUrl;
 
@@ -135,8 +135,6 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                   value: spesialisasi,
                 ),
                 const SizedBox(height: 15),
-                
-                // ✅ Menambahkan Card Bio di sini
                 _buildInfoCard(
                   icon: Icons.article_outlined, // Icon dokumen/catatan
                   label: 'Bio Singkat',
@@ -279,7 +277,7 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Detail Akun Dokter',
+                  'Detail Akun',
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,

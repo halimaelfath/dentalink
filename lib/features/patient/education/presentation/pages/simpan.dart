@@ -107,6 +107,8 @@ class _SimpanContentState extends State<SimpanContent> {
                 title: detail['title'] ?? 'Tanpa Judul',
                 imageUrl: detail['image_url'] ?? '',
                 author: detail['author'] ?? 'Admin',
+                // --- UPDATE DISINI: Tambahkan field authorImageUrl ---
+                authorImageUrl: detail['author_image_url'] ?? '', 
                 date: detail['info'] ?? '',
                 tags: [],
                 isSaved: true,
