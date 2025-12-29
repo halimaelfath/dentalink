@@ -5,6 +5,7 @@ class DoctorBooking {
   final String? startTime;
   final String? status;
 
+
   // Patient info (for list view - simplified)
   final String? patientName;
   final String? patientPhoto;
@@ -19,6 +20,9 @@ class DoctorBooking {
   // Complaint
   final String? complaint;
 
+  final String? clinicName;
+  final String? createdAt;
+
   DoctorBooking({
     required this.bookingId,
     required this.queueNumber,
@@ -31,6 +35,8 @@ class DoctorBooking {
     this.services,
     this.serviceObjects,
     this.complaint,
+    this.clinicName,
+    this.createdAt,
   });
 
   // Factory for list response (simplified patient info)
@@ -60,6 +66,8 @@ class DoctorBooking {
       status: json['status'],
       patientName: json['patient_name'],
       patientPhoto: json['patient_photo'],
+      clinicName: json['clinic_name'] ?? 'Klinik Dentalink', 
+      createdAt: json['created_at'],
       patient: patient,
       services: json['services'] != null
           ? List<String>.from(json['services'])

@@ -69,6 +69,50 @@ class DoctorBookingService {
     }
   }
 
+  /// GET /api/doctor/bookings
+  /// Mengambil SEMUA daftar booking (History & Upcoming)
+  static Future<List<DoctorBooking>> getAllBookings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      throw Exception('User belum login');
+    }
+
+    final uri = Uri.parse('${ApiConstants.baseUrl}/doctor/bookings'); 
+
+    try {
+      final response = await http.get(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+
+        if (body['success'] == true && body['data'] != null) {
+          final bookingsData = body['data'] as List;
+          return bookingsData
+              .map((booking) => DoctorBooking.fromListJson(booking))
+              .toList();
+        } else {
+          return []; // Return kosong jika data null
+        }
+      } else {
+         throw Exception('Gagal mengambil data jadwal: ${response.statusCode}');
+      }
+    } catch (e) {
+      if (e.toString().contains('Failed to fetch')) {
+        throw Exception('Gagal terhubung ke server.');
+      }
+      rethrow;
+    }
+  }
+
   /// GET /api/doctor/bookings/{booking_id}
   /// Mengambil detail booking untuk dokter
   static Future<DoctorBooking> getBookingDetail(int bookingId) async {
