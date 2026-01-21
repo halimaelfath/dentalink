@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:dentalink/core/models/doctor_booking.dart';
-import 'package:dentalink/core/services/doctor_booking_service.dart' as booking_service;
+import 'package:dentalink/core/services/doctor_booking_service.dart'
+    as booking_service;
 import 'package:dentalink/features/doctor/booking/doctor_booking_detail_screen.dart';
 
 class DoctorSchedulePage extends StatefulWidget {
@@ -18,9 +19,10 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
   bool _isLoading = true;
   String? _errorMessage;
   String _searchQuery = '';
-  
+
   // Default filter: Terbaru
-  String _currentFilter = 'oldest'; // Options: 'newest', 'oldest', 'today', 'tomorrow'
+  String _currentFilter =
+      'oldest'; // Options: 'newest', 'oldest', 'today', 'tomorrow'
 
   @override
   void initState() {
@@ -35,7 +37,8 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
         _errorMessage = null;
       });
 
-      final bookings = await booking_service.DoctorBookingService.getAllBookings();
+      final bookings =
+          await booking_service.DoctorBookingService.getAllBookings();
 
       if (mounted) {
         setState(() {
@@ -59,20 +62,26 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
   void _applyFilterLogic(String filterType, List<DoctorBooking> sourceData) {
     List<DoctorBooking> tempBookings = List.from(sourceData);
     DateTime now = DateTime.now();
-    
+
     // Format tanggal yyyy-MM-dd untuk perbandingan string
     String todayStr = DateFormat('yyyy-MM-dd').format(now);
-    String tomorrowStr = DateFormat('yyyy-MM-dd').format(now.add(const Duration(days: 1)));
+    String tomorrowStr = DateFormat(
+      'yyyy-MM-dd',
+    ).format(now.add(const Duration(days: 1)));
 
     switch (filterType) {
       case 'today':
-        tempBookings = sourceData.where((b) => b.bookingDate == todayStr).toList();
+        tempBookings = sourceData
+            .where((b) => b.bookingDate == todayStr)
+            .toList();
         // Tetap urutkan by jam jika perlu, atau default queue
         tempBookings.sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
         break;
-      
+
       case 'tomorrow':
-        tempBookings = sourceData.where((b) => b.bookingDate == tomorrowStr).toList();
+        tempBookings = sourceData
+            .where((b) => b.bookingDate == tomorrowStr)
+            .toList();
         tempBookings.sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
         break;
 
@@ -81,8 +90,8 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
         tempBookings.sort((a, b) => b.bookingDate.compareTo(a.bookingDate));
         break;
 
-       case 'oldest':
-        default:
+      case 'oldest':
+      default:
         // Reset ke semua data, lalu sort ASC
         tempBookings.sort((a, b) => a.bookingDate.compareTo(b.bookingDate));
         break;
@@ -199,10 +208,28 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
   String _formatDateDisplay(String dateString) {
     try {
       final date = DateTime.parse(dateString);
-      final days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+      final days = [
+        'Senin',
+        'Selasa',
+        'Rabu',
+        'Kamis',
+        'Jumat',
+        'Sabtu',
+        'Minggu',
+      ];
       final months = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
       ];
       return '${days[date.weekday - 1]}, ${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (e) {
@@ -215,8 +242,18 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
     try {
       final date = DateTime.parse(dateTimeString);
       final months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agu',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des',
       ];
       return '${date.day} ${months[date.month - 1]} ${date.year}';
     } catch (e) {
@@ -243,16 +280,43 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
-                        Icon(Icons.arrow_back_ios, color: Color(0xFF2158A1), size: 18),
+                        Icon(
+                          Icons.arrow_back_ios,
+                          color: Color(0xFF2158A1),
+                          size: 18,
+                        ),
                         SizedBox(width: 4),
-                        Text('Kembali', style: TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF2158A1))),
+                        Text(
+                          'Kembali',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF2158A1),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text('Jadwal Praktik', style: TextStyle(fontFamily: 'Poppins', fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF2158A1))),
+                  const Text(
+                    'Jadwal Praktik',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2158A1),
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  const Text('Jadwal Praktik anda ke Pasien Dentalink', style: TextStyle(fontFamily: 'Instrument Sans', fontSize: 14, color: Color(0xFF7A7A7A))),
+                  const Text(
+                    'Jadwal Praktik anda ke Pasien Dentalink',
+                    style: TextStyle(
+                      fontFamily: 'Instrument Sans',
+                      fontSize: 14,
+                      color: Color(0xFF7A7A7A),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -268,15 +332,28 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(25),
-                        border: Border.all(color: const Color(0xFFBADDFE), width: 1),
+                        border: Border.all(
+                          color: const Color(0xFFBADDFE),
+                          width: 1,
+                        ),
                       ),
                       child: TextField(
                         onChanged: _onSearchChanged,
-                        style: const TextStyle(fontFamily: 'Instrument Sans', fontSize: 14),
+                        style: const TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 14,
+                        ),
                         decoration: const InputDecoration(
                           hintText: 'Cari pasien...',
-                          hintStyle: TextStyle(color: Color(0xFFAAAAAA), fontSize: 14),
-                          prefixIcon: Icon(Icons.search, color: Color(0xFFAAAAAA), size: 22),
+                          hintStyle: TextStyle(
+                            color: Color(0xFFAAAAAA),
+                            fontSize: 14,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: Color(0xFFAAAAAA),
+                            size: 22,
+                          ),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.symmetric(vertical: 11),
                         ),
@@ -288,27 +365,35 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
                   GestureDetector(
                     onTap: _showSortBottomSheet,
                     child: Container(
-                      width: 45, height: 45,
+                      width: 45,
+                      height: 45,
                       decoration: BoxDecoration(
                         // Ubah warna jika filter aktif (selain default)
-                        color: _currentFilter != 'oldest' ? const Color(0xFF4285F4) : const Color(0xFFE3F2FD),
-                        borderRadius: BorderRadius.circular(12)
+                        color: _currentFilter != 'oldest'
+                            ? const Color(0xFF4285F4)
+                            : const Color(0xFFE3F2FD),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        Icons.filter_list, 
-                        color: _currentFilter != 'oldest' ? Colors.white : const Color(0xFF4285F4), 
-                        size: 24
+                        Icons.filter_list,
+                        color: _currentFilter != 'oldest'
+                            ? Colors.white
+                            : const Color(0xFF4285F4),
+                        size: 24,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            
+
             // Indikator Filter Aktif (Opsional, agar user tahu sedang memfilter)
             if (_currentFilter != 'newest' && _currentFilter != 'oldest')
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 4,
+                ),
                 child: Row(
                   children: [
                     Text(
@@ -317,7 +402,11 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
                     ),
                     Text(
                       _currentFilter == 'today' ? 'Hari Ini' : 'Besok',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2158A1)),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2158A1),
+                      ),
                     ),
                   ],
                 ),
@@ -326,9 +415,7 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
             const SizedBox(height: 10),
 
             // List Content
-            Expanded(
-              child: _buildListContent(),
-            ),
+            Expanded(child: _buildListContent()),
           ],
         ),
       ),
@@ -348,7 +435,10 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
             const Icon(Icons.error_outline, color: Colors.red, size: 40),
             const SizedBox(height: 10),
             Text(_errorMessage!, textAlign: TextAlign.center),
-            TextButton(onPressed: _fetchSchedule, child: const Text("Coba Lagi"))
+            TextButton(
+              onPressed: _fetchSchedule,
+              child: const Text("Coba Lagi"),
+            ),
           ],
         ),
       );
@@ -359,7 +449,11 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.calendar_today_outlined, size: 60, color: Colors.grey[300]),
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 60,
+              color: Colors.grey[300],
+            ),
             const SizedBox(height: 16),
             Text(
               "Tidak ada jadwal ditemukan",
@@ -383,7 +477,7 @@ class _DoctorSchedulePageState extends State<DoctorSchedulePage> {
     );
   }
 
-Widget _buildScheduleCard(DoctorBooking booking) {
+  Widget _buildScheduleCard(DoctorBooking booking) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -392,7 +486,7 @@ Widget _buildScheduleCard(DoctorBooking booking) {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: const Color.fromARGB(13, 0, 0, 0),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -413,12 +507,16 @@ Widget _buildScheduleCard(DoctorBooking booking) {
                   image: booking.patientPhoto != null
                       ? DecorationImage(
                           image: NetworkImage(booking.patientPhoto!),
-                          fit: BoxFit.cover)
+                          fit: BoxFit.cover,
+                        )
                       : null,
                 ),
                 child: booking.patientPhoto == null
-                    ? const Icon(Icons.person_outline,
-                        color: Color(0xFF2158A1), size: 28)
+                    ? const Icon(
+                        Icons.person_outline,
+                        color: Color(0xFF2158A1),
+                        size: 28,
+                      )
                     : null,
               ),
               const SizedBox(width: 12),
@@ -456,25 +554,25 @@ Widget _buildScheduleCard(DoctorBooking booking) {
 
           // --- Bagian Bawah: Tanggal, Waktu, Lokasi ---
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween, 
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // TANGGAL (Di Kiri)
-              Flexible( 
-                flex: 4, 
+              Flexible(
+                flex: 4,
                 child: _buildIconText(
                   Icons.calendar_today_outlined,
                   _formatDateDisplay(booking.bookingDate),
                 ),
               ),
-              
+
               const SizedBox(width: 8),
-              
+
               // WAKTU (Di Tengah/Kanan dikit)
               Flexible(
                 flex: 2,
                 child: _buildIconText(
-                  Icons.access_time, 
-                  booking.startTime ?? '-'
+                  Icons.access_time,
+                  booking.startTime ?? '-',
                 ),
               ),
 
@@ -485,7 +583,7 @@ Widget _buildScheduleCard(DoctorBooking booking) {
                 flex: 3,
                 child: _buildIconText(
                   Icons.local_hospital_outlined,
-                  booking.clinicName ?? 'Dentalink'
+                  booking.clinicName ?? 'Dentalink',
                 ),
               ),
             ],
@@ -504,7 +602,12 @@ Widget _buildScheduleCard(DoctorBooking booking) {
         Flexible(
           child: Text(
             text,
-            style: const TextStyle(fontFamily: 'Instrument Sans', fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF4A4A4A)),
+            style: const TextStyle(
+              fontFamily: 'Instrument Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF4A4A4A),
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ),

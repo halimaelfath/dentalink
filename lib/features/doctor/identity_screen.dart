@@ -1,3 +1,4 @@
+// ignore_for_file: use_build_context_synchronously
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -60,11 +61,13 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
         final doctor = userProvider.doctor;
         final userAccount = doctor?.user;
 
-        final String namaLengkap = userAccount?.fullName ?? "Nama tidak tersedia";
+        final String namaLengkap =
+            userAccount?.fullName ?? "Nama tidak tersedia";
         final String email = userAccount?.email ?? "Email tidak tersedia";
         final String jenisKelamin = _formatGender(doctor?.gender);
-        final String nomorTelepon = userAccount?.phone ?? "Nomor HP belum diisi";
-        
+        final String nomorTelepon =
+            userAccount?.phone ?? "Nomor HP belum diisi";
+
         // Data Khusus Dokter
         final String gelar = doctor?.degree ?? "-";
         final String spesialisasi = doctor?.specialization ?? "-";
@@ -79,7 +82,10 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
             child: _buildCustomHeader(context),
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 10.0,
+            ),
             child: Column(
               children: [
                 // Avatar & Nama
@@ -89,7 +95,7 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                       : null,
                   namaLengkap,
                 ),
-                
+
                 // --- Info Cards Data Diri ---
                 _buildSectionLabel("Data Diri"),
                 _buildInfoCard(
@@ -122,14 +128,14 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                 const SizedBox(height: 25),
                 // --- Info Cards Data Medis ---
                 _buildSectionLabel("Informasi Medis"),
-                
+
                 _buildInfoCard(
                   icon: Icons.school_outlined,
                   label: 'Gelar',
                   value: gelar,
                 ),
                 const SizedBox(height: 15),
-                 _buildInfoCard(
+                _buildInfoCard(
                   icon: Icons.medical_services_outlined,
                   label: 'Spesialisasi',
                   value: spesialisasi,
@@ -153,16 +159,21 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                     border: Border.all(color: Colors.grey.shade300),
                   ),
                   child: signatureUrl != null && signatureUrl.isNotEmpty
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(15),
-                        child: Image.network(signatureUrl, fit: BoxFit.contain),
-                      )
-                    : Center(
-                        child: Text(
-                          "Belum ada tanda tangan",
-                          style: GoogleFonts.instrumentSans(color: Colors.grey),
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Image.network(
+                            signatureUrl,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      : Center(
+                          child: Text(
+                            "Belum ada tanda tangan",
+                            style: GoogleFonts.instrumentSans(
+                              color: Colors.grey,
+                            ),
+                          ),
                         ),
-                      ),
                 ),
 
                 const SizedBox(height: 50),
@@ -179,7 +190,7 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: primaryBlue.withOpacity(0.3),
+                              color: const Color.fromARGB(76, 0, 102, 255),
                               spreadRadius: 1,
                               blurRadius: 6,
                               offset: const Offset(0, 3),
@@ -194,12 +205,16 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const DoctorEditProfilePage(),
+                                builder: (context) =>
+                                    const DoctorEditProfilePage(),
                               ),
                             ).then((result) {
                               if (!mounted) return;
                               if (result == true) {
-                                Provider.of<UserProvider>(context, listen: false).fetchDoctorProfile();
+                                Provider.of<UserProvider>(
+                                  context,
+                                  listen: false,
+                                ).fetchDoctorProfile();
                               }
                             });
                           },
@@ -233,7 +248,7 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
   }
 
   // --- WIDGET HELPER UI ---
-  
+
   Widget _buildSectionLabel(String label) {
     return Container(
       width: double.infinity,
@@ -326,11 +341,12 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start, // Align top jika teks panjang
+        crossAxisAlignment:
+            CrossAxisAlignment.start, // Align top jika teks panjang
         children: [
           // Icon disejajarkan sedikit ke bawah agar pas dengan baris pertama teks
           Padding(
-            padding: const EdgeInsets.only(top: 2.0), 
+            padding: const EdgeInsets.only(top: 2.0),
             child: Icon(icon, size: 28, color: Colors.black),
           ),
           const SizedBox(width: 15),
@@ -348,7 +364,8 @@ class _DoctorIdentityScreenState extends State<DoctorIdentityScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    height: 1.3, // Line height agar lebih enak dibaca jika panjang
+                    height:
+                        1.3, // Line height agar lebih enak dibaca jika panjang
                   ),
                 ),
               ],

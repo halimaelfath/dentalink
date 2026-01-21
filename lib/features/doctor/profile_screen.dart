@@ -27,6 +27,7 @@ class DotPatternPainter extends CustomPainter {
       }
     }
   }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
@@ -39,7 +40,6 @@ class ProfilDokterScreen extends StatefulWidget {
 }
 
 class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
-  
   @override
   void initState() {
     super.initState();
@@ -64,11 +64,17 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15.0),
+          ),
           content: const Text(
             'Apakah anda Yakin ingin Logout\ndari Aplikasi ini?',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: "Instrument Sans", fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontFamily: "Instrument Sans",
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           actionsAlignment: MainAxisAlignment.center,
           actions: [
@@ -77,9 +83,12 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white, 
+                      backgroundColor: Colors.white,
                       foregroundColor: const Color(0xFF2158A1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.black12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: const BorderSide(color: Colors.black12),
+                      ),
                     ),
                     child: const Text('Tidak'),
                     onPressed: () => Navigator.pop(dialogContext),
@@ -89,9 +98,11 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2158A1), 
+                      backgroundColor: const Color(0xFF2158A1),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                     ),
                     child: const Text('Ya, Logout'),
                     onPressed: () async {
@@ -101,12 +112,16 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                       showDialog(
                         context: context,
                         barrierDismissible: false,
-                        builder: (_) => const Center(child: CircularProgressIndicator()),
+                        builder: (_) =>
+                            const Center(child: CircularProgressIndicator()),
                       );
 
                       try {
                         // STEP KRUSIAL: Bersihkan State Provider DULU
-                        final userProvider = Provider.of<UserProvider>(context, listen: false);
+                        final userProvider = Provider.of<UserProvider>(
+                          context,
+                          listen: false,
+                        );
                         userProvider.clearUser();
 
                         // Bersihkan Service Auth & Storage
@@ -115,18 +130,20 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                         // Navigasi ke Login & HAPUS semua route history
                         if (!context.mounted) return;
                         // Tutup loading indicator
-                        Navigator.of(context).pop(); 
-                        
+                        Navigator.of(context).pop();
+
                         // Pindah ke Login
                         Navigator.of(context).pushNamedAndRemoveUntil(
-                          '/login', 
-                          (Route<dynamic> route) => false
+                          '/login',
+                          (Route<dynamic> route) => false,
                         );
                       } catch (e) {
                         debugPrint("Gagal logout: $e");
                         // Tetap paksa pindah ke login jika error
                         if (context.mounted) {
-                           Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+                          Navigator.of(
+                            context,
+                          ).pushNamedAndRemoveUntil('/login', (_) => false);
                         }
                       }
                     },
@@ -155,7 +172,11 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
-            BoxShadow(color: Colors.black12.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 4)),
+            BoxShadow(
+              color: Colors.black12.withValues(alpha: 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
         child: Column(
@@ -165,8 +186,18 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(60),
                   child: photoUrl != null
-                      ? Image.network(photoUrl, width: 80, height: 80, fit: BoxFit.cover,
-                          errorBuilder: (_,__,___) => const Icon(Icons.person, size: 80, color: Colors.grey))
+                      ? Image.network(
+                          photoUrl,
+                          width: 80,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
+                                Icons.person,
+                                size: 80,
+                                color: Colors.grey,
+                              ),
+                        )
                       : const Icon(Icons.person, size: 80, color: Colors.grey),
                 ),
                 const SizedBox(width: 15),
@@ -174,12 +205,33 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(fullName, style: const TextStyle(fontFamily: 'Poppins', fontSize: 18, fontWeight: FontWeight.w600)),
+                      Text(
+                        fullName,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text(email, style: const TextStyle(fontFamily: 'Instrument Sans', fontSize: 14, color: Colors.grey)),
+                      Text(
+                        email,
+                        style: const TextStyle(
+                          fontFamily: 'Instrument Sans',
+                          fontSize: 14,
+                          color: Colors.grey,
+                        ),
+                      ),
                       if (doctor?.specialization != null)
-                        Text(doctor!.specialization!, 
-                             style: const TextStyle(fontFamily: 'Instrument Sans', fontSize: 14, color: Color(0xFF2158A1), fontWeight: FontWeight.bold)),
+                        Text(
+                          doctor!.specialization!,
+                          style: const TextStyle(
+                            fontFamily: 'Instrument Sans',
+                            fontSize: 14,
+                            color: Color(0xFF2158A1),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -191,15 +243,25 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
               height: 45,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DoctorIdentityScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DoctorIdentityScreen(),
+                    ),
+                  );
                 },
                 icon: const Icon(Icons.person_outline, color: Colors.black),
-                label: const Text("Lihat Data Diri", style: TextStyle(color: Colors.black)),
+                label: const Text(
+                  "Lihat Data Diri",
+                  style: TextStyle(color: Colors.black),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: Colors.black12),
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
                 ),
               ),
             ),
@@ -211,35 +273,71 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
 
   // --- WIDGET: MENU AKTIVITAS ---
   Widget _buildActivityMenu(BuildContext context) {
-    const titleStyle = TextStyle(fontFamily: "Instrument Sans", fontSize: 16, fontWeight: FontWeight.w500);
+    const titleStyle = TextStyle(
+      fontFamily: "Instrument Sans",
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Aktivitas Praktik", style: TextStyle(fontFamily: "Instrument Sans", fontSize: 18, fontWeight: FontWeight.w600)),
+          const Text(
+            "Aktivitas Praktik",
+            style: TextStyle(
+              fontFamily: "Instrument Sans",
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(15),
-              boxShadow: [BoxShadow(color: Colors.black12.withValues(alpha: 0.1), blurRadius: 8, offset: const Offset(0, 4))],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12.withValues(alpha: 0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.calendar_month_outlined, color: Colors.black),
+                  leading: const Icon(
+                    Icons.calendar_month_outlined,
+                    color: Colors.black,
+                  ),
                   title: const Text("Jadwal Praktik", style: titleStyle),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DoctorSchedulePage())),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DoctorSchedulePage(),
+                    ),
+                  ),
                 ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 ListTile(
                   leading: const Icon(Icons.history, color: Colors.black),
                   title: const Text("Riwayat Pasien", style: titleStyle),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.black),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DoctorBookingHistoryPage())),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Colors.black,
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DoctorBookingHistoryPage(),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -255,7 +353,9 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
       builder: (context, provider, child) {
         // Tampilkan loading hanya jika data benar-benar kosong
         if (provider.isLoading && provider.doctor == null) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
 
         return Scaffold(
@@ -275,9 +375,15 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
-                      borderRadius: BorderRadius.only(bottomLeft: Radius.circular(50), bottomRight: Radius.circular(50)),
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(50),
+                        bottomRight: Radius.circular(50),
+                      ),
                     ),
-                    child: CustomPaint(size: Size.infinite, painter: DotPatternPainter(dotColor: Colors.white)),
+                    child: CustomPaint(
+                      size: Size.infinite,
+                      painter: DotPatternPainter(dotColor: Colors.white),
+                    ),
                   ),
                   Positioned(
                     top: 100,
@@ -288,7 +394,7 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                 ],
               ),
               const SizedBox(height: 80), // Spacer untuk kompensasi stack
-              
+
               _buildActivityMenu(context),
               const SizedBox(height: 25),
 
@@ -298,32 +404,71 @@ class _ProfilDokterScreenState extends State<ProfilDokterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text("Akun", style: TextStyle(fontFamily: "Instrument Sans", fontSize: 18, fontWeight: FontWeight.w600)),
+                    const Text(
+                      "Akun",
+                      style: TextStyle(
+                        fontFamily: "Instrument Sans",
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     Container(
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
                       child: Column(
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.lock_outline, color: Colors.black),
-                            title: const Text("Ubah Password", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                            leading: const Icon(
+                              Icons.lock_outline,
+                              color: Colors.black,
+                            ),
+                            title: const Text(
+                              "Ubah Password",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                             trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.pushNamed(context, '/reset-password'),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/reset-password'),
                           ),
                           InkWell(
                             onTap: () => _showLogoutDialog(context),
-                            borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(15), bottomRight: Radius.circular(15)),
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(15),
+                              bottomRight: Radius.circular(15),
+                            ),
                             child: Container(
                               decoration: const BoxDecoration(
                                 color: Color(0xFFF44336),
-                                borderRadius: BorderRadius.only(bottomLeft: Radius.circular(15), bottomRight: Radius.circular(15)),
+                                borderRadius: BorderRadius.only(
+                                  bottomLeft: Radius.circular(15),
+                                  bottomRight: Radius.circular(15),
+                                ),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 13,
+                              ),
                               child: Row(
                                 children: const [
-                                  Icon(Icons.logout_rounded, color: Colors.white),
+                                  Icon(
+                                    Icons.logout_rounded,
+                                    color: Colors.white,
+                                  ),
                                   SizedBox(width: 12),
-                                  Text("Logout", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+                                  Text(
+                                    "Logout",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),

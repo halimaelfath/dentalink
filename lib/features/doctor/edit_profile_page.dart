@@ -58,8 +58,11 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
     _bioController = TextEditingController(text: doctor?.bio ?? "");
 
     // Set gender UI
-    if (doctor?.gender == 'L') _gender = 'Laki - Laki';
-    else if (doctor?.gender == 'P') _gender = 'Perempuan';
+    if (doctor?.gender == 'L') {
+      _gender = 'Laki - Laki';
+    } else if (doctor?.gender == 'P') {
+      _gender = 'Perempuan';
+    }
   }
 
   @override
@@ -80,7 +83,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
   Future<void> _pickImage(bool isSignature) async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
-    
+
     if (picked != null) {
       setState(() {
         if (isSignature) {
@@ -116,12 +119,18 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         setState(() => _isSaving = false);
         if (result['success']) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Profil berhasil diperbarui!"), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text("Profil berhasil diperbarui!"),
+              backgroundColor: Colors.green,
+            ),
           );
           Navigator.pop(context, true);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(result['message'] ?? "Gagal update"), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text(result['message'] ?? "Gagal update"),
+              backgroundColor: Colors.red,
+            ),
           );
         }
       }
@@ -142,7 +151,9 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15.0),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
             child: Column(
@@ -184,7 +195,9 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: secondaryBlue,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
                         ),
                         child: const Text("Simpan"),
                       ),
@@ -235,7 +248,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: const Color.fromARGB(13, 158, 158, 158),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -274,7 +287,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: const Color.fromARGB(13, 158, 158, 158),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -282,7 +295,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         ],
       ),
       child: DropdownButtonFormField<String>(
-        value: _gender,
+        initialValue: _gender,
         decoration: const InputDecoration(
           prefixIcon: Padding(
             padding: EdgeInsets.only(left: 15, right: 10),
@@ -294,9 +307,16 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         ),
         icon: const Padding(
           padding: EdgeInsets.only(right: 15),
-          child: Icon(Icons.keyboard_arrow_down, color: blackTextColor, size: 28),
+          child: Icon(
+            Icons.keyboard_arrow_down,
+            color: blackTextColor,
+            size: 28,
+          ),
         ),
-        items: ['Laki - Laki', 'Perempuan'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+        items: [
+          'Laki - Laki',
+          'Perempuan',
+        ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
         onChanged: (value) => setState(() => _gender = value),
       ),
     );
@@ -323,7 +343,10 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                 children: const [
                   Icon(Icons.upload_file, color: secondaryBlue, size: 35),
                   SizedBox(height: 8),
-                  Text("Upload Tanda Tangan", style: TextStyle(color: Colors.grey)),
+                  Text(
+                    "Upload Tanda Tangan",
+                    style: TextStyle(color: Colors.grey),
+                  ),
                 ],
               ),
       ),
@@ -346,7 +369,7 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
         children: [
           CircleAvatar(
             radius: 60,
-            backgroundColor: primaryBlue.withOpacity(0.15),
+            backgroundColor: const Color.fromARGB(38, 30, 136, 229),
             backgroundImage: imageProvider,
             child: imageProvider == null
                 ? const Icon(Icons.person, size: 60, color: Colors.blueAccent)
@@ -363,7 +386,11 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                   color: secondaryBlue,
                   borderRadius: BorderRadius.circular(50),
                 ),
-                child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 22),
+                child: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: Colors.white,
+                  size: 22,
+                ),
               ),
             ),
           ),
@@ -390,7 +417,11 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                 onTap: () => Navigator.pop(context),
                 child: Row(
                   children: [
-                    const Icon(Icons.arrow_back_ios, color: secondaryBlue, size: 20),
+                    const Icon(
+                      Icons.arrow_back_ios,
+                      color: secondaryBlue,
+                      size: 20,
+                    ),
                     const SizedBox(width: 10),
                     const Text(
                       "Edit Profile",
@@ -417,11 +448,18 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
             const SizedBox(height: 45),
 
             _buildLabel(label: 'Nama Lengkap'),
-            _buildInputField(controller: _nameController, icon: Icons.person_outline),
+            _buildInputField(
+              controller: _nameController,
+              icon: Icons.person_outline,
+            ),
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Email'),
-            _buildInputField(controller: _emailController, icon: Icons.mail_outline, isReadOnly: true),
+            _buildInputField(
+              controller: _emailController,
+              icon: Icons.mail_outline,
+              isReadOnly: true,
+            ),
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Jenis Kelamin'),
@@ -429,29 +467,43 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Nomor Telepon'),
-            _buildInputField(controller: _phoneController, icon: Icons.call_outlined, keyboardType: TextInputType.phone),
+            _buildInputField(
+              controller: _phoneController,
+              icon: Icons.call_outlined,
+              keyboardType: TextInputType.phone,
+            ),
             const SizedBox(height: 15),
 
             // --- DATA KHUSUS DOKTER ---
             const Divider(height: 40),
-            
+
             _buildLabel(label: 'Gelar Akademis'),
-            _buildInputField(controller: _degreeController, icon: Icons.school_outlined),
+            _buildInputField(
+              controller: _degreeController,
+              icon: Icons.school_outlined,
+            ),
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Spesialisasi'),
-            _buildInputField(controller: _specController, icon: Icons.medical_services_outlined),
+            _buildInputField(
+              controller: _specController,
+              icon: Icons.medical_services_outlined,
+            ),
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Bio Singkat'),
-            _buildInputField(controller: _bioController, icon: Icons.info_outline, maxLines: 3),
+            _buildInputField(
+              controller: _bioController,
+              icon: Icons.info_outline,
+              maxLines: 3,
+            ),
             const SizedBox(height: 15),
 
             _buildLabel(label: 'Tanda Tangan'),
             _buildSignatureUpload(),
 
             const SizedBox(height: 60),
-            
+
             // --- SAVE BUTTON ---
             SafeArea(
               child: Padding(
@@ -462,10 +514,12 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      gradient: const LinearGradient(colors: [gradientStartColor, gradientEndColor]),
+                      gradient: const LinearGradient(
+                        colors: [gradientStartColor, gradientEndColor],
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: primaryBlue.withOpacity(0.3),
+                          color: const Color.fromARGB(76, 30, 136, 229),
                           spreadRadius: 1,
                           blurRadius: 6,
                           offset: const Offset(0, 3),
@@ -477,19 +531,21 @@ class _DoctorEditProfilePageState extends State<DoctorEditProfilePage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       child: _isSaving
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Simpan',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Poppins',
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              'Simpan',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
+                              ),
                             ),
-                          ),
                     ),
                   ),
                 ),

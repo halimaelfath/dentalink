@@ -65,8 +65,7 @@ class DoctorModel {
       }
 
       // 3. FIX Host (Localhost -> Real IP untuk Emulator/Device)
-      if (finalSignatureUrl != null && 
-         (finalSignatureUrl.contains('localhost') || finalSignatureUrl.contains('127.0.0.1'))) {
+      if ((finalSignatureUrl.contains('localhost') || finalSignatureUrl.contains('127.0.0.1'))) {
         final Uri baseUri = Uri.parse(ApiConstants.baseUrl);
         final String realHost = baseUri.host;
         finalSignatureUrl = finalSignatureUrl
