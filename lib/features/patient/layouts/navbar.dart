@@ -156,8 +156,8 @@ class _MainPageState extends State<MainPage> {
                         children: [
                           Image.asset(
                             'assets/navbar/tooth.png',
-                            width: 17.0,
-                            height: 17.0,
+                            width: 24.0,
+                            height: 24.0,
                             color: Colors.white,
                             errorBuilder: (context, error, stackTrace) {
                               return Icon(
@@ -209,6 +209,7 @@ class _MainPageState extends State<MainPage> {
         // Jika item tidak terpilih, tampilkan widget biasa dengan icon gigi outline.
         return Expanded(
           child: Stack(
+            alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
               InkWell(

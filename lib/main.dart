@@ -233,15 +233,33 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         onGenerateRoute: (settings) {
           final name = settings.name;
 
-          // Cek apakah ini Deep Link Path (/video/..., /article/...)
           if (name != null) {
-            if (name.startsWith('/video/') ||
-                name.startsWith('/article/') ||
-                name.startsWith('/open/')) {
-              return MaterialPageRoute(
-                builder: (context) => const MainPage(initialIndex: 3),
-                settings: settings,
-              );
+            final uri = Uri.parse(name);
+            
+            // Cek apakah ini Deep Link Path (/video/..., /article/...)
+            if (uri.pathSegments.isNotEmpty) {
+               if (uri.pathSegments[0] == 'video' || 
+                   uri.pathSegments[0] == 'article' || 
+                   uri.pathSegments[0] == 'open') {
+                  return MaterialPageRoute(
+                  builder: (context) => const MainPage(initialIndex: 3),
+                  settings: settings,
+                );
+               }
+            }
+
+            // Cek Deep Link untuk Reset Password (/?token=...&email=...)
+            // Flutter terkadang membaca deep link sebagai route "/" dengan query parameters
+            if (uri.path == '/' && uri.queryParameters.containsKey('token') && uri.queryParameters.containsKey('email')) {
+               final token = uri.queryParameters['token'];
+               final email = uri.queryParameters['email'];
+               
+               if (token != null && email != null) {
+                 return MaterialPageRoute(
+                   builder: (context) => UpdatePasswordPage(token: token, email: email),
+                   settings: settings,
+                 );
+               }
             }
           }
 
