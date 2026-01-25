@@ -9,11 +9,32 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
   @override
   void initState() {
     super.initState();
+    
+    // Setup Animation
+    _controller = AnimationController(
+  duration: const Duration(seconds: 1), // Durasi satu siklus (besar ke kecil)
+      vsync: this,
+    )..repeat(reverse: true); // Ulangi bolak-balik (besar-kecil-besar)
+
+    _animation = Tween<double>(begin: 0.8, end: 1.2).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
     _loadAuthData();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAuthData() async {
@@ -22,8 +43,8 @@ class _SplashScreenState extends State<SplashScreen> {
     
     if (!mounted) return;
     
-    // Delay untuk splash screen effect
-    await Future.delayed(const Duration(seconds: 2));
+    // Delay untuk splash screen effect (agak diperlama dikit biar animasinya kelihatan)
+    await Future.delayed(const Duration(seconds: 3));
     
     if (!mounted) return;
     
@@ -52,9 +73,13 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Image.asset(
-          "assets/images/logo.png",
-          width: 160,
+        child: ScaleTransition(
+          scale: _animation,
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: 80, // Base width
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );

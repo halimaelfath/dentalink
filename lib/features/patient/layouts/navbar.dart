@@ -156,8 +156,8 @@ class _MainPageState extends State<MainPage> {
                         children: [
                           Image.asset(
                             'assets/navbar/tooth.png',
-                            width: 20.0,
-                            height: 20.0,
+                            width: 17.0,
+                            height: 17.0,
                             color: Colors.white,
                             errorBuilder: (context, error, stackTrace) {
                               return Icon(

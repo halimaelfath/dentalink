@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:dentalink/core/widgets/logo_header.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 import 'package:dentalink/features/patient/auth/presentation/pages/reset_password_page.dart';
 
@@ -84,34 +85,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 10),
 
                 /// LOGO
-                Row(
-                  children: [
-                    Image.asset('assets/images/logo.png', height: 32),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          "Graha Dental App",
-                          style: TextStyle(
-                            color: Color(0xFF515978),
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          "DentaLink",
-                          style: TextStyle(
-                            color: Color(0xFF2158A1),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                const LogoHeader(),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 30),
 
                 Center(
                   child: Image.asset('assets/images/image_37.png', height: 180),

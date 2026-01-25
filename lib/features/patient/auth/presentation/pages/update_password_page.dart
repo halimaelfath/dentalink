@@ -3,6 +3,7 @@ import 'package:dentalink/screens/login_screen.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/widgets/logo_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class UpdatePasswordPage extends StatefulWidget {
@@ -31,56 +32,30 @@ class _UpdatePasswordPageState extends State<UpdatePasswordPage> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Image.asset("assets/images/logo.png", height: 35),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        "Graha Dental App",
-                        style: TextStyle(
-                          fontFamily: 'instrumentSans',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                      Text(
-                        "DentaLink",
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              const SizedBox(height: 10),
+              const LogoHeader(),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 30),
 
               /// 🔹 HEADER IMAGE
-              Image.asset(
-                "assets/images/gigi1.png",
-                width: double.infinity,
-                fit: BoxFit.cover,
+              Center(
+                child: Image.asset(
+                  "assets/images/gigi1.png",
+                  height: 180,
+                ),
               ),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 30),
 
               const Text(
                 "Buat Ulang Password",
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  fontSize: 29,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: Color(0xff2158A1),
                 ),

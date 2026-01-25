@@ -386,103 +386,43 @@ class _KonsultasiState extends State<Konsultasi>
       body: Column(
         children: [
           // --- HEADER AREA ---
-          Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.bottomCenter,
-            children: [
-              // 1. Background & Konten Header
-              Container(
-                width: double.infinity,
-                height: 200,
-                margin: const EdgeInsets.only(bottom: 25),
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage('assets/images/Gradient_Dot.png'),
-                    fit: BoxFit.cover,
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(35),
-                  ),
-                ),
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: 10,
-                      left: 20,
-                      right: 20,
-                    ),
+          // --- HEADER AREA ---
+          Container(
+            width: double.infinity,
+            height: 190, // Disamakan dengan statistik
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF4facfe), Color(0xFF00f2fe)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              image: DecorationImage(
+                image: AssetImage('assets/images/Gradient_Dot.png'),
+                fit: BoxFit.cover,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(30),
+              ),
+            ),
+            child: SafeArea(
+              child: Stack(
+                children: [
+                  // MAIN CONTENT (Title & Search to match Statistics)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(25, 24, 25, 0),
                     child: Column(
-                      // --- UPDATE 1: ALIGN START (Rata Kiri) ---
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // --- NOTIFIKASI STATUS (Tetap di Tengah biar rapi) ---
-                        Center(
-                          child: SizedBox(
-                            height: 36,
-                            child: _showNotification
-                                ? FadeTransition(
-                                    opacity: _opacityAnimation,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.1,
-                                            ),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: RichText(
-                                        text: TextSpan(
-                                          children: [
-                                            TextSpan(
-                                              text: 'Status Konsultasi ',
-                                              style: GoogleFonts.instrumentSans(
-                                                color: const Color(0xFF2158A1),
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                            TextSpan(
-                                              text: isConsultationOnline
-                                                  ? 'ONLINE'
-                                                  : 'OFFLINE',
-                                              style: GoogleFonts.instrumentSans(
-                                                color: isConsultationOnline
-                                                    ? const Color(0xFF4DAFFF)
-                                                    : Colors.red,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),
-
                         // --- JUDUL & TOGGLE ---
-                        // --- UPDATE 2: Rata Kiri (Start) ---
                         Row(
                           mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
                               'Konsultasi',
                               style: GoogleFonts.poppins(
-                                fontSize: 28,
+                                fontSize: 26,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                               ),
@@ -515,74 +455,132 @@ class _KonsultasiState extends State<Konsultasi>
                             ),
                           ],
                         ),
+
+                        const SizedBox(height: 14),
+
+                        // --- SEARCH BAR ---
+                        Container(
+                          height: 45,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(25),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  onChanged: _filterPatients,
+                                  decoration: InputDecoration(
+                                    hintText: 'Search',
+                                    hintStyle: GoogleFonts.instrumentSans(
+                                      color: Colors.grey,
+                                      fontSize: 14,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.search,
+                                      color: Colors.grey,
+                                      size: 24,
+                                    ),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 11,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Tambahkan tombol untuk melihat riwayat konsultasi
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const HistoryConsultationScreen(),
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Icon(
+                                    Icons.history,
+                                    color: Color(0xFF4DAFFF),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-              ),
 
-              // 2. Search Bar dan Riwayat Button
-              Positioned(
-                bottom: 45,
-                left: 20,
-                right: 20,
-                child: Container(
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          onChanged: _filterPatients,
-                          decoration: InputDecoration(
-                            hintText: 'Search',
-                            hintStyle: GoogleFonts.instrumentSans(
-                              color: Colors.grey,
-                              fontSize: 15,
+                  // --- NOTIFIKASI STATUS (Floating Overlay) ---
+                  // Tampil di bagian atas tengah tanpa menggeser layout lainnya
+                  if (_showNotification)
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 0),
+                        child: FadeTransition(
+                          opacity: _opacityAnimation,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
                             ),
-                            prefixIcon: const Icon(
-                              Icons.search,
-                              color: Colors.grey,
-                              size: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 14,
+                            child: RichText(
+                              text: TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'Status Konsultasi ',
+                                    style: GoogleFonts.instrumentSans(
+                                      color: const Color(0xFF2158A1),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: isConsultationOnline
+                                        ? 'ONLINE'
+                                        : 'OFFLINE',
+                                    style: GoogleFonts.instrumentSans(
+                                      color: isConsultationOnline
+                                          ? const Color(0xFF4DAFFF)
+                                          : Colors.red,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                      // Tambahkan tombol untuk melihat riwayat konsultasi
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const HistoryConsultationScreen(),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Icon(Icons.history, color: Color(0xFF4DAFFF)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
 
           // --- LIST PASIEN ---

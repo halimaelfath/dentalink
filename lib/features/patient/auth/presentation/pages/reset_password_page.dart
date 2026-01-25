@@ -2,6 +2,7 @@ import 'package:dentalink/core/services/api_service.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/widgets/logo_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class ResetPasswordPage extends StatefulWidget {
@@ -97,38 +98,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage>
 
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ================= Header =================
-              Row(
-                children: [
-                  Image.asset("assets/images/logo.png", height: 35),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Graha Dental App",
-                        style: GoogleFonts.instrumentSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF2158A1),
-                        ),
-                      ),
-                      Text(
-                        "DentaLink",
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2158A1),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              const SizedBox(height: 10),
+              const LogoHeader(),
 
               const SizedBox(height: 30),
 
@@ -136,7 +112,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage>
               Center(
                 child: Image.asset(
                   "assets/images/gigi1.png",
-                  height: 200, 
+                  height: 180, 
                 ),
               ),
 
@@ -145,9 +121,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage>
               Text(
                 "Reset Password",
                 style: GoogleFonts.poppins(
-                  fontSize: 30,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2F57DA),
+                  color: const Color(0xFF2158A1),
                 ),
               ),
 

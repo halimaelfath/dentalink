@@ -24,42 +24,59 @@ class ArticleModel {
   });
 
   // Helper untuk memperbaiki URL (Localhost fix & Storage path)
+  // Helper untuk memperbaiki URL (Localhost fix & Storage path)
   static String _fixUrl(String? rawUrl) {
     if (rawUrl == null || rawUrl.isEmpty) return '';
 
-    String finalUrl = '';
-
-    // Jika sudah mengandung /storage/
-    if (rawUrl.contains('/storage/')) {
+    String? finalUrl;
+    
+    // 0. Clean up rawUrl (remove leading ./ if exists)
+    if (rawUrl.startsWith('./')) {
+      rawUrl = rawUrl.substring(2);
+    }
+    
+    // Sanitasi URL dasar (hapus /api if exists)
+    String rootUrl = ApiConstants.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    
+    if (rawUrl.startsWith('http')) {
       finalUrl = rawUrl;
-    }
-    // Jika full URL tapi tidak ada /storage/
-    else if (rawUrl.startsWith('http')) {
-      // Logic khusus artikel jika pathnya aneh
-      if (rawUrl.contains('/articles/')) {
-        finalUrl = rawUrl.replaceFirst('/articles/', '/storage/articles/');
-      } else {
-        finalUrl = rawUrl;
+      
+      // Fix: Jika ada /images/storage/.. yang double path
+      if (finalUrl.contains('/images/storage/')) {
+        finalUrl = finalUrl.replaceFirst('/images/storage/', '/storage/');
       }
-    }
-    // 3. Jika relative path
-    else {
-      String rootUrl = ApiConstants.baseUrl.replaceFirst(
-        RegExp(r'/api/?$'),
-        '',
-      );
-
+      
+      // Fix: Jika pathnya /articles/ tapi belum ada /storage/
+       if (finalUrl.contains('/articles/') && !finalUrl.contains('/storage/')) {
+        finalUrl = finalUrl.replaceFirst('/articles/', '/storage/articles/');
+      }
+      
+    } else {
+      // Relative path handling
       String cleanPath = rawUrl.startsWith('/') ? rawUrl.substring(1) : rawUrl;
+      
+      // Jika path dimulai dengan 'images/' kemungkinan itu path dari public folder laravel
+      // Tapi kita butuh akses ke 'storage' symlink biasanya. 
+      // Kasus: "images/storage/articles/contoh1.jpg" (dari log user) -> harusnya "storage/articles/..."
+      if (cleanPath.startsWith('images/storage/')) {
+        cleanPath = cleanPath.replaceFirst('images/', ''); // Remove 'images/' prefix
+      }
       
       if (cleanPath.startsWith('storage/')) {
         finalUrl = '$rootUrl/$cleanPath';
+      } else if (cleanPath.startsWith('images/')) {
+        // Asumsi images/ itu folder public, coba arahkan ke storage jika gagal atau map ke root
+        // Tapi biasanya di Laravel storage link itu via /storage.
+        // Coba force ke storage/images jika path aslinya images/
+        finalUrl = '$rootUrl/storage/$cleanPath';
       } else {
+        // Default relative path -> Masukkan ke storage
         finalUrl = '$rootUrl/storage/$cleanPath';
       }
     }
 
     // Ganti localhost/127.0.0.1 dengan Host dari Config (Real IP)
-    if (finalUrl.contains('localhost') || finalUrl.contains('127.0.0.1')) {
+    if (finalUrl != null && (finalUrl.contains('localhost') || finalUrl.contains('127.0.0.1'))) {
       final Uri baseUri = Uri.parse(ApiConstants.baseUrl);
       final String realHost = baseUri.host;
       finalUrl = finalUrl
@@ -67,7 +84,7 @@ class ArticleModel {
           .replaceAll('127.0.0.1', realHost);
     }
 
-    return finalUrl;
+    return finalUrl ?? rawUrl;
   }
 
   factory ArticleModel.fromJson(Map<String, dynamic> json) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/widgets/logo_header.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -8,54 +9,29 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 24),
+              const SizedBox(height: 10),
 
               // LOGO + TEXT
-              Row(
-                children: [
-                  Image.asset('assets/images/logo.png', height: 40),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        "Graha Dental App",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF515978),
-                        ),
-                      ),
-                      Text(
-                        "Dentalink",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              const LogoHeader(),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 30),
 
               Center(
-                child: Image.asset('assets/images/image_37.png', height: 260),
+                child: Image.asset('assets/images/image_37.png', height: 180),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 30),
 
               // JUDUL — POPPINS BOLD
               const Center(
                 child: Text(
                   "Dentalink",
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: 24,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'Poppins',
                     color: Color(0xFF2158A1),

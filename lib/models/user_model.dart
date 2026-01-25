@@ -26,33 +26,44 @@ class User {
     String rawUrl = json['profile_image'] ?? '';
     String finalProfileUrl = '';
 
+    // Jangan Otak Atik Lagi
     if (rawUrl.isNotEmpty) {
-      // 1. Jika sudah mengandung /storage/ atau http
-      if (rawUrl.contains('/storage/')) {
-        finalProfileUrl = rawUrl;
-      } else if (rawUrl.startsWith('http')) {
-        // Cek apakah url lokal profile_images tapi kurang storage
-        if (rawUrl.contains('/profile_images/')) {
-          finalProfileUrl = rawUrl.replaceFirst(
-            '/profile_images/',
-            '/storage/profile_images/',
-          );
-        } else {
-          finalProfileUrl = rawUrl;
+      // 1. Sanitasi URL dasar
+      String rootUrl = ApiConstants.baseUrl.replaceFirst(
+        RegExp(r'/api/?$'),
+        '',
+      );
+
+      if (rawUrl.startsWith('file://')) {
+        // Coba ambil bagian '/storage/...' nya saja
+        int storageIndex = rawUrl.indexOf('/storage/');
+        if (storageIndex != -1) {
+           rawUrl = rawUrl.substring(storageIndex);
         }
       }
-      // 2. Relative path
-      else {
-        String rootUrl = ApiConstants.baseUrl.replaceFirst(
-          RegExp(r'/api/?$'),
-          '',
-        );
-        if (rawUrl.startsWith('/')) rawUrl = rawUrl.substring(1);
 
-        if (rawUrl.startsWith('storage/')) {
-          finalProfileUrl = '$rootUrl/$rawUrl';
+      if (rawUrl.startsWith('http')) {
+        // Jika sudah http/https
+        finalProfileUrl = rawUrl;
+        
+        // Fix common misconfiguration: missing /storage/ segment
+        if (finalProfileUrl.contains('/profile_images/') && !finalProfileUrl.contains('/storage/')) {
+           finalProfileUrl = finalProfileUrl.replaceFirst('/profile_images/', '/storage/profile_images/');
+        }
+      } 
+      else if (rawUrl.contains('/storage/')) {
+        // Jika path mengandung /storage/ tapi tidak ada http (ex: "/storage/profile_images/...")
+        if (!rawUrl.startsWith('/')) rawUrl = '/$rawUrl';
+        finalProfileUrl = '$rootUrl$rawUrl';
+      } 
+      else {
+        // Relative path biasa (ex: "images/foo.png")
+        if (!rawUrl.startsWith('/')) rawUrl = '/$rawUrl';
+        // Asumsi default masuk ke storage jika tidak jelas
+        if (!rawUrl.startsWith('/storage/')) {
+           finalProfileUrl = '$rootUrl/storage$rawUrl';
         } else {
-          finalProfileUrl = '$rootUrl/storage/$rawUrl';
+           finalProfileUrl = '$rootUrl$rawUrl';
         }
       }
 

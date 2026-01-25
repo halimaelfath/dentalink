@@ -37,29 +37,26 @@ class DoctorModel {
     String rawUrl = json['signature_url'] ?? '';
     String? finalSignatureUrl;
 
+    // Jangan Otak Atik Lagi
     if (rawUrl.isNotEmpty) {
-      // 1. Menentukan Root URL (Hapus /api dari Base URL)
       String rootUrl = ApiConstants.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
 
-      // 2. Cek apakah Absolute URL (http) atau Relative
       if (rawUrl.startsWith('http')) {
-        // Jika URL lengkap, gunakan langsung (tapi bisa tambahkan logic fix storage jika perlu)
-        finalSignatureUrl = rawUrl;
-      } else {
-        // Jika Relative path
-        if (rawUrl.startsWith('/')) rawUrl = rawUrl.substring(1);
 
-        // Logic untuk memastikan mengarah ke 'storage/' 
-        // (Sesuai request pindah ke storage)
+        finalSignatureUrl = rawUrl;
+
+        if (finalSignatureUrl.contains('/signature/') &&
+            !finalSignatureUrl.contains('/storage/')) {
+          finalSignatureUrl = finalSignatureUrl.replaceFirst(
+              '/signature/', '/storage/signature/');
+        }
+      } else {
+        if (rawUrl.startsWith('/')) rawUrl = rawUrl.substring(1);
         if (rawUrl.startsWith('storage/')) {
           finalSignatureUrl = '$rootUrl/$rawUrl';
         } else if (rawUrl.startsWith('images/')) {
-           // Jika database menyimpan 'images/signatures/file.png' 
-           // dan di Laravel sudah di-link ke storage:
            finalSignatureUrl = '$rootUrl/storage/$rawUrl';
         } else {
-           // Default fallback jika hanya nama file atau path lain
-           // Asumsi masuk ke root storage atau path spesifik
            finalSignatureUrl = '$rootUrl/storage/$rawUrl';
         }
       }

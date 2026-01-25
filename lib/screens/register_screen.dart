@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dentalink/core/widgets/logo_header.dart';
 import 'package:intl/intl.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 
@@ -191,50 +192,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
 
               // HEADER LOGO
-              Row(
-                children: [
-                  Image.asset('assets/images/logo.png', height: 40),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        "Graha Dental App",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF515978),
-                          fontFamily: "InstrumentSans",
-                        ),
-                      ),
-                      Text(
-                        "DentaLink",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "Poppins",
-                          color: Color(0xFF2158A1),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              const LogoHeader(),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 30),
 
               // IMAGE HEADER
               Center(
-                child: Image.asset('assets/images/image_37.png', height: 200),
+                child: Image.asset('assets/images/image_37.png', height: 180),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
 
               // TITLE
               const Text(

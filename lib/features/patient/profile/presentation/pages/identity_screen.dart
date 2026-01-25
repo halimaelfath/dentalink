@@ -137,13 +137,16 @@ class _UserIdentityScreenState extends State<UserIdentityScreen> {
             ),
             child: Column(
               children: [
-                // Avatar & Nama
-                _buildProfileAvatar(
-                  avatarUrl != null && avatarUrl.isNotEmpty
-                      ? NetworkImage(avatarUrl)
-                      : null,
-                  namaLengkap,
-                ),
+                  // Avatar & Nama
+                  _buildProfileAvatar(
+                    (avatarUrl != null &&
+                            avatarUrl.isNotEmpty &&
+                            (avatarUrl.startsWith('http') ||
+                                avatarUrl.startsWith('https')))
+                        ? NetworkImage(avatarUrl)
+                        : null,
+                    namaLengkap,
+                  ),
                 // Info Cards
                 _buildInfoCard(
                   icon: Icons.person_outline,
