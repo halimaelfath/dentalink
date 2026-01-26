@@ -76,7 +76,7 @@ class ArticleModel {
     }
 
     // Ganti localhost/127.0.0.1 dengan Host dari Config (Real IP)
-    if (finalUrl != null && (finalUrl.contains('localhost') || finalUrl.contains('127.0.0.1'))) {
+    if ((finalUrl.contains('localhost') || finalUrl.contains('127.0.0.1'))) {
       final Uri baseUri = Uri.parse(ApiConstants.baseUrl);
       final String realHost = baseUri.host;
       finalUrl = finalUrl
@@ -84,7 +84,7 @@ class ArticleModel {
           .replaceAll('127.0.0.1', realHost);
     }
 
-    return finalUrl ?? rawUrl;
+    return finalUrl;
   }
 
   factory ArticleModel.fromJson(Map<String, dynamic> json) {
