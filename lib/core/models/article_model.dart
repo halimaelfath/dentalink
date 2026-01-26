@@ -24,44 +24,45 @@ class ArticleModel {
   });
 
   // Helper untuk memperbaiki URL (Localhost fix & Storage path)
-  // Helper untuk memperbaiki URL (Localhost fix & Storage path)
-  static String _fixUrl(String? rawUrl) {
+  static String fixUrl(String? rawUrl) {
     if (rawUrl == null || rawUrl.isEmpty) return '';
 
     String? finalUrl;
-    
+
     // 0. Clean up rawUrl (remove leading ./ if exists)
     if (rawUrl.startsWith('./')) {
       rawUrl = rawUrl.substring(2);
     }
-    
+
     // Sanitasi URL dasar (hapus /api if exists)
     String rootUrl = ApiConstants.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
-    
+
     if (rawUrl.startsWith('http')) {
       finalUrl = rawUrl;
-      
+
       // Fix: Jika ada /images/storage/.. yang double path
       if (finalUrl.contains('/images/storage/')) {
         finalUrl = finalUrl.replaceFirst('/images/storage/', '/storage/');
       }
-      
+
       // Fix: Jika pathnya /articles/ tapi belum ada /storage/
-       if (finalUrl.contains('/articles/') && !finalUrl.contains('/storage/')) {
+      if (finalUrl.contains('/articles/') && !finalUrl.contains('/storage/')) {
         finalUrl = finalUrl.replaceFirst('/articles/', '/storage/articles/');
       }
-      
     } else {
       // Relative path handling
       String cleanPath = rawUrl.startsWith('/') ? rawUrl.substring(1) : rawUrl;
-      
+
       // Jika path dimulai dengan 'images/' kemungkinan itu path dari public folder laravel
-      // Tapi kita butuh akses ke 'storage' symlink biasanya. 
+      // Tapi kita butuh akses ke 'storage' symlink biasanya.
       // Kasus: "images/storage/articles/contoh1.jpg" (dari log user) -> harusnya "storage/articles/..."
       if (cleanPath.startsWith('images/storage/')) {
-        cleanPath = cleanPath.replaceFirst('images/', ''); // Remove 'images/' prefix
+        cleanPath = cleanPath.replaceFirst(
+          'images/',
+          '',
+        ); // Remove 'images/' prefix
       }
-      
+
       if (cleanPath.startsWith('storage/')) {
         finalUrl = '$rootUrl/$cleanPath';
       } else if (cleanPath.startsWith('images/')) {
@@ -99,10 +100,10 @@ class ArticleModel {
     }
 
     // Parse URL Gambar Artikel
-    String fixedArticleImage = _fixUrl(json['image_url'] ?? json['image']);
-    
+    String fixedArticleImage = fixUrl(json['image_url'] ?? json['image']);
+
     // Parse URL Gambar Author
-    String fixedAuthorImage = _fixUrl(json['author_image_url']);
+    String fixedAuthorImage = fixUrl(json['author_image_url']);
 
     return ArticleModel(
       id: json['id'],

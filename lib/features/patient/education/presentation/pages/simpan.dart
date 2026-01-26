@@ -13,9 +13,9 @@ class SimpanContent extends StatefulWidget {
   final FilterOption filter;
 
   const SimpanContent({
-    super.key, 
-    required this.searchQuery, 
-    required this.filter
+    super.key,
+    required this.searchQuery,
+    required this.filter,
   });
 
   @override
@@ -37,7 +37,7 @@ class _SimpanContentState extends State<SimpanContent> {
   @override
   void didUpdateWidget(covariant SimpanContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.searchQuery != oldWidget.searchQuery || 
+    if (widget.searchQuery != oldWidget.searchQuery ||
         widget.filter != oldWidget.filter) {
       _applyFilter();
     }
@@ -65,7 +65,7 @@ class _SimpanContentState extends State<SimpanContent> {
         query: widget.searchQuery,
         filterOption: widget.filter,
         onGetTitle: (item) => item.detail['title'] ?? '',
-        onGetSortProperty: (item) => item.id, 
+        onGetSortProperty: (item) => item.id,
       );
     });
   }
@@ -74,28 +74,33 @@ class _SimpanContentState extends State<SimpanContent> {
   Widget build(BuildContext context) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
 
-    final savedArticles = _filteredSaved.where((i) => i.contentType == 'article').toList();
-    final savedVideos = _filteredSaved.where((i) => i.contentType == 'video').toList();
+    final savedArticles = _filteredSaved
+        .where((i) => i.contentType == 'article')
+        .toList();
+    final savedVideos = _filteredSaved
+        .where((i) => i.contentType == 'video')
+        .toList();
 
     return RefreshIndicator(
       onRefresh: _refreshData,
       color: const Color(0xFF2158A1),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        physics: const AlwaysScrollableScrollPhysics(), 
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          
           if (_allSaved.isEmpty)
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.7,
-                child: const Center(child: Text("Belum ada konten yang disimpan.")),
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.7,
+              child: const Center(
+                child: Text("Belum ada konten yang disimpan."),
               ),
+            ),
 
           if (_allSaved.isNotEmpty && _filteredSaved.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 50),
-                child: Center(child: Text("Tidak ditemukan konten tersimpan.")),
-              ),
+            const Padding(
+              padding: EdgeInsets.only(top: 50),
+              child: Center(child: Text("Tidak ditemukan konten tersimpan.")),
+            ),
 
           // === SECTION ARTIKEL ===
           if (savedArticles.isNotEmpty) ...[
@@ -105,20 +110,20 @@ class _SimpanContentState extends State<SimpanContent> {
               final article = ArticleModel(
                 id: item.contentId,
                 title: detail['title'] ?? 'Tanpa Judul',
-                imageUrl: detail['image_url'] ?? '',
+                imageUrl: ArticleModel.fixUrl(detail['image_url']),
                 author: detail['author'] ?? 'Admin',
                 // --- UPDATE DISINI: Tambahkan field authorImageUrl ---
-                authorImageUrl: detail['author_image_url'] ?? '', 
+                authorImageUrl: ArticleModel.fixUrl(detail['author_image_url']),
                 date: detail['info'] ?? '',
                 tags: [],
                 isSaved: true,
               );
-              
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: ArticleCard(
-                  key: ValueKey("saved_art_${item.contentId}"), 
-                  data: article
+                  key: ValueKey("saved_art_${item.contentId}"),
+                  data: article,
                 ),
               );
             }),
@@ -127,29 +132,29 @@ class _SimpanContentState extends State<SimpanContent> {
 
           // === SECTION VIDEO ===
           if (savedVideos.isNotEmpty) ...[
-          _buildSectionHeader("Video"),
-          ...savedVideos.map((item) {
-          final detail = item.detail;
-          final String ytId = detail['youtube_id'] ?? detail['url'] ?? '';
-          final String thumb = detail['thumbnail'] ??  '';
-          final video = VideoModel(
-            id: item.contentId,
-            title: detail['title'] ?? 'Tanpa Judul',
-            thumbnailUrl: thumb,
-            youtubeId: ytId,
-            isSaved: true, 
-          );
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: VideoCard(
-              key: ValueKey("saved_vid_${item.contentId}"),
-              data: video
-            ),
-          );
-        }),
-        ],
+            _buildSectionHeader("Video"),
+            ...savedVideos.map((item) {
+              final detail = item.detail;
+              final String ytId = detail['youtube_id'] ?? detail['url'] ?? '';
+              final String thumb = detail['thumbnail'] ?? '';
+              final video = VideoModel(
+                id: item.contentId,
+                title: detail['title'] ?? 'Tanpa Judul',
+                thumbnailUrl: thumb,
+                youtubeId: ytId,
+                isSaved: true,
+              );
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: VideoCard(
+                  key: ValueKey("saved_vid_${item.contentId}"),
+                  data: video,
+                ),
+              );
+            }),
+          ],
           if (_allSaved.isNotEmpty && _filteredSaved.length < 2)
-              SizedBox(height: MediaQuery.of(context).size.height * 0.5),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.5),
           const SizedBox(height: 60),
         ],
       ),
@@ -160,8 +165,12 @@ class _SimpanContentState extends State<SimpanContent> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
-        title, 
-        style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF2158A1))
+        title,
+        style: GoogleFonts.poppins(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF2158A1),
+        ),
       ),
     );
   }
