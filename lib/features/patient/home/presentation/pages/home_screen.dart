@@ -35,12 +35,14 @@ class PatientHomeScreen extends StatelessWidget {
   final VoidCallback? onGoToArticles;
   final VoidCallback? onGoToVideos;
   final VoidCallback? onGoToEducation;
+  final VoidCallback? onGoToConsultation;
 
   const PatientHomeScreen({
     super.key,
     this.onGoToArticles,
     this.onGoToVideos,
     this.onGoToEducation,
+    this.onGoToConsultation,
   });
 
   @override
@@ -107,7 +109,10 @@ class PatientHomeScreen extends StatelessWidget {
                 children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 21.0),
-                    child: _MenuButtons(onGoToEducation: onGoToEducation),
+                    child: _MenuButtons(
+                      onGoToEducation: onGoToEducation,
+                      onGoToConsultation: onGoToConsultation,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   const _BannerSection(),
@@ -831,7 +836,8 @@ class _DentaPointCard extends StatelessWidget {
 // MENU BUTTONS
 class _MenuButtons extends StatelessWidget {
   final VoidCallback? onGoToEducation;
-  const _MenuButtons({this.onGoToEducation});
+  final VoidCallback? onGoToConsultation;
+  const _MenuButtons({this.onGoToEducation, this.onGoToConsultation});
 
   @override
   Widget build(BuildContext context) {
@@ -864,7 +870,11 @@ class _MenuButtons extends StatelessWidget {
                 ),
                 text: "Konsultasi",
                 onTap: () {
-                  Navigator.pushNamed(context, '/consultation');
+                  if (onGoToConsultation != null) {
+                    onGoToConsultation!();
+                  } else {
+                    Navigator.pushNamed(context, '/consultation');
+                  }
                 },
               ),
             ),

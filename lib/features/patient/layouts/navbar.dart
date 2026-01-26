@@ -67,6 +67,8 @@ class _MainPageState extends State<MainPage> {
         onGoToVideos: _goToEducationVideos, // Pass fungsi callback ke Video
         onGoToEducation: () =>
             _onItemTapped(3), // Pass fungsi callback ke Education
+        onGoToConsultation: () =>
+            _onItemTapped(1), // Pass fungsi callback ke Konsultasi
       ),
 
       const ConsultationScreen(), // Index 1: Konsultasi
