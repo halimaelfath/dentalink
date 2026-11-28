@@ -2,18 +2,15 @@ import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:dentalink/core/constants/resep_model.dart';
 import 'package:dentalink/core/utils/resep_saver.dart';
 
 class ResepDetailPage extends StatefulWidget {
-  final String nama;
-  final String spesialis;
-  final String judul;
+  final Resep resep;
 
   const ResepDetailPage({
     super.key,
-    required this.nama,
-    required this.spesialis,
-    required this.judul,
+    required this.resep,
   });
 
   @override
@@ -31,7 +28,16 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
       ByteData? byteData = await image.toByteData(
         format: ui.ImageByteFormat.png,
       );
-      Uint8List pngBytes = byteData!.buffer.asUint8List();
+      if (byteData == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Gagal mengunduh resep: Data gambar tidak tersedia"),
+          ),
+        );
+        return;
+      }
+      Uint8List pngBytes = byteData.buffer.asUint8List();
       final msg = await savePrescriptionPng(pngBytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -75,29 +81,54 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
               ),
               const SizedBox(height: 8),
 
-              // 🔹 Profil Dokter
+              // 🔹 Profil Dokter (SUDAH DISAMAKAN DENGAN KODE ANDA)
               Row(
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color.fromARGB(255, 116, 172, 199),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    child: const CircleAvatar(
-                      radius: 25,
-                      backgroundImage: NetworkImage(
-                        'https://cdn-icons-png.flaticon.com/512/3774/3774299.png',
+                  // --- KODE FOTO COPY-PASTE DARI RESEP DOKTER PAGE ---
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: 55,
+                      height: 55,
+                      decoration: BoxDecoration(
+                        color: Colors.blue[50], // Background biru muda
                       ),
-                      backgroundColor: Colors.transparent,
+                      child: Image.network(
+                        // Logika Fallback URL yang sama
+                        widget.resep.fotoDokter ??
+                            'https://cdn-icons-png.flaticon.com/512/3774/3774299.png',
+                        fit: BoxFit.cover,
+
+                        // Loading State
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        },
+
+                        // Error State
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.person,
+                            color: Color(0xFF1F74D9),
+                          );
+                        },
+                      ),
                     ),
                   ),
+                  // ----------------------------------------------------
+
                   const SizedBox(width: 15),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.nama,
+                        widget.resep.namaDokter,
                         style: const TextStyle(
                           fontFamily: 'InstrumentSans',
                           fontSize: 15,
@@ -105,7 +136,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                         ),
                       ),
                       Text(
-                        widget.spesialis,
+                        widget.resep.spesialisasi,
                         style: const TextStyle(
                           fontFamily: 'IstokWeb',
                           color: Colors.black54,
@@ -120,30 +151,8 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
 
               const SizedBox(height: 20),
 
-              // 🔹 Tombol Resep Digital
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4DAFFF),
-                  minimumSize: const Size(double.infinity, 45),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: () {},
-                child: Text(
-                  widget.judul,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'InstrumentSans',
-                  ),
-                ),
-              ),
 
-              const SizedBox(height: 20),
-
-              // 🔹 Kartu Resep
+              // 🔹 KARTU RESEP (RepaintBoundary)
               RepaintBoundary(
                 key: _resepKey,
                 child: Container(
@@ -161,7 +170,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // 🔸 Header Klinik
+                      // 🔸 Header Klinik - Informasi dari objek resep
                       Column(
                         children: [
                           Image.asset(
@@ -170,27 +179,27 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                             height: 60,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            "Klinik Gigi DentaLink",
-                            style: TextStyle(
+                          Text(
+                            widget.resep.namaKlinik ?? "Klinik Gigi DentaLink",
+                            style: const TextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 16,
                               color: Color(0xFF2158A1),
                             ),
                           ),
-                          const Text(
-                            "Jl. Mawar No. 10, Ngawen - Blora",
-                            style: TextStyle(
+                          Text(
+                            widget.resep.alamatKlinik ?? "Alamat Klinik Tidak Tersedia",
+                            style: const TextStyle(
                               fontFamily: 'InstrumentSans',
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
                               color: Colors.black,
                             ),
                           ),
-                          const Text(
-                            "Telp. (0296) 123456",
-                            style: TextStyle(
+                          Text(
+                            "Telp. ${widget.resep.teleponKlinik ?? "Nomor Telepon Tidak Tersedia"}",
+                            style: const TextStyle(
                               fontFamily: 'InstrumentSans',
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
@@ -221,7 +230,7 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
 
                       const SizedBox(height: 15),
 
-                      // 🔸 Detail Resep dengan DefaultTextStyle
+                      // 🔸 DETAIL RESEP (AREA ISI OBAT - SUDAH RAPI)
                       DefaultTextStyle(
                         style: const TextStyle(
                           fontFamily: 'InstrumentSans',
@@ -232,48 +241,142 @@ class _ResepDetailPageState extends State<ResepDetailPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("Tanggal : 14 Oktober 2025"),
-                            const Text("Dokter  : drg. Bagas Sumanto"),
-                            const Text("SIP     : 4412/123/KES/2025"),
+                            Text("Tanggal : ${widget.resep.tanggal}"),
+                            Text("Dokter  : ${widget.resep.namaDokter}"),
+                            const SizedBox(height: 20),
+
+                            // --- LOGIKA TAMPILAN OBAT (MENJOROK & ADA "SELAMA") ---
+                            if (widget.resep.items.isNotEmpty)
+                              ...widget.resep.items.map((item) {
+                                return Padding(
+                                  // Menjorok ke kanan (left: 15.0)
+                                  padding: const EdgeInsets.only(
+                                      bottom: 15.0, left: 15.0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Baris 1: R/ Nama Obat + Dosis
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const SizedBox(
+                                            width: 30, // Kolom R/
+                                            child: Text(
+                                              "R/",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              "${item.medicationName} ${item.dosage}",
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+
+                                      // Baris 2: S/ Frekuensi (Menjorok)
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const SizedBox(
+                                              width: 30), // Spasi Indentasi
+
+                                          const SizedBox(
+                                            width: 30, // Kolom S/
+                                            child: Text(
+                                              "S/",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            // SUDAH ADA KATA "SELAMA"
+                                            child: Text(
+                                              item.duration.isNotEmpty
+                                                  ? "${item.frequency} selama ${item.duration}"
+                                                  : item.frequency,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              })
+                            else
+                              // Fallback
+                              ...widget.resep.isiResep
+                                  .split('\n')
+                                  .map((line) => Text(line))
+                                  ,
+                            // ---------------------------
+
                             const SizedBox(height: 15),
-                            const Text(
-                              "R/",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 5),
-                            const Text(
-                              "Amoxicillin 500 mg      #10   S 3 dd 1",
-                            ),
-                            const Text("Asam Mefenamat 500 mg  #9    S 3 dd 1"),
-                            const Text("Paracetamol 500 mg     #9    S 3 dd 1"),
-                            const Text(
-                              "Chlorhexidine mouthwash      S kumur 2x sehari",
-                            ),
-                            const SizedBox(height: 15),
-                            const Text("Nama   : [Nama Pasien]"),
-                            const Text("Usia   : [Umur Pasien] tahun"),
-                            const Text("Alamat : [Alamat Lengkap]"),
+                            const Divider(
+                                thickness: 0.5, color: Colors.grey),
+                            const SizedBox(height: 10),
+
+                            Text("Nama   : ${widget.resep.namaPasien}"),
+                            Text("Usia   : ${widget.resep.usiaPasien}"),
+                            Text("Alamat : ${widget.resep.alamatPasien}"),
                             const SizedBox(height: 25),
-                            const Align(
+
+                            // Tanggal di kanan bawah
+                            Align(
                               alignment: Alignment.centerRight,
-                              child: Text("Semarang, 5 Mei 2025"),
+                              child: Text(
+                                  "Semarang, ${widget.resep.tanggal.split(' ')[0]}"),
                             ),
-                            const SizedBox(height: 30),
+
+                            const SizedBox(height: 20),
+
+                            // Tanda Tangan & Nama Dokter
                             Align(
                               alignment: Alignment.centerRight,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Image.asset(
-                                    'assets/images/Rectangle_64.png',
-                                    width: 100,
-                                    height: 50,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  const SizedBox(height: 5),
-                                  const Text(
-                                    "drg. Bagas Sumanto",
-                                    style: TextStyle(
+                                  if (widget.resep.tandaTanganDokter.isNotEmpty)
+                                    Image.network(
+                                      widget.resep.tandaTanganDokter,
+                                      width: 120,
+                                      height: 70,
+                                      fit: BoxFit.contain,
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                        return const SizedBox(
+                                          width: 120,
+                                          height: 70,
+                                        );
+                                      },
+                                    )
+                                  else
+                                    const SizedBox(
+                                      width: 120,
+                                      height: 70,
+                                    ),
+
+                                  const SizedBox(height: 7),
+                                  Text(
+                                    widget.resep.namaDokter,
+                                    style: const TextStyle(
                                       fontFamily: 'InstrumentSans',
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,

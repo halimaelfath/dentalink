@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
-// import 'package:google_fonts/google_fonts.dart'; // <--- DIHAPUS (Tidak digunakan dalam TextStyle)
+import 'package:intl/intl.dart';
+import 'package:dentalink/core/services/patient_service.dart';
+import 'package:dentalink/models/patient_model.dart';
+import 'package:dentalink/models/user_model.dart';
+
 // ============================================================================
 // MARK: - 🎨 KONSTANTA WARNA (COLOR PALETTE)
 // ============================================================================
@@ -43,23 +47,78 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  // --- STATE ---
   File? _profileImageFile;
+  User? user;
+  PatientModel? patient;
+  bool isLoading = true; // Untuk loading saat awal buka
+  bool isSaving = false; // Untuk loading saat tombol simpan ditekan
 
-  final TextEditingController _namaController = TextEditingController(
-    text: "Tendou Souji",
-  );
-  final TextEditingController _emailController = TextEditingController(
-    text: "kabutonouji@gmail.com",
-  );
-  final TextEditingController _dateController = TextEditingController(
-    text: "2 Oktober 1990",
-  );
-  final TextEditingController _phoneController = TextEditingController(
-    text: "0889-5412-074",
-  );
+  // Controller diinit kosong dulu, nanti diisi saat _loadData
+  final TextEditingController _namaController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
 
-  String? _selectedGender = 'Laki - Laki';
+  String? _selectedGender;
+  DateTime? _selectedBirthDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); // Panggil fungsi ambil data saat halaman dibuka
+  }
+
+  // --- LOGIC: LOAD DATA ---
+  Future<void> _loadData() async {
+    try {
+      final result = await PatientService().getPatientProfile();
+      if (mounted) {
+        setState(() {
+          patient = result;
+          isLoading = false;
+
+          if (patient != null) {
+            // Isi Controller dengan data dari API
+            _namaController.text = patient?.user?.fullName ?? '';
+            _emailController.text = patient?.user?.email ?? '';
+            _phoneController.text = patient?.user?.phone ?? '';
+            _addressController.text = patient?.address ?? '';
+
+            if (patient?.birthDate != null) {
+              try {
+                // Simpan tanggal asli dari API ke variabel DateTime
+                _selectedBirthDate = DateTime.parse(patient!.birthDate!);
+                // Tampilkan format (Indonesia) di UI
+                _dateController.text = DateFormat(
+                  'd MMMM yyyy',
+                  'id_ID',
+                ).format(_selectedBirthDate!);
+              } catch (e) {
+                _dateController.text = patient!.birthDate!;
+              }
+            }
+
+            // Logic Gender (API 'L'/'P' -> UI 'Laki - Laki'/'Perempuan')
+            String g = patient?.gender?.toLowerCase() ?? '';
+            if (g == 'l' || g.contains('laki') || g == 'male') {
+              _selectedGender = 'Laki - Laki';
+            } else if (g == 'p' ||
+                g.contains('perempuan') ||
+                g.contains('female')) {
+              _selectedGender = 'Perempuan';
+            } else {
+              // Jika API mengembalikan data tidak terduga, set ke null (atau default yang aman)
+              _selectedGender = null;
+            }
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("Error loading data: $e");
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
 
   // --- LIFE CYCLE ---
   @override
@@ -81,105 +140,103 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     if (pickedFile != null) {
       setState(() {
-        _profileImageFile = File(pickedFile.path); // Simpan file yang dipilih
+        _profileImageFile = File(pickedFile.path);
       });
     }
   }
 
   Future<void> _selectDate(BuildContext context) async {
-    FocusScope.of(context).unfocus();
-
-    DateTime initialDate;
-    try {
-      final parts = _dateController.text.split(' ');
-      if (parts.length == 3) {
-        final day = int.parse(parts[0]);
-        final year = int.parse(parts[2]);
-
-        final monthMap = {
-          'Januari': 1,
-          'Februari': 2,
-          'Maret': 3,
-          'April': 4,
-          'Mei': 5,
-          'Juni': 6,
-          'Juli': 7,
-          'Agustus': 8,
-          'September': 9,
-          'Oktober': 10,
-          'November': 11,
-          'Desember': 12,
-        };
-
-        final month = monthMap[parts[1]];
-        initialDate = month != null
-            ? DateTime(year, month, day)
-            : DateTime.now();
-      } else {
-        initialDate = DateTime.now();
-      }
-    } catch (_) {
-      initialDate = DateTime.now();
-    }
+    final DateTime now = DateTime.now();
+    final DateTime initial = _selectedBirthDate ?? DateTime(2000);
 
     final pickedDate = await showDatePicker(
       context: context,
-      initialDate: initialDate,
+      initialDate: initial,
       firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: primaryBlue,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-            dialogBackgroundColor: Colors.white,
-          ),
-          child: child!,
-        );
-      },
+      lastDate: now,
     );
 
     if (pickedDate != null) {
-      const monthNames = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
-
       setState(() {
+        _selectedBirthDate = pickedDate;
+        const months = [
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
+        ];
         _dateController.text =
-            "${pickedDate.day} ${monthNames[pickedDate.month - 1]} ${pickedDate.year}";
+            "${pickedDate.day} ${months[pickedDate.month - 1]} ${pickedDate.year}";
       });
     }
   }
 
   // ============================================================================
-  // MARK: - ⚙️ LOGIC SIMPAN PROFIL
+  // ⚙️ LOGIC SIMPAN PROFIL
   // ============================================================================
 
-  void _saveProfile() {
-    final newProfile = ProfileData(namaLengkap: _namaController.text);
+  Future<void> _saveProfile() async {
+    setState(() => isSaving = true);
 
-    widget.onProfileUpdated?.call(newProfile);
+    // Konversi Gender UI ke Format API (L/P)
+    String? genderApi;
+    if (_selectedGender == 'Laki - Laki') genderApi = 'L';
+    if (_selectedGender == 'Perempuan') genderApi = 'P';
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Profil berhasil diubah!"),
-        backgroundColor: Colors.green,
-      ),
-    );
+    // Konversi Tanggal
+    String? birthDateApi;
+    if (_selectedBirthDate != null) {
+      birthDateApi =
+          "${_selectedBirthDate!.year}-${_selectedBirthDate!.month.toString().padLeft(2, '0')}-${_selectedBirthDate!.day.toString().padLeft(2, '0')}";
+    }
+
+    try {
+      // Panggil API Update (PatientService)
+      final response = await PatientService().updatePatientProfile(
+        fullName: _namaController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
+        gender: genderApi,
+        birthDate: birthDateApi,
+        imageFile: _profileImageFile,
+      );
+
+      if (mounted) {
+        setState(() => isSaving = false);
+
+        if (response['success'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Profil berhasil diperbarui!"),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context, true);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response['message'] ?? "Gagal memperbarui profil"),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   void _showConfirmationDialog() {
@@ -188,7 +245,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     showDialog(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.white,
@@ -250,8 +307,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.pop(context);
-                          _saveProfile();
+                          Navigator.pop(context); // Tutup dialog
+                          _saveProfile(); // Jalankan fungsi simpan API
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2158A1),
@@ -319,7 +376,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: Colors.grey.withValues(alpha: 0.05),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -358,7 +415,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         border: Border.all(color: inputBorderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: Colors.grey.withValues(alpha: 0.05),
             spreadRadius: 1,
             blurRadius: 3,
             offset: const Offset(0, 2),
@@ -366,7 +423,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ],
       ),
       child: DropdownButtonFormField<String>(
-        value: _selectedGender,
+        initialValue: _selectedGender,
         decoration: const InputDecoration(
           prefixIcon: Padding(
             padding: EdgeInsets.only(left: 15, right: 10),
@@ -399,38 +456,59 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  // <--- PERBAIKAN UTAMA DI SINI: MENGGUNAKAN _profileImageFile DAN GESTUREDETECTOR --->
   Widget _buildProfileAvatar() {
+    final String initials = (_namaController.text.trim().isNotEmpty)
+        ? _namaController.text.trim()[0].toUpperCase()
+        : 'U';
+
+    ImageProvider? imageProvider;
+
+    if (_profileImageFile != null) {
+      imageProvider = FileImage(_profileImageFile!);
+    } else if (patient?.user?.profileImage != null &&
+        patient!.user!.profileImage!.isNotEmpty) {
+      imageProvider = NetworkImage(patient!.user!.profileImage!);
+    } else {
+      imageProvider = null;
+    }
+
     return Center(
       child: Stack(
         children: [
           CircleAvatar(
             radius: 60,
-            // Perbaikan: Menampilkan gambar dari File jika sudah dipilih, jika tidak dari Network
-            backgroundImage: _profileImageFile != null
-                ? FileImage(_profileImageFile!) as ImageProvider
-                : const NetworkImage(
-                    'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180',
-                  ),
-            backgroundColor: Colors.grey,
+            backgroundColor: Theme.of(
+              context,
+            ).primaryColor.withValues(alpha: 0.15),
+            backgroundImage: imageProvider,
+            child: imageProvider == null
+                ? Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blueAccent,
+                    ),
+                  )
+                : null,
           ),
+
+          // ✅ Tombol ganti foto
           Positioned(
             bottom: 0,
             right: 0,
-            // Perbaikan: Menambahkan GestureDetector untuk memanggil fungsi pick image
             child: GestureDetector(
               onTap: _pickImageFromGallery,
               child: Container(
-                padding: const EdgeInsets.all(3),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: secondaryBlue,
-                  border: Border.all(color: secondaryBlue, width: 3),
                   borderRadius: BorderRadius.circular(50),
                 ),
                 child: const Icon(
-                  Icons.photo_camera_outlined,
+                  Icons.camera_alt_outlined,
                   color: Colors.white,
-                  size: 25,
+                  size: 22,
                 ),
               ),
             ),
@@ -439,46 +517,48 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
     );
   }
-  // <--- AKHIR PERBAIKAN UTAMA --->
 
   Widget _buildSaveButton() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: SizedBox(
-        width: double.infinity,
-        height: 50,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              colors: [gradientStartColor, gradientEndColor],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: primaryBlue.withOpacity(0.3),
-                spreadRadius: 1,
-                blurRadius: 6,
-                offset: const Offset(0, 3),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: const LinearGradient(
+                colors: [gradientStartColor, gradientEndColor],
               ),
-            ],
-          ),
-          child: ElevatedButton(
-            onPressed: _showConfirmationDialog,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: EdgeInsets.zero,
+              boxShadow: [
+                BoxShadow(
+                  color: primaryBlue.withValues(alpha: 0.3),
+                  spreadRadius: 1,
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: const Text(
-              'Simpan',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Poppins',
+            child: ElevatedButton(
+              // Disable tombol jika sedang proses saving
+              onPressed: isSaving ? null : _showConfirmationDialog,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: EdgeInsets.zero,
+              ),
+              child: const Text(
+                'Simpan',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Poppins',
+                ),
               ),
             ),
           ),
@@ -493,36 +573,64 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Tampilkan Loading Indicator jika data sedang diambil
+    if (isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator(color: primaryBlue)),
+      );
+    }
+
+    // Tampilkan Loading Overlay (opsional/transparan) jika sedang menyimpan
+    if (isSaving) {
+      // kita andalkan SnackBar error/success setelah proses selesai
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        title: InkWell(
-          onTap: () {
-            if (Navigator.canPop(context)) Navigator.pop(context);
-          },
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(Icons.arrow_back_ios_new, color: secondaryBlue, size: 20),
-                SizedBox(width: 13),
-                Text(
-                  "Edit Profile",
-                  style: TextStyle(
-                    color: secondaryBlue,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Poppins',
-                  ),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(100.0),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  if (Navigator.canPop(context)) Navigator.pop(context);
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 35,
+                      height: 29,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.only(left: 5),
+                        child: Icon(
+                          Icons.arrow_back_ios, // Icon disamakan
+                          color: secondaryBlue,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      "Edit Profile",
+                      style: TextStyle(
+                        color: secondaryBlue,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -572,7 +680,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
               icon: Icons.call_outlined,
               keyboardType: TextInputType.phone,
             ),
+            const SizedBox(height: 15),
 
+            _buildLabel(label: 'Alamat Rumah'),
+            _buildInputField(
+              controller: _addressController,
+              icon: Icons.location_on_outlined, // Icon lokasi
+              keyboardType: TextInputType.streetAddress,
+            ),
             const SizedBox(height: 60),
             _buildSaveButton(),
           ],

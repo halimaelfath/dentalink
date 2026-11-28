@@ -1,3 +1,5 @@
+// ignore_for_file: camel_case_types
+
 import 'package:flutter/material.dart';
 import 'package:dentalink/core/services/auth_service.dart';
 import 'package:dentalink/core/constants/colors.dart';
@@ -19,7 +21,7 @@ class _Splash_ScreenState extends State<Splash_Screen> {
   void _checkAuth() async {
     // Load auth data dari storage terlebih dahulu
     await AuthService().loadAuthData();
-    
+
     await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 import 'api_service.dart';
 
 class User {
@@ -205,7 +206,7 @@ class AuthService {
       }
     } catch (e) {
       // Handle error saving
-      print('Error saving auth data: $e');
+      debugPrint('Error saving auth data: $e');
     }
   }
 
@@ -218,7 +219,7 @@ class AuthService {
           await _apiService.logout(_accessToken!);
         } catch (e) {
           // Even if API logout fails, continue with local logout
-          print('Error logging out from API: $e');
+          debugPrint('Error logging out from API: $e');
         }
       }
     } catch (e) {
@@ -235,7 +236,7 @@ class AuthService {
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
     } catch (e) {
-      print('Error clearing auth data: $e');
+      debugPrint('Error clearing auth data: $e');
     }
   }
 }

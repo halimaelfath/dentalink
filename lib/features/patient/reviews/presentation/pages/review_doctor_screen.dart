@@ -1,16 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:dentalink/core/constants/colors.dart';
+import 'package:dentalink/core/services/consultation_service.dart';
+import 'package:dentalink/core/services/api_service.dart'; // Import ApiService untuk ApiException
+import 'package:dentalink/features/patient/reviews/presentation/pages/review_success_screen.dart';
 
 class ReviewDokterPage extends StatefulWidget {
-  const ReviewDokterPage({super.key});
+  final int? doctorId;
+  final String? doctorName;
+  final String? doctorSpecialization;
+  final String? doctorAvatar;
+  final int? consultationId; // Tambahkan parameter consultationId
+
+  const ReviewDokterPage({
+    super.key,
+    this.doctorId,
+    this.doctorName,
+    this.doctorSpecialization,
+    this.doctorAvatar,
+    this.consultationId, // Tambahkan parameter ke konstruktor
+  });
 
   @override
   State<ReviewDokterPage> createState() => _ReviewDokterPageState();
 }
 
 class _ReviewDokterPageState extends State<ReviewDokterPage> {
-  final List<bool> _selectedOptions = [false, false, false, false, false];
+  // State untuk checkbox
+
+  // State untuk rating bintang
   int _rating = 0;
+
   final TextEditingController _reviewController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -21,245 +43,383 @@ class _ReviewDokterPageState extends State<ReviewDokterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F6F6),
+        backgroundColor: Colors.white,
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF84BCEA),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.arrow_back_ios_new,
-              color: Color(0xFF2158A1),
-              size: 16,
-            ),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: AppColors.darkBlue,
+            size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Kembali',
-          style: TextStyle(
-            color: Color(0xFF2158A1),
-            fontSize: 16,
-            fontWeight: FontWeight.w400,
-            fontFamily: 'Istok Web',
+        title: Text(
+          'Penilaian',
+          style: GoogleFonts.poppins(
+            color: AppColors.darkBlue,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Penilaian',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2158A1),
-                  fontFamily: 'Poppins',
-                ),
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // --- KOTAK UTAMA DENGAN BORDER BIRU ---
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.lightBlue, width: 1.5),
               ),
-              const SizedBox(height: 20),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: Colors.black87, width: 1.5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Doctor Info
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor: const Color(0xFF84BCEA),
-                          child: const Icon(Icons.person, size: 30, color: Colors.white),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Info Dokter
+                  Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.grey[300],
                         ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'dr. Bagas',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2158A1),
-                            fontFamily: 'Poppins',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Divider(height: 1, color: Colors.black87),
-                    const SizedBox(height: 20),
-                    
-                    // Checklist Options
-                    const Text(
-                      'Dokter ini telah :',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black87,
-                        fontFamily: 'Instrument Sans',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildCheckbox(
-                      0,
-                      'Memberikan Respons yang Baik',
-                    ),
-                    _buildCheckbox(
-                      1,
-                      'Memberikan Pelayanan yang Memuaskan',
-                    ),
-                    _buildCheckbox(
-                      2,
-                      'Memberikan Diagnosis',
-                    ),
-                    _buildCheckbox(
-                      3,
-                      'Bersikap Ramah',
-                    ),
-                    _buildCheckbox(
-                      4,
-                      'Berpenilaku Sopan dan Profesional',
-                    ),
-                    const SizedBox(height: 24),
-                    
-                    // Rating
-                    const Text(
-                      'Berikan Penilaian anda :',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black87,
-                        fontFamily: 'Instrument Sans',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: List.generate(5, (index) {
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _rating = index + 1;
-                            });
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: Icon(
-                              Icons.star,
-                              size: 36,
-                              color: index < _rating
-                                  ? const Color(0xFFFCC628)
-                                  : Colors.black,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 24),
-                    
-                    // Review Text Field
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF6F6F6),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey),
-                      ),
-                      child: TextField(
-                        controller: _reviewController,
-                        maxLines: 5,
-                        decoration: const InputDecoration(
-                          hintText: '(Opsional) Tuliskan Ulasan...',
-                          hintStyle: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 14,
-                            fontFamily: 'Instrument Sans',
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.all(16),
+                        child: ClipOval(
+                          child:
+                              widget.doctorAvatar != null &&
+                                  widget.doctorAvatar!.isNotEmpty
+                              ? Image.network(
+                                  widget.doctorAvatar!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.person,
+                                        color: Colors.grey,
+                                      ),
+                                )
+                              : Image.asset(
+                                  'assets/images/ava.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.person,
+                                        color: Colors.grey,
+                                      ),
+                                ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 30),
-              
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    // Handle submit
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2158A1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    elevation: 2,
+                      const SizedBox(width: 16),
+                      Text(
+                        widget.doctorName ?? 'Dokter',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Text(
-                    'Kirim Ulasan',
-                    style: TextStyle(
-                      fontSize: 16,
+
+                  const SizedBox(height: 16),
+                  const Divider(height: 1, color: Colors.grey),
+                  const SizedBox(height: 16),
+
+                  // 3. Rating Bintang (GRADIENT COLOR)
+                  Text(
+                    'Berikan Penilaian anda :',
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: List.generate(5, (index) {
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _rating = index + 1;
+                          });
+                        },
+                        // --- BAGIAN GRADIENT BINTANG ---
+                        child: ShaderMask(
+                          shaderCallback: (Rect bounds) {
+                            // Jika bintang aktif (terpilih), beri gradient.
+                            // Jika tidak, beri warna abu-abu (tanpa gradient).
+                            if (index < _rating) {
+                              return const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  AppColors.darkBlue,
+                                  AppColors.lightBlue,
+                                ],
+                              ).createShader(bounds);
+                            } else {
+                              // Shader dummy transparan jika tidak aktif (karena warna diatur di icon bawah)
+                              // TAPI: ShaderMask akan menimpa warna icon.
+                              // Solusi: Return gradient abu-abu untuk bintang kosong
+                              return const LinearGradient(
+                                colors: [Colors.grey, Colors.grey],
+                              ).createShader(bounds);
+                            }
+                          },
+                          blendMode: BlendMode.srcIn,
+                          child: Icon(
+                            index < _rating ? Icons.star : Icons.star_border,
+                            size: 40,
+                            color: Colors
+                                .white, // Warna dasar (tidak penting karena tertutup shader)
+                          ),
+                        ),
+                        // -------------------------------
+                      );
+                    }),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // 4. Text Field Ulasan
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F8F8),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade400),
+                    ),
+                    child: TextField(
+                      controller: _reviewController,
+                      maxLines: 5,
+                      style: GoogleFonts.instrumentSans(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: '(Opsional) Tuliskan Ulasan...',
+                        hintStyle: GoogleFonts.instrumentSans(
+                          color: Colors.grey,
+                          fontSize: 14,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.all(16),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+                ],
               ),
-              const SizedBox(height: 30),
-            ],
-          ),
+            ),
+
+            const SizedBox(height: 30),
+
+            // --- TOMBOL KIRIM ---
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _submitReview,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _isLoading
+                      ? Colors.grey
+                      : AppColors.accentBlue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
+                ),
+                child: _isLoading
+                    ? CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Kirim Ulasan',
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildCheckbox(int index, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 20,
-            height: 20,
-            child: Checkbox(
-              value: _selectedOptions[index],
-              onChanged: (value) {
-                setState(() {
-                  _selectedOptions[index] = value ?? false;
-                });
-              },
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
+  // Fungsi untuk submit review ke API
+  Future<void> _submitReview() async {
+    if (_rating == 0) {
+      _showErrorDialog('Silakan berikan penilaian terlebih dahulu');
+      return;
+    }
+
+    if (_rating < 1 || _rating > 5) {
+      _showErrorDialog('Rating harus antara 1-5 bintang');
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
+    // Cek apakah konsultasi sudah direview sebelumnya
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Coba dapatkan consultation ID dari berbagai sumber
+      int? consultationId = widget.consultationId;
+
+      if (consultationId == null) {
+        if (mounted) {
+          _showErrorDialog('ID konsultasi tidak ditemukan.');
+        }
+        setState(() {
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final consultationService = ConsultationService();
+
+      // Cek apakah konsultasi sudah memiliki review
+      bool isAlreadyReviewed = false;
+      try {
+        isAlreadyReviewed = await consultationService.isConsultationReviewed(
+          consultationId: consultationId,
+        );
+      } catch (e) {
+        // Jika gagal mengecek status review, tetap lanjutkan tapi beri peringatan
+        debugPrint('Gagal mengecek status review: $e');
+      }
+
+      if (isAlreadyReviewed) {
+        if (mounted) {
+          _showErrorDialog(
+            'Anda sudah memberikan review untuk konsultasi ini sebelumnya.',
+          );
+        }
+        setState(() {
+          _isLoading = false;
+        });
+        return;
+      }
+
+      // Lakukan API call ke backend dengan menggunakan consultationId
+      await consultationService.rateConsultation(
+        consultationId: consultationId,
+        rating: _rating,
+        review: _reviewController.text.trim().isNotEmpty
+            ? _reviewController.text.trim()
+            : null,
+      );
+
+      // Jika berhasil, arahkan ke halaman sukses
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ReviewBerhasilPage()),
+        );
+      }
+    } catch (e) {
+      // Tampilkan pesan error yang lebih spesifik
+      String errorMessage = 'Gagal mengirim review. Silakan coba lagi.';
+
+      // Jika error adalah ApiException, ambil pesan dari server
+      if (e is ApiException) {
+        errorMessage = 'Gagal mengirim review: ${e.message}';
+      } else if (e is String) {
+        errorMessage = e;
+      } else if (e.toString().contains('404')) {
+        errorMessage = 'Konsultasi tidak ditemukan. Silakan periksa kembali.';
+      } else if (e.toString().contains('403')) {
+        errorMessage =
+            'Anda tidak memiliki izin untuk memberikan review pada konsultasi ini.';
+      } else if (e.toString().contains('400')) {
+        errorMessage = 'Data review tidak valid. Pastikan rating antara 1-5.';
+      }
+
+      _showErrorDialog(errorMessage);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // Fungsi untuk menampilkan dialog error
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.0),
+        ),
+        backgroundColor: Colors.white,
+        contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 15),
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Color(0xFFFFE6E6),
+                shape: BoxShape.circle,
               ),
-              side: BorderSide(color: Colors.grey.shade600, width: 1.5),
-              activeColor: const Color(0xFF2158A1),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.black87,
-                fontFamily: 'Instrument Sans',
+              child: Icon(
+                Icons.error_outline,
+                size: 40,
+                color: Color(0xFFD32F2F),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Gagal Mengirim Review',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            SizedBox(height: 15),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+            ),
+            SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2158A1),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 45),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                "OK",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

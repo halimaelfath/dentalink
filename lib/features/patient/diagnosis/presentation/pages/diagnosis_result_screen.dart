@@ -29,6 +29,13 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
   final List<ChatMessage> _chatMessages = [];
   bool _isChatExpanded = false;
   bool _isSending = false;
+  DateTime? _lastRequestTime; // Untuk mencegah multiple requests dalam waktu singkat
+
+  @override
+  void initState() {
+    super.initState();
+    // GeminiService doesn't maintain conversation history, so no need to clear
+  }
 
   @override
   void dispose() {
@@ -40,6 +47,25 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
   Future<void> _sendMessage() async {
     final messageText = _messageController.text.trim();
     if (messageText.isEmpty || _isSending) return;
+
+    // Prevent multiple requests dalam waktu singkat (debouncing)
+    final now = DateTime.now();
+    if (_lastRequestTime != null) {
+      final timeSinceLastRequest = now.difference(_lastRequestTime!);
+      if (timeSinceLastRequest.inSeconds < 3) {
+        // Jika request terakhir kurang dari 3 detik yang lalu, abaikan
+        final waitTime = 3 - timeSinceLastRequest.inSeconds;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tunggu $waitTime detik lagi sebelum mengirim pesan berikutnya'),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+    }
+    _lastRequestTime = now;
 
     // Add user message
     setState(() {
@@ -156,10 +182,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
           padding: const EdgeInsets.only(left: 8.0),
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.blue[100]?.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
             child: IconButton(
               icon: const Icon(
                 Icons.arrow_back_ios_new,
@@ -178,7 +201,6 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        centerTitle: true,
       ),
       body: Column(
         children: [
@@ -221,6 +243,10 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+
+                  // Disclaimer
+                  _buildDisclaimer(),
                   const SizedBox(height: 16),
 
                   // Diagnosis
@@ -228,7 +254,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                     icon: Icons.assignment,
                     title: 'Diagnosa',
                     content: diagnosis,
-                    iconColor: Colors.blue,
+                    iconColor: const Color(0xFF0D47A1),
                   ),
                   const SizedBox(height: 12),
 
@@ -242,7 +268,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       icon: Icons.description,
                       title: 'Penjelasan',
                       content: description,
-                      iconColor: Colors.grey[700]!,
+                      iconColor: const Color(0xFF0D47A1),
                     ),
                   const SizedBox(height: 12),
 
@@ -306,7 +332,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: const Color(0xFF0D47A1),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -314,7 +340,7 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                   content,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: Colors.black54,
+                    color: const Color(0xFF0D47A1),
                   ),
                 ),
               ],
@@ -668,7 +694,11 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                       style: GoogleFonts.poppins(fontSize: 14),
                       maxLines: null,
                       textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendMessage(),
+                      onSubmitted: (_) {
+                        if (!_isSending) {
+                          _sendMessage();
+                        }
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -773,6 +803,39 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDisclaimer() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.orange[50],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange[200]!, width: 1),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: Colors.orange[700], size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hasil diagnosa ini dilakukan oleh AI dan tidak dapat dijadikan sebagai diagnosis medis yang akurat. Disarankan untuk konsultasi langsung dengan dokter gigi profesional.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: Colors.orange[900]?.withValues(alpha: 0.8),
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

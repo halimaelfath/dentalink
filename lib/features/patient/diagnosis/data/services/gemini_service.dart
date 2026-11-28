@@ -1,24 +1,27 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class GeminiService {
-  // API Key untuk Gemini - Anda perlu mengganti ini dengan API key Anda sendiri
-  // Dapatkan di: https://makersuite.google.com/app/apikey
-  static const String _apiKey = 'AIzaSyC3V_ORWaEZji58YyxmQFGsmbvTGJndTtA';
+  // API Key untuk Gemini - Diambil dari .env file
+  // Dapatkan di: https://aistudio.google.com/app/apikey
+  // Tambahkan GEMINI_API_KEY=your-api-key di file .env
+  static String get _apiKey => dotenv.env['GEMINI_API_KEY'] ?? '';
 
   // Model akan dibuat langsung di method untuk menghindari masalah caching
 
   // Method untuk diagnosa dari gambar
   static Future<Map<String, dynamic>> diagnoseFromImage(
-    File? imageFile,
+    dynamic imageFileOrBytes,
     List<String> symptoms,
   ) async {
     try {
       // Validasi API key - hanya cek apakah empty
       if (_apiKey.isEmpty || _apiKey == 'YOUR_GEMINI_API_KEY_HERE') {
         throw Exception(
-            'API Key belum diatur. Silakan set API key Gemini di gemini_service.dart');
+          'API Key belum diatur. Silakan set GEMINI_API_KEY di file .env',
+        );
       }
 
       String prompt = _buildPrompt(symptoms);
@@ -32,8 +35,15 @@ class GeminiService {
       );
 
       // Jika ada gambar, gunakan multi-part content
-      if (imageFile != null) {
-        final imageBytes = await imageFile.readAsBytes();
+      if (imageFileOrBytes != null) {
+        Uint8List imageBytes;
+        if (imageFileOrBytes is Uint8List) {
+          // Untuk web, langsung gunakan bytes
+          imageBytes = imageFileOrBytes;
+        } else {
+          // Untuk mobile, baca bytes dari File
+          imageBytes = await imageFileOrBytes.readAsBytes();
+        }
 
         // Pastikan format gambar benar
         final imageData = DataPart('image/jpeg', imageBytes);
@@ -48,7 +58,8 @@ class GeminiService {
           // Cek apakah ada error message
           if (response.promptFeedback != null) {
             throw Exception(
-                'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}');
+              'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}',
+            );
           }
           throw Exception('Tidak ada response dari Gemini API');
         }
@@ -74,7 +85,8 @@ class GeminiService {
           // Cek apakah ada error message
           if (response.promptFeedback != null) {
             throw Exception(
-                'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}');
+              'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}',
+            );
           }
           throw Exception('Tidak ada response dari Gemini API');
         }
@@ -135,12 +147,12 @@ class GeminiService {
         'diagnosis': diagnosis,
         'severity':
             'sedang', // Gunakan 'sedang' bukan 'unknown' agar UI bisa handle
-        'description': description + ' Detail: $errorMessage',
+        'description': '$description Detail: $errorMessage',
         'suggestions': [
           'Periksa koneksi internet Anda',
           'Pastikan API key Gemini valid',
           'Cek apakah kuota API masih tersedia',
-          'Silakan coba lagi nanti'
+          'Silakan coba lagi nanti',
         ],
         'recommendation': 'ya',
       };
@@ -161,7 +173,9 @@ class GeminiService {
   ) async {
     try {
       if (_apiKey.isEmpty || _apiKey == 'YOUR_GEMINI_API_KEY_HERE') {
-        throw Exception('API Key belum diatur');
+        throw Exception(
+          'API Key belum diatur. Silakan set GEMINI_API_KEY di file .env',
+        );
       }
 
       final diagnosis = diagnosisResult['diagnosis'] ?? 'Konsultasi diperlukan';
@@ -191,17 +205,15 @@ INSTRUKSI:
 
 Jawab dengan singkat dan jelas:''';
 
-      final model = GenerativeModel(
-        model: 'gemini-2.5-flash',
-        apiKey: _apiKey,
-      );
+      final model = GenerativeModel(model: 'gemini-2.5-flash', apiKey: _apiKey);
 
       final response = await model.generateContent([Content.text(prompt)]);
 
       if (response.candidates.isEmpty) {
         if (response.promptFeedback != null) {
           throw Exception(
-              'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}');
+            'Gemini API Error: ${response.promptFeedback?.blockReasonMessage ?? 'Unknown error'}',
+          );
         }
         throw Exception('Tidak ada response dari Gemini API');
       }
@@ -274,8 +286,10 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
   static Map<String, dynamic> _parseResponse(String responseText) {
     try {
       // Hapus markdown code blocks jika ada
-      String cleaned =
-          responseText.replaceAll('```json', '').replaceAll('```', '').trim();
+      String cleaned = responseText
+          .replaceAll('```json', '')
+          .replaceAll('```', '')
+          .trim();
 
       // Coba parse JSON langsung dulu
       try {
@@ -284,11 +298,13 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
           'diagnosis':
               decoded['diagnosis']?.toString() ?? 'Konsultasi diperlukan',
           'severity': decoded['severity']?.toString() ?? 'sedang',
-          'description': decoded['description']?.toString() ??
+          'description':
+              decoded['description']?.toString() ??
               'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat',
           'suggestions': decoded['suggestions'] is List
               ? List<String>.from(
-                  (decoded['suggestions'] as List).map((e) => e.toString()))
+                  (decoded['suggestions'] as List).map((e) => e.toString()),
+                )
               : _getDefaultSuggestions(),
           'recommendation': decoded['recommendation']?.toString() ?? 'ya',
         };
@@ -307,11 +323,13 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
               'diagnosis':
                   decoded['diagnosis']?.toString() ?? 'Konsultasi diperlukan',
               'severity': decoded['severity']?.toString() ?? 'sedang',
-              'description': decoded['description']?.toString() ??
+              'description':
+                  decoded['description']?.toString() ??
                   'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat',
               'suggestions': decoded['suggestions'] is List
                   ? List<String>.from(
-                      (decoded['suggestions'] as List).map((e) => e.toString()))
+                      (decoded['suggestions'] as List).map((e) => e.toString()),
+                    )
                   : _getDefaultSuggestions(),
               'recommendation': decoded['recommendation']?.toString() ?? 'ya',
             };
@@ -323,11 +341,17 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
 
       // Jika JSON parsing gagal, coba extract secara manual
       return {
-        'diagnosis':
-            _extractValue(cleaned, 'diagnosis', 'Konsultasi diperlukan'),
+        'diagnosis': _extractValue(
+          cleaned,
+          'diagnosis',
+          'Konsultasi diperlukan',
+        ),
         'severity': _extractValue(cleaned, 'severity', 'sedang'),
-        'description': _extractValue(cleaned, 'description',
-            'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat'),
+        'description': _extractValue(
+          cleaned,
+          'description',
+          'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat',
+        ),
         'suggestions': _extractArray(cleaned, 'suggestions'),
         'recommendation': _extractValue(cleaned, 'recommendation', 'ya'),
       };
@@ -338,7 +362,7 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
         'severity': 'sedang',
         'description': responseText.isNotEmpty
             ? (responseText.length > 200
-                ? responseText.substring(0, 200) + '...'
+                ? '${responseText.substring(0, 200)}...'
                 : responseText)
             : 'Konsultasi dengan dokter gigi diperlukan untuk diagnosa yang lebih akurat',
         'suggestions': _getDefaultSuggestions(),
@@ -380,7 +404,7 @@ Jawab HANYA dengan JSON tanpa teks tambahan apapun.
     return [
       'Kunjungi dokter gigi untuk pemeriksaan lebih lanjut',
       'Jaga kebersihan gigi dan mulut dengan rutin',
-      'Gunakan obat kumur antiseptik jika diperlukan'
+      'Gunakan obat kumur antiseptik jika diperlukan',
     ];
   }
 }

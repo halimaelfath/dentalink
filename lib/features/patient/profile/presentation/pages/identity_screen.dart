@@ -1,239 +1,304 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-// Diasumsikan file ini sudah tersedia
+import 'package:provider/provider.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 import 'edit_profile_page.dart';
 
-class UserIdentityScreen extends StatelessWidget {
+class UserIdentityScreen extends StatefulWidget {
   const UserIdentityScreen({super.key});
 
-  // Widget untuk bagian Header Custom (Menggantikan AppBar)
-  Widget _buildCustomHeader(BuildContext context) {
-    // Warna Biru Dominan untuk latar belakang tombol back
+  @override
+  State<UserIdentityScreen> createState() => _UserIdentityScreenState();
+}
 
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(60.0),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // TOMBOL BACK KUSTOM DENGAN TEXT 'KEMBALI'
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 35,
-                    height: 29,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.only(left: 5),
-                      child: Icon(
-                        Icons.arrow_back_ios,
-                        color: Color(0xFF2158A1),
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Detail Akun',
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: Color(
-                        0xFF2158A1,
-                      ), // Mengubah warna text menjadi hitam agar terlihat di background putih
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // JUDUL DI TENGAH
-            const Expanded(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: 90,
-                  ), // Menyesuaikan agar judul tetap di tengah setelah tombol 'Kembali'
+class _UserIdentityScreenState extends State<UserIdentityScreen> {
+  final Color primaryBlue = const Color(0xFF0066FF);
+
+  @override
+  void initState() {
+    super.initState();
+    // Load data via Provider if needed
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.patient == null) {
+        userProvider.fetchUserProfile();
+      }
+    });
+  }
+
+  String getInitials(String? name) {
+    if (name == null || name.isEmpty) return "";
+    List<String> nameParts = name.trim().split(" ");
+    String initials = "";
+    if (nameParts.isNotEmpty && nameParts[0].isNotEmpty) {
+      initials += nameParts[0][0].toUpperCase();
+    }
+    if (nameParts.length > 1 && nameParts[1].isNotEmpty) {
+      initials += nameParts[1][0].toUpperCase();
+    }
+    return initials;
+  }
+
+  // Helper formatting tanggal
+  String _formatDateDisplay(String? dateString) {
+    if (dateString == null || dateString.isEmpty) {
+      return "Tanggal tidak tersedia";
+    }
+    try {
+      DateTime date = DateTime.parse(dateString);
+      List<String> months = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+      return "${date.day} ${months[date.month - 1]} ${date.year}";
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  // Helper formatting gender
+  String _formatGender(String? gender) {
+    if (gender == null) return "Jenis kelamin tidak tersedia";
+    String g = gender.toLowerCase();
+    if (g == 'l' || g.contains('laki') || g == 'male') return "Laki - Laki";
+    if (g == 'p' || g.contains('perempuan') || g == 'female') {
+      return "Perempuan";
+    }
+    return gender;
+  }
+
+  Widget _buildProfileAvatar(ImageProvider? imageProvider, String? fullName) {
+    return Container(
+      margin: const EdgeInsets.only(top: 20, bottom: 20),
+      child: CircleAvatar(
+        radius: 60,
+        backgroundColor: const Color(0xFF0066FF),
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Text(
+                getInitials(fullName),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
                 ),
-              ),
-            ),
-          ],
-        ),
+              )
+            : null,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Data dummy yang akan ditampilkan
-    const String namaLengkap = "Tendou Souji";
-    const String email = "kabutonouji@gmail.com";
-    const String tanggalLahir = "2 Oktober 1990";
-    const String jenisKelamin = "Laki - Laki";
-    const String nomorTelepon = "0889-5412-074";
+    return Consumer<UserProvider>(
+      builder: (context, userProvider, child) {
+        if (userProvider.isLoading && userProvider.patient == null) {
+          return const Scaffold(
+            backgroundColor: Colors.white,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
+        final patient = userProvider.patient;
+        final userAccount = patient?.user;
 
-      // Mengganti AppBar dengan Widget Kustom
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(60.0),
-        child: _buildCustomHeader(context),
-      ),
+        final String namaLengkap =
+            userAccount?.fullName ?? "Nama tidak tersedia";
+        final String email = userAccount?.email ?? "Email tidak tersedia";
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
-        child: Column(
-          children: [
-            // Bagian Profil (Avatar dan Nama)
-            _buildProfileAvatar(context, namaLengkap),
-            const SizedBox(height: 45),
+        // Data Pasien (dari PatientModel)
+        final String tanggalLahir = _formatDateDisplay(patient?.birthDate);
+        final String jenisKelamin = _formatGender(patient?.gender);
+        final String nomorTelepon =
+            userAccount?.phone ?? "Nomor HP belum diisi";
+        final String alamat = patient?.address ?? "Alamat belum diisi";
+        final avatarUrl = userAccount?.profileImage;
 
-            // Field Data Akun
-            _buildInfoCard(
-              icon: Icons.person_outline,
-              label: 'Nama Lengkap',
-              value: namaLengkap,
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(100.0),
+            child: _buildCustomHeader(context),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 10.0,
             ),
-            const SizedBox(height: 15),
-
-            _buildInfoCard(
-              icon: Icons.mail_outline,
-              label: 'Email',
-              value: email,
-            ),
-            const SizedBox(height: 15),
-
-            _buildInfoCard(
-              icon: Icons.calendar_today_outlined,
-              label: 'Tanggal Lahir',
-              value: tanggalLahir,
-            ),
-            const SizedBox(height: 15),
-
-            _buildInfoCard(
-              icon: Icons.male_outlined,
-              label: 'Jenis Kelamin',
-              value: jenisKelamin,
-            ),
-            const SizedBox(height: 15),
-
-            _buildInfoCard(
-              icon: Icons.call_outlined,
-              label: 'Nomor Telepon',
-              value: nomorTelepon,
-            ),
-            const SizedBox(height: 80),
-
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    // Shadow yang lebih halus
-                    BoxShadow(
-                      color: primaryBlue.withOpacity(0.3),
-                      spreadRadius: 1,
-                      blurRadius: 6,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                  gradient: const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      Color(0xFF0066FF), // Biru lebih gelap (kiri)
-                      Color(0xFF66BFFF), // Biru lebih terang (kanan)
-                    ],
+            child: Column(
+              children: [
+                  // Avatar & Nama
+                  _buildProfileAvatar(
+                    (avatarUrl != null &&
+                            avatarUrl.isNotEmpty &&
+                            (avatarUrl.startsWith('http') ||
+                                avatarUrl.startsWith('https')))
+                        ? NetworkImage(avatarUrl)
+                        : null,
+                    namaLengkap,
                   ),
+                // Info Cards
+                _buildInfoCard(
+                  icon: Icons.person_outline,
+                  label: 'Nama Lengkap',
+                  value: namaLengkap,
                 ),
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EditProfilePage(),
+                const SizedBox(height: 15),
+
+                _buildInfoCard(
+                  icon: Icons.mail_outline,
+                  label: 'Email',
+                  value: email,
+                ),
+                const SizedBox(height: 15),
+
+                _buildInfoCard(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Tanggal Lahir',
+                  value: tanggalLahir,
+                ),
+                const SizedBox(height: 15),
+
+                _buildInfoCard(
+                  icon: Icons.male_outlined,
+                  label: 'Jenis Kelamin',
+                  value: jenisKelamin,
+                ),
+                const SizedBox(height: 15),
+
+                _buildInfoCard(
+                  icon: Icons.call_outlined,
+                  label: 'Nomor Telepon',
+                  value: nomorTelepon,
+                ),
+                const SizedBox(height: 15),
+
+                _buildInfoCard(
+                  icon: Icons.location_on_outlined,
+                  label: 'Alamat',
+                  value: alamat,
+                ),
+
+                const SizedBox(height: 70),
+
+                // Tombol Edit Profile
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primaryBlue.withValues(alpha: 0.3),
+                              spreadRadius: 1,
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF0066FF), Color(0xFF66BFFF)],
+                          ),
+                        ),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const EditProfilePage(),
+                              ),
+                            ).then((result) {
+                              if (!mounted) return;
+                              if (result == true) {
+                                Provider.of<UserProvider>(
+                                  // ignore: use_build_context_synchronously
+                                  context,
+                                  listen: false,
+                                ).fetchUserProfile();
+                              }
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'Edit Profile',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding:
-                        EdgeInsets.zero, // penting agar gradient tidak rusak
-                  ),
-                  child: const Text(
-                    'Edit Profile',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Poppins',
-                      color: Colors.white,
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  // Widget untuk bagian Avatar dan Nama
-  Widget _buildProfileAvatar(BuildContext context, String name) {
-    return Center(
-      child: Column(
+  // --- WIDGET HELPER UI ---
+  Widget _buildCustomHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 30, left: 20, right: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Stack(
-            children: [
-              const CircleAvatar(
-                radius: 60,
-                backgroundImage: NetworkImage(
-                  'https://tse2.mm.bing.net/th/id/OIP.i_aE9Z9w4fHYOzJnZPHc1gHaEQ?pid=Api&P=0&h=180',
-                ),
-                backgroundColor: Colors.grey,
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 35,
+                  height: 29,
                   decoration: BoxDecoration(
-                    color: Color(0xFF2158A1),
-                    borderRadius: BorderRadius.circular(50),
-                    border: Border.all(color: Color(0xFF2158A1), width: 3),
+                    borderRadius: BorderRadius.circular(8),
+                    // Opsional: tambahkan border atau warna background jika perlu terlihat kotak
+                    // color: Colors.grey.shade100,
                   ),
-                  child: const Icon(
-                    Icons.photo_camera_outlined,
-                    color: Colors.white,
-                    size: 25,
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 5),
+                    child: Icon(
+                      Icons.arrow_back_ios,
+                      color: Color(0xFF2158A1),
+                      size: 20,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Text(
-            name,
-            style: const TextStyle(
-              fontSize: 20,
-              // Nama terlihat sangat tebal (Extra-Bold/Black di UI)
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Instrument Sans', // Menggunakan Poppins untuk nama
-              color: Colors.black,
+                const SizedBox(width: 10),
+                Text(
+                  'Detail Akun',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF2158A1),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -241,31 +306,21 @@ class UserIdentityScreen extends StatelessWidget {
     );
   }
 
-  // Widget untuk Kartu Informasi (Nama, Email, dll)
   Widget _buildInfoCard({
     required IconData icon,
     required String label,
     required String value,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade300, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: Colors.grey.shade300),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.black, size: 28),
+          Icon(icon, size: 28, color: Colors.black),
           const SizedBox(width: 15),
           Expanded(
             child: Column(
@@ -273,22 +328,13 @@ class UserIdentityScreen extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black54,
-                    // Label terlihat regular
-                    fontFamily: 'Instrument Sans',
-                    fontWeight: FontWeight.normal,
-                  ),
+                  style: const TextStyle(fontSize: 14, color: Colors.black54),
                 ),
                 Text(
                   value,
                   style: const TextStyle(
                     fontSize: 16,
-                    color: Colors.black,
-                    // Value terlihat Semi-Bold
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Instrument Sans',
                   ),
                 ),
               ],

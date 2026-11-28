@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
-import 'package:dentalink/core/constants/colors.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:dentalink/core/providers/user_provider.dart';
 import 'notification.dart';
-import 'konsultasi.dart';
-import 'detail_patient.dart';
-import 'dokter_artikel.dart';
-import 'profil_dokter.dart';
-import 'package:dentalink/core/widgets/custom_bottom_navigation_bar.dart';
+import 'article.dart';
+import 'package:dentalink/core/models/article_model.dart';
+import 'package:dentalink/core/services/article_service.dart';
+import 'package:dentalink/core/widgets/article_card.dart';
+import 'package:dentalink/core/models/doctor_booking.dart';
+import 'package:dentalink/core/services/doctor_booking_service.dart'
+    as booking_service;
+import 'package:dentalink/features/doctor/booking/doctor_booking_card.dart';
+import 'package:dentalink/features/doctor/booking/doctor_booking_detail_screen.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -16,143 +20,195 @@ class DoctorHomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<DoctorHomeScreen> {
-  int _currentIndex = 0;
+  List<DoctorBooking> _bookings = [];
+  bool _isLoadingBookings = true;
+  String? _bookingErrorMessage;
 
-  void _onItemTapped(int index) {
-    if (_currentIndex == index) return;
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayBookings();
 
-    if (!mounted) return; // Guard untuk memastikan widget masih mounted
+    // Opsional: Pastikan data dokter termuat jika belum ada
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.doctor == null) {
+        userProvider.fetchDoctorProfile();
+      }
+    });
+  }
 
-    switch (index) {
-      case 0:
-        setState(() => _currentIndex = 0);
-        break;
-      case 1:
-        setState(() => _currentIndex = index);
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ArticleListScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 2:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const Konsultasi(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const NotificationScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) =>
-                const ProfilDokterScreen(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
-          ),
-        );
-        break;
+  Future<void> _loadTodayBookings() async {
+    try {
+      setState(() {
+        _isLoadingBookings = true;
+        _bookingErrorMessage = null;
+      });
+
+      final bookings =
+          await booking_service.DoctorBookingService.getTodayBookings();
+
+      // Sort by queue number
+      bookings.sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
+
+      if (mounted) {
+        setState(() {
+          _bookings = bookings;
+          _isLoadingBookings = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _bookingErrorMessage = e.toString();
+          _isLoadingBookings = false;
+        });
+      }
     }
+  }
+
+  void _navigateToBookingDetail(int bookingId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DoctorBookingDetailScreen(bookingId: bookingId),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Mendapatkan padding bottom untuk menghindari area navbar
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final navbarHeight = 90.0; // Tinggi navbar
-    
+    final bottomPadding = MediaQuery.of(context).padding.bottom + 100;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: navbarHeight + bottomPadding + 20, // Navbar height + safe area padding + extra space
-        ),
+        padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- MODIFIKASI: HERO TETAP DI SINI ---
-            Hero(
-              tag: "header_gradient",
-              // Child-nya adalah _buildHeader() yang strukturnya sudah diubah
-              child: _buildHeader(),
-            ),
-
-            // --- AKHIR MODIFIKASI ---
-            Stack(
-              clipBehavior: Clip.none,
+            // --- HEADER & JADWAL ---
+            Column(
               children: [
-                _buildCalendar(), // Calendar is the base
-                Positioned(
-                  top: -30,
-                  left: 0,
-                  right: 0,
+                Hero(tag: "header_gradient", child: _buildHeader()),
+                Transform.translate(
+                  offset: const Offset(0, -40),
                   child: _buildSchedule(),
                 ),
               ],
             ),
-            SizedBox(height: 20),
-            _buildMedicalRecordButton(),
-            _buildExploreArticleButton(),
+
+            // --- ARTIKEL DENTALINK ---
+            const SizedBox(height: 12),
+            _buildDoctorArticlesSection(),
           ],
         ),
       ),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: _onItemTapped,
-        items: [
-          CustomBottomNavigationBarItem(icon: Icons.home_filled, label: 'Home'),
-          CustomBottomNavigationBarItem(
-            icon: Icons.query_stats,
-            label: 'Statistik',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.local_hospital,
-            label: 'Konsultasi',
-            customIcon: Image.asset(
-              'assets/navbar/tooth.png',
-              width: 20.0,
-              height: 20.0,
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(Icons.error, size: 20.0);
-              },
+    );
+  }
+
+  Widget _buildDoctorArticlesSection() {
+    // Instance service artikel
+    final ArticleApiService apiService = ArticleApiService();
+    const double fixedSectionHeight = 360;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 21),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Artikel DentaLink',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                InkWell(
+                  onTap: () {
+                    // Navigasi ke halaman list lengkap Artikel
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ArticleListScreen(),
+                      ),
+                    );
+                  },
+                  child: const Row(
+                    children: [
+                      Text(
+                        "Selengkapnya",
+                        style: TextStyle(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.blue,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: Colors.blue,
+                        size: 12,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.notifications_none,
-            label: 'Notifikasi',
-          ),
-          CustomBottomNavigationBarItem(
-            icon: Icons.account_circle,
-            label: 'Profil',
+          const SizedBox(height: 12),
+          SizedBox(
+            height: fixedSectionHeight,
+            width: double.infinity,
+            child: FutureBuilder<List<ArticleModel>>(
+              future: apiService.fetchArticles(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError ||
+                    !snapshot.hasData ||
+                    snapshot.data!.isEmpty) {
+                  return const Center(child: Text('Tidak ada artikel'));
+                }
+
+                final articles = snapshot.data!;
+                final int displayCount = articles.length > 3
+                    ? 3
+                    : articles.length;
+
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: displayCount,
+                  separatorBuilder: (_, index) => const SizedBox(width: 14),
+                  itemBuilder: (_, index) {
+                    final article = articles[index];
+                    return SizedBox(
+                      width: MediaQuery.of(context).size.width * 0.8,
+                      child: ArticleCard(data: article, showSaveButton: false),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
-  // --- MODIFIKASI: STRUKTUR WIDGET DIUBAH ---
-  // Diubah dari Stack menjadi Container agar sama dengan notification.dart
   Widget _buildHeader() {
+    // Mengambil data nama dokter dari UserProvider
+    final userProvider = Provider.of<UserProvider>(context);
+    final doctorName = userProvider.doctor?.user?.fullName ?? "Dokter";
+
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 269,
@@ -164,60 +220,84 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
       ),
       child: SafeArea(
-        bottom: false, // SafeArea hanya untuk top dan sides
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    padding: const EdgeInsets.all(6.0),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/logo.png'),
-                        fit: BoxFit.cover,
-                      ),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15.0),
+                    ),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 29,
+                      height: 29,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Column(
+                  const SizedBox(width: 10),
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Graha Dental App',
-                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        "Graha Dental App",
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                      Text(
-                        'DentaLink',
+                      const Text(
+                        "DentaLink",
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.notifications_outlined,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 45),
-              const Column(
+              const SizedBox(height: 50),
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Selamat Datang,',
-                    style: TextStyle(color: Colors.white70, fontSize: 18),
+                    style: TextStyle(color: Colors.white, fontSize: 18),
                   ),
                   Text(
-                    'dr. Bagas Sumanto',
-                    style: TextStyle(
+                    doctorName, // Teks ini sekarang dinamis dari Provider
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -227,274 +307,128 @@ class _HomeScreenState extends State<DoctorHomeScreen> {
       ),
     );
   }
-  // --- AKHIR MODIFIKASI ---
 
   Widget _buildSchedule() {
-    return Container(
-      height: 75,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.white, width: 1),
-                color: AppColors.darkBlue,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Jadwal Praktek Hari ini',
-                    style: TextStyle(color: Colors.white70, fontSize: 15),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text(
-                        '16:45',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Yosan Sonjaya....',
-                        style: TextStyle(color: Colors.white, fontSize: 15),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+    if (_isLoadingBookings) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: CircularProgressIndicator(),
           ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation1, animation2) =>
-                      const Konsultasi(),
-                  transitionDuration: Duration.zero,
-                  reverseTransitionDuration: Duration.zero,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.darkBlue,
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: AppColors.lightBlue, width: 1),
-              ),
-              shadowColor: Colors.black26,
-              elevation: 8,
-            ),
+        ),
+      );
+    }
+
+    if (_bookingErrorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 16),
                 Text(
-                  'Jadwal',
-                  style: TextStyle(
-                    color: AppColors.darkBlue,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Gagal memuat data booking',
+                  style: TextStyle(color: Colors.grey[600]),
                 ),
+                const SizedBox(height: 8),
                 Text(
-                  'Lainnya',
-                  style: TextStyle(
-                    color: AppColors.darkBlue,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  _bookingErrorMessage!,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _loadTodayBookings,
+                  child: const Text('Coba Lagi'),
                 ),
               ],
             ),
           ),
-        ],
+        ),
+      );
+    }
+
+    if (_bookings.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: _bookings.map((booking) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: DoctorBookingCard(
+              booking: booking,
+              onDetailPressed: () =>
+                  _navigateToBookingDetail(booking.bookingId),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
 
-  Widget _buildCalendar() {
-    return Container(
-      height: 396,
-      margin: const EdgeInsets.fromLTRB(
-        20,
-        50,
-        20,
-        0,
-      ), // Increased top margin to move it down
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TableCalendar(
-        focusedDay: DateTime.now(),
-        firstDay: DateTime(2020),
-        lastDay: DateTime(2030),
-        calendarStyle: CalendarStyle(
-          todayDecoration: BoxDecoration(
-            color: AppColors.darkBlue,
-            shape: BoxShape.circle,
-          ),
-          selectedDecoration: BoxDecoration(
-            color: AppColors.darkBlue,
-            shape: BoxShape.circle,
-          ),
-          todayTextStyle: const TextStyle(color: Colors.white),
-          selectedTextStyle: const TextStyle(color: Colors.white),
-          weekendTextStyle: const TextStyle(color: Colors.black),
-          defaultTextStyle: const TextStyle(color: Colors.black),
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withValues(alpha: 0.1),
+              spreadRadius: 2,
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
-        headerStyle: const HeaderStyle(
-          titleCentered: true,
-          formatButtonVisible: false,
-          headerPadding: EdgeInsets.symmetric(vertical: 10),
-        ),
-        onDaySelected: (selectedDay, focusedDay) {
-          // Handle day selection if needed
-        },
-      ),
-    );
-  }
-
-  Widget _buildMedicalRecordButton() {
-    return Container(
-      height: 37,
-      width: MediaQuery.of(context).size.width,
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 15),
-      decoration: BoxDecoration(
-        color: AppColors.darkBlue,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              PageRouteBuilder(
-                pageBuilder: (context, animation1, animation2) =>
-                    const PasienDetailPage(),
-                transitionDuration: Duration.zero,
-                reverseTransitionDuration: Duration.zero,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F6FF), // Light blue background
+                shape: BoxShape.circle,
               ),
-            );
-          },
-          borderRadius: BorderRadius.circular(12),
-          splashColor: Colors.white24,
-          highlightColor: AppColors.darkBlue.withValues(alpha: 0.5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Rekam Medis Pasien Terjadwal',
-                style: TextStyle(color: Colors.white),
+              child: const Icon(
+                Icons.calendar_today_rounded,
+                size: 48,
+                color: Color(0xFF2158A1), // Primary brand color
               ),
-              Icon(Icons.arrow_forward_ios, color: Colors.white, size: 12),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildExploreArticleButton() {
-    return Container(
-      height: 47,
-      margin: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.darkBlue, width: 1),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              PageRouteBuilder(
-                pageBuilder: (context, animation1, animation2) =>
-                    const ArticleListScreen(),
-                transitionDuration: Duration.zero,
-                reverseTransitionDuration: Duration.zero,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Tidak Ada Jadwal Hari Ini',
+              style: TextStyle(
+                color: Color(0xFF2158A1),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Poppins',
               ),
-            );
-          },
-          borderRadius: BorderRadius.circular(10),
-          splashColor: AppColors.darkBlue.withValues(alpha: 0.2),
-          highlightColor: Colors.grey.withValues(alpha: 0.3),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.darkBlue, AppColors.lightBlue],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ), // Dark blue background for icon
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(10),
-                    bottomLeft: Radius.circular(10),
-                    topRight: Radius.circular(30),
-                    bottomRight: Radius.circular(30),
-                  ),
-                ),
-                child: const Icon(Icons.article, color: Colors.white),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Anda belum memiliki jadwal konsultasi\npasien untuk hari ini.',
+              style: TextStyle(
+                color: Colors.grey[500],
+                fontSize: 14,
+                height: 1.5,
               ),
-              const Expanded(
-                child: Center(
-                  child: Text(
-                    'Jelajahi Artikel',
-                    style: TextStyle(
-                      color: AppColors.darkBlue,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.darkBlue, // Warna gelap (atas)
-                      AppColors.lightBlue, // Warna terang (bawah)
-                    ],
-                    begin: Alignment.topCenter, // Awal gradien dari atas
-                    end: Alignment.bottomCenter, // Akhir gradien di bawah
-                  ), // Dark blue background for icon
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(10),
-                    bottomRight: Radius.circular(10),
-                    topLeft: Radius.circular(30),
-                    bottomLeft: Radius.circular(30),
-                  ),
-                ),
-                child: const Icon(Icons.file_copy, color: Colors.white),
-              ),
-            ],
-          ),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );

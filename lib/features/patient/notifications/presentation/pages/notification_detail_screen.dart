@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Pastikan Anda sudah menambahkan package 'intl' di pubspec.yaml
 
 class NotificationDetail extends StatelessWidget {
-  const NotificationDetail({super.key});
+  // 1. Variabel untuk menampung data yang dikirim dari halaman list
+  final Map<String, dynamic> notification;
+
+  // 2. Wajibkan data 'notification' diisi saat memanggil class ini
+  const NotificationDetail({super.key, required this.notification});
 
   @override
   Widget build(BuildContext context) {
+    // Helper untuk format tanggal
+    String formattedDate = notification['created_at'] ?? '-';
+    try {
+      final date = DateTime.parse(notification['created_at']);
+      formattedDate = DateFormat('dd MMMM yyyy, HH:mm').format(date);
+    } catch (e) {
+      // Jika error parsing atau library intl belum ada, gunakan string asli
+      formattedDate = notification['created_at'] ?? '-';
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFFFFFFF),
       appBar: AppBar(
@@ -32,7 +47,7 @@ class NotificationDetail extends StatelessWidget {
           ),
         ),
         title: const Text(
-          'Kembali',
+          'Detail Notifikasi', // Judul umum
           style: TextStyle(
             color: Color(0xFF2158A1),
             fontSize: 20,
@@ -54,21 +69,23 @@ class NotificationDetail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 🔹 Judul dan garis biru
+              // 🔹 Judul Dinamis (Dari API)
               Row(
                 children: [
-                  const Text(
-                    'Booking Berhasil',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF2158A1),
-                      fontFamily: 'Poppins',
+                  Expanded(
+                    child: Text(
+                      notification['title'] ?? 'Info', // Mengambil title dari API
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2158A1),
+                        fontFamily: 'Poppins',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Container(
-                    width: 100,
+                    width: 50,
                     height: 2.5,
                     decoration: BoxDecoration(
                       color: const Color(0xFF2158A1),
@@ -79,71 +96,35 @@ class NotificationDetail extends StatelessWidget {
               ),
 
               const SizedBox(height: 24),
-              buildInfoRow('Tanggal', '10 Oktober 2025, 10:30 AM'),
+              // 🔹 Info Dinamis
+              buildInfoRow('Tanggal', formattedDate),
               const SizedBox(height: 8),
-              buildInfoRow('Status', 'Berhasil'),
+              buildInfoRow('Tipe', notification['type'] ?? 'System'),
 
               const SizedBox(height: 24),
-              RichText(
-                text: const TextSpan(
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF000000),
-                    height: 1.5,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'Instrument Sans',
-                    letterSpacing: 0.2,
-                  ),
-                  children: [
-                    TextSpan(text: 'Hai '),
-                    TextSpan(
-                      text: 'Username235547',
-                      style: TextStyle(color: Color(0xFF4DAFFF)),
-                    ),
-                    TextSpan(text: ', Booking kamu berhasil dibuat'),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-              buildDetailRow(
-                Icons.home_outlined,
-                'Klinik',
-                'Nama Klinik DentaLink',
-              ),
-              const SizedBox(height: 5),
-              buildDetailRow(
-                Icons.location_on_outlined,
-                'Alamat',
-                'Jl. Mijen Utara Selatan Barat Daya',
-              ),
-              const SizedBox(height: 5),
-              buildDetailRow(
-                Icons.access_time,
-                'Waktu',
-                '12 Oktober 2025, pukul 10:00 WIB',
-              ),
-
-              const SizedBox(height: 24),
-              const Text(
-                'Terima kasih telah melakukan pemesanan melalui aplikasi kami. Kami sangat menghargai kepercayaan Anda terhadap layanan DentaLink. Diharapkan hadir 30 menit sebelum waktu yang telah dijadwalkan untuk proses registrasi dan persiapan pemeriksaan.',
+              
+              // 🔹 Pesan Utama Dinamis (Dari API)
+              Text(
+                notification['message'] ?? 'Tidak ada pesan detail.',
                 textAlign: TextAlign.justify,
-                style: TextStyle(
-                  fontSize: 12,
+                style: const TextStyle(
+                  fontSize: 14, // Sedikit diperbesar agar terbaca
                   color: Color(0xFF000000),
                   height: 1.6,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   fontFamily: 'Instrument Sans',
                   letterSpacing: 0.2,
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 40),
+              
+              // Footer Tetap (Boleh tetap statis)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
                   Text(
-                    'Best Regard',
+                    'Best Regards,',
                     style: TextStyle(
                       fontSize: 10,
                       color: Color(0xFF000000),
@@ -163,28 +144,7 @@ class NotificationDetail extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 80),
-              RichText(
-                text: const TextSpan(
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.black54,
-                    height: 1.5,
-                    fontWeight: FontWeight.w400,
-                    fontFamily: 'Instrument Sans',
-                  ),
-                  children: [
-                    TextSpan(
-                      text:
-                          'Tim DentaLink siap membantu Anda! Jika ada kendala atau pertanyaan seputar pemesanan, silakan hubungi kami langsung melalui aplikasi atau email ke help',
-                    ),
-                    TextSpan(
-                      text: '@dentalink.id',
-                      style: TextStyle(color: Color(0xFF4DAFFF)),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 30),
             ],
           ),
         ),
@@ -233,45 +193,4 @@ class NotificationDetail extends StatelessWidget {
     );
   }
 
-  Widget buildDetailRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: const Color(0xFF000000)),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 60,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.black87,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Instrument Sans',
-            ),
-          ),
-        ),
-        const Text(
-          ': ',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.black87,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Instrument Sans',
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.black87,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'Instrument Sans',
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
