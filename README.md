@@ -48,7 +48,7 @@ Dentalink serves two primary user roles: **Patients** and **Doctors**. It simpli
 
 1.  **Clone the repository**
     ```bash
-    git clone https://github.com/yourusername/dentalink.git
+    git clone https://github.com/halimaelfath/dentalink.git
     cd dentalink
     ```
 
@@ -58,17 +58,83 @@ Dentalink serves two primary user roles: **Patients** and **Doctors**. It simpli
     ```
 
 3.  **Environment Setup**
-    Create a `.env` file in the root directory and configure your API keys:
-    ```env
-    API_URL=your_api_url
-    GOOGLE_API_KEY=your_gemini_api_key
-    # Add other necessary keys
+    Copy the example file and update it for the device and backend you are using:
+    ```powershell
+    Copy-Item .env.example .env
     ```
+
+    On macOS or Linux:
+    ```bash
+    cp .env.example .env
+    ```
+
+    Configure these values in `.env`:
+    ```env
+    BASE_URL=https://your-api.example.com/api
+    WEBSOCKET_URL=wss://your-api.example.com
+    GEMINI_API_KEY=your_gemini_api_key
+    ```
+
+    The example file uses localhost for local development. A deployed app needs a
+    publicly reachable API using HTTPS and a WebSocket endpoint using WSS. `.env`
+    is ignored by Git; do not commit it. Values bundled in a Flutter app, including
+    the Gemini key, can be extracted, so a production app should call Gemini through
+    a protected backend rather than embedding a private key in the client.
+    For the Android emulator, use `http://10.0.2.2:8000/api` to reach a backend
+    running on the development computer. A physical phone needs the computer's
+    reachable LAN address instead.
 
 4.  **Run the App**
     ```bash
     flutter run
     ```
+
+### Release builds
+
+Run the checks before creating release builds:
+
+```bash
+flutter analyze
+flutter test
+```
+
+Build an Android APK for portfolio distribution:
+
+```bash
+flutter build apk --release
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. The current
+Android application ID is `com.example.dentalink`, and the release build uses the
+debug signing key. Choose a unique application ID and configure a private upload key
+before publishing to Google Play.
+
+Build the web app:
+
+```bash
+flutter build web --release
+```
+
+Upload the contents of `build/web` to a static web host. If hosting under a
+subdirectory, set the matching base path, for example:
+
+```bash
+flutter build web --release --base-href /dentalink/
+```
+
+For a Vercel deployment, install and log in to the Vercel CLI, then deploy the
+generated static bundle:
+
+```bash
+flutter build web --release
+vercel deploy build/web --prod
+```
+
+The Vercel rewrite configuration is included in the web bundle for Flutter's
+client-side routes. Configure the production API and WebSocket URLs in `.env`
+before building; localhost endpoints only work on the development machine. Values
+bundled into Web and Android builds can be extracted, so never put server
+credentials or private keys in `.env`.
 
 ## 📂 Project Structure
 

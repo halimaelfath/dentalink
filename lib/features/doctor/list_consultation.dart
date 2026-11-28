@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 class DaftarKonsultasiPage extends StatefulWidget {
+  const DaftarKonsultasiPage({super.key});
+
   @override
-  _DaftarKonsultasiPageState createState() => _DaftarKonsultasiPageState();
+  State<DaftarKonsultasiPage> createState() => _DaftarKonsultasiPageState();
 }
 
 class _DaftarKonsultasiPageState extends State<DaftarKonsultasiPage> {

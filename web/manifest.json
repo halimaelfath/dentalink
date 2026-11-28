@@ -1,11 +1,11 @@
 {
-    "name": "dentalink",
-    "short_name": "dentalink",
+    "name": "DentaLink",
+    "short_name": "DentaLink",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Dental health and appointment management.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
